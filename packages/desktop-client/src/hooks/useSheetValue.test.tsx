@@ -1,6 +1,8 @@
+import { Activity, useState } from 'react';
+
 import { q } from '@actual-app/core/shared/query';
 import type { Query } from '@actual-app/core/shared/query';
-import { act, renderHook } from '@testing-library/react';
+import { act, render, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { changeTables, initLiveReads } from '#mocks/live-reads';
@@ -235,5 +237,39 @@ describe('useSheetValue', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('shows a value that changed while hidden in an <Activity>', async () => {
+    // The budget page is kept hidden this way (see KeptBudgetPage)
+    const LEFTOVER = 'budget202601!leftover-cat1';
+    let rerender: (() => void) | null = null;
+    function Leftover() {
+      const [, setCount] = useState(0);
+      rerender = () => setCount(count => count + 1);
+      return <span>{String(useCell(LEFTOVER))}</span>;
+    }
+    // The same element each time, so showing it again doesn't re-render
+    // it (the budget's rows are memoized)
+    const leftover = <Leftover />;
+    function Page({ isVisible }: { isVisible: boolean }) {
+      return (
+        <Activity mode={isVisible ? 'visible' : 'hidden'}>{leftover}</Activity>
+      );
+    }
+
+    const view = render(<Page isVisible />);
+    // A render that doesn't change the value: React then no longer checks
+    // the store for this hook when it resubscribes
+    act(() => rerender?.());
+    expect(view.container.textContent).toBe('5');
+
+    view.rerender(<Page isVisible={false} />);
+    cells.set(LEFTOVER, 7);
+    changeBudget();
+    await flushNotifications();
+
+    view.rerender(<Page isVisible />);
+    await flushNotifications();
+    expect(view.container.textContent).toBe('7');
   });
 });
