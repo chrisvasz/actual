@@ -346,7 +346,9 @@ export function BudgetTable(props: BudgetTableProps) {
               style={{
                 position: 'sticky',
                 top: 0,
-                zIndex: 102,
+                // Above the rows' frame, whose side shadows would otherwise
+                // show beside the header as the rows scroll under it
+                zIndex: 103,
                 flexShrink: 0,
                 backgroundColor: theme.pageBackground,
                 marginLeft: -TABLE_GUTTER,
