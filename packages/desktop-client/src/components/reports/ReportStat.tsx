@@ -14,7 +14,7 @@ type ReportStatProps = {
 /** A labeled figure in a report's row of key numbers. */
 export function ReportStat({ label, children, note }: ReportStatProps) {
   return (
-    <View style={{ gap: 2, minWidth: 140 }}>
+    <View style={{ gap: 2, minWidth: 120 }}>
       <Text style={{ fontSize: 12, color: theme.pageTextLight }}>{label}</Text>
       <View style={{ fontSize: 17, fontWeight: 600 }}>{children}</View>
       {note && (
