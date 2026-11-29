@@ -13,7 +13,7 @@ export type LoanProjection = {
   owed: number[];
   /** Null when the payment never pays the loan off */
   payoffMonth: string | null;
-  /** Interest still to pay, or null without an interest rate */
+  /** Interest still to pay, or null when it's never paid off */
   totalInterest: number | null;
 };
 
@@ -30,42 +30,25 @@ export type LoanPayoffData = {
    */
   paidInRange: number;
   /**
-   * The monthly payment projections start from: principal and interest with
-   * an interest rate, or principal alone without one. Null when there's
-   * nothing to go on.
+   * The projection at the minimum payment. Null until the loan has both an
+   * interest rate and a minimum payment, or once nothing is owed.
    */
-  payment: number | null;
-  /**
-   * Where `payment` came from: the median of recent payments, or the loan's
-   * minimum payment when nothing was paid recently
-   */
-  paymentSource: 'recent' | 'minimum' | null;
   base: LoanProjection | null;
-  /**
-   * The projection at the minimum payment, when that's set and recent
-   * payments differ from it
-   */
-  atMinimum: LoanProjection | null;
-  /** The projection with `extra` added to each payment, when there's extra */
+  /** The projection with `extra` added to the minimum, when there's extra */
   withExtra: LoanProjection | null;
 };
 
-/** How many complete months a typical payment is read from */
-const PAYMENT_LOOKBACK = 6;
 /** Projections stop here, so a payment that barely covers interest ends */
 const MAX_PROJECTED_MONTHS = 50 * 12;
-/**
- * Recent payments within this fraction of the minimum count as paying the
- * minimum, so rounding in the estimate doesn't draw a second line
- */
-const MINIMUM_TOLERANCE = 0.01;
 
 /**
- * Month-end amounts owed on a loan, its typical payment, and when it's paid
- * off. Amounts are owed, so positive is debt. `sums` must hold only cleared
- * transactions, which keeps valuations entered as uncleared out of the loan.
- * The payment is the median of the last few complete months, which shrugs
- * off a lump sum or a skipped month. `annualRate` is a percentage like 6.25.
+ * Month-end amounts owed on a loan, and when it's paid off at its minimum
+ * payment, plus any extra. Amounts are owed, so positive is debt. `sums` must
+ * hold only cleared transactions, which keeps valuations entered as uncleared
+ * out of the loan. `annualRate` is a percentage like 6.25, and
+ * `minimumPayment` is principal and interest due each month; projecting needs
+ * both, since without the rate there's no telling how much of a payment is
+ * principal.
  */
 export function computeLoanPayoff({
   sums,
@@ -73,7 +56,7 @@ export function computeLoanPayoff({
   end,
   currentMonth,
   annualRate,
-  minimumPayment = null,
+  minimumPayment,
   extra = 0,
 }: {
   sums: readonly MonthlySum[];
@@ -81,11 +64,7 @@ export function computeLoanPayoff({
   end: string;
   currentMonth: string;
   annualRate: number | null;
-  /**
-   * Principal and interest due each month. Only used with `annualRate`,
-   * since without one there's no telling how much of it is principal.
-   */
-  minimumPayment?: number | null;
+  minimumPayment: number | null;
   extra?: number;
 }): LoanPayoffData {
   const months = monthUtils.rangeInclusive(start, end);
@@ -95,18 +74,12 @@ export function computeLoanPayoff({
   ])[0];
   const owed = owedAtMonthEnds(sums, [currentMonth])[0];
 
-  const lookback = monthUtils.rangeInclusive(
-    monthUtils.subMonths(currentMonth, PAYMENT_LOOKBACK + 1),
-    monthUtils.prevMonth(currentMonth),
-  );
-  const recent = estimatePayment(owedAtMonthEnds(sums, lookback), annualRate);
-  const minimum = annualRate && minimumPayment ? minimumPayment : null;
-  const payment = recent ?? minimum;
-
-  const project = (amount: number | null) =>
-    amount != null && owed > 0
-      ? projectPayoff({ owed, currentMonth, annualRate, payment: amount })
+  const project = (payment: number) =>
+    annualRate != null && owed > 0
+      ? projectPayoff({ owed, currentMonth, annualRate, payment })
       : null;
+  const minimum =
+    minimumPayment != null && minimumPayment > 0 ? minimumPayment : null;
 
   return {
     months,
@@ -118,17 +91,8 @@ export function computeLoanPayoff({
         Math.max(0, (i === 0 ? owedBeforeRange : history[i - 1]) - value),
       0,
     ),
-    payment,
-    paymentSource:
-      recent != null ? 'recent' : minimum != null ? 'minimum' : null,
-    base: project(payment),
-    atMinimum:
-      recent != null &&
-      minimum != null &&
-      Math.abs(recent - minimum) > minimum * MINIMUM_TOLERANCE
-        ? project(minimum)
-        : null,
-    withExtra: payment != null && extra > 0 ? project(payment + extra) : null,
+    base: minimum != null ? project(minimum) : null,
+    withExtra: minimum != null && extra > 0 ? project(minimum + extra) : null,
   };
 }
 
@@ -147,30 +111,8 @@ export function owedAtMonthEnds(
 }
 
 /**
- * The median monthly payment over consecutive month-end amounts owed,
- * counting only months that paid principal down. With a rate, each month's
- * interest on what was owed going in is added back.
- */
-export function estimatePayment(
-  owed: readonly number[],
-  annualRate: number | null,
-): number | null {
-  const payments: number[] = [];
-  for (let i = 1; i < owed.length; i++) {
-    const principal = owed[i - 1] - owed[i];
-    if (principal > 0) {
-      payments.push(
-        principal + (annualRate ? monthlyInterest(owed[i - 1], annualRate) : 0),
-      );
-    }
-  }
-  return payments.length > 0 ? median(payments) : null;
-}
-
-/**
- * Month by month from the month after `currentMonth` until nothing is owed.
- * With a rate, each payment covers that month's interest first; without
- * one, it all goes to principal, so the payoff comes later than it will.
+ * Month by month from the month after `currentMonth` until nothing is owed,
+ * each payment covering that month's interest before principal.
  */
 export function projectPayoff({
   owed,
@@ -180,7 +122,7 @@ export function projectPayoff({
 }: {
   owed: number;
   currentMonth: string;
-  annualRate: number | null;
+  annualRate: number;
   payment: number;
 }): LoanProjection {
   const months: string[] = [];
@@ -189,7 +131,7 @@ export function projectPayoff({
   let totalInterest = 0;
   let month = currentMonth;
   while (remaining > 0 && months.length < MAX_PROJECTED_MONTHS) {
-    const interest = annualRate ? monthlyInterest(remaining, annualRate) : 0;
+    const interest = monthlyInterest(remaining, annualRate);
     const principal = Math.min(remaining, payment - interest);
     if (principal <= 0) {
       break;
@@ -200,22 +142,15 @@ export function projectPayoff({
     months.push(month);
     projected.push(remaining);
   }
+  const isPaidOff = remaining <= 0;
   return {
     months,
     owed: projected,
-    payoffMonth: remaining <= 0 ? month : null,
-    totalInterest: annualRate && remaining <= 0 ? totalInterest : null,
+    payoffMonth: isPaidOff ? month : null,
+    totalInterest: isPaidOff ? totalInterest : null,
   };
 }
 
 function monthlyInterest(owed: number, annualRate: number) {
   return Math.round((owed * annualRate) / 100 / 12);
-}
-
-function median(values: number[]) {
-  const sorted = [...values].sort((a, b) => a - b);
-  const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2
-    ? sorted[middle]
-    : Math.round((sorted[middle - 1] + sorted[middle]) / 2);
 }

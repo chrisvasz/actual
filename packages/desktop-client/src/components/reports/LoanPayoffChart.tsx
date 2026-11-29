@@ -36,7 +36,7 @@ type LoanPayoffChartProps = {
 
 /**
  * The amount owed at each month end, then dashed lines projecting it to zero
- * at the typical payment and, when there is one, with the extra payment.
+ * at the minimum payment and, when there is one, with the extra payment.
  */
 export function LoanPayoffChart({
   data,
@@ -301,15 +301,9 @@ function buildSeries(data: LoanPayoffData, currentMonth: string): Series[] {
   const projections = [
     {
       id: 'projected',
-      name: 'Projected',
+      name: 'At minimum payment',
       color: theme.chartQual1,
       projection: data.base,
-    },
-    {
-      id: 'at-minimum',
-      name: 'At minimum payment',
-      color: theme.chartQual3,
-      projection: data.atMinimum,
     },
     {
       id: 'with-extra',

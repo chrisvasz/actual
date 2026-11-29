@@ -1,6 +1,5 @@
 import {
   computeLoanPayoff,
-  estimatePayment,
   owedAtMonthEnds,
   projectPayoff,
 } from './loanPayoff';
@@ -18,41 +17,8 @@ describe('owedAtMonthEnds', () => {
   });
 });
 
-describe('estimatePayment', () => {
-  it('takes the median principal, ignoring a lump sum and a skipped month', () => {
-    expect(estimatePayment([10000, 9000, 9000, 8000, 3000, 2000], null)).toBe(
-      1000,
-    );
-  });
-
-  it('adds back interest on what was owed going in', () => {
-    // 12% a year is 1% a month: 100 interest on 10,000
-    expect(estimatePayment([10000, 9000], 12)).toBe(1100);
-  });
-
-  it('is null without any principal paid down', () => {
-    expect(estimatePayment([10000, 10000, 11000], 5)).toBeNull();
-    expect(estimatePayment([], null)).toBeNull();
-  });
-});
-
 describe('projectPayoff', () => {
-  it('pays principal down linearly without a rate', () => {
-    const projection = projectPayoff({
-      owed: 2500,
-      currentMonth: '2026-11',
-      annualRate: null,
-      payment: 1000,
-    });
-    expect(projection).toEqual({
-      months: ['2026-12', '2027-01', '2027-02'],
-      owed: [1500, 500, 0],
-      payoffMonth: '2027-02',
-      totalInterest: null,
-    });
-  });
-
-  it('charges interest before principal with a rate', () => {
+  it('charges interest before principal', () => {
     const projection = projectPayoff({
       owed: 10000,
       currentMonth: '2026-11',
@@ -60,9 +26,23 @@ describe('projectPayoff', () => {
       payment: 5100,
     });
     // 100 interest on 10,000, then 50 on the 5,000 left
-    expect(projection.owed).toEqual([5000, 0]);
-    expect(projection.payoffMonth).toBe('2027-01');
-    expect(projection.totalInterest).toBe(100 + 50);
+    expect(projection).toEqual({
+      months: ['2026-12', '2027-01'],
+      owed: [5000, 0],
+      payoffMonth: '2027-01',
+      totalInterest: 100 + 50,
+    });
+  });
+
+  it('pays principal down evenly at a 0% rate', () => {
+    const projection = projectPayoff({
+      owed: 2500,
+      currentMonth: '2026-11',
+      annualRate: 0,
+      payment: 1000,
+    });
+    expect(projection.owed).toEqual([1500, 500, 0]);
+    expect(projection.totalInterest).toBe(0);
   });
 
   it('never pays off when the payment only covers interest', () => {
@@ -85,20 +65,19 @@ describe('computeLoanPayoff', () => {
       month => ({ month: `2026-${month}`, amount: 1000 }),
     ),
   ];
+  const range = { start: '2026-09', end: '2026-11', currentMonth: '2026-11' };
 
-  it('reports history, principal paid and the payoff month', () => {
+  it('reports history and principal paid without loan terms', () => {
     const data = computeLoanPayoff({
       sums,
-      start: '2026-09',
-      end: '2026-11',
-      currentMonth: '2026-11',
+      ...range,
       annualRate: null,
+      minimumPayment: null,
     });
     expect(data.history).toEqual([4000, 3000, 2000]);
     expect(data.owed).toBe(2000);
     expect(data.paidInRange).toBe(3000);
-    expect(data.payment).toBe(1000);
-    expect(data.base?.payoffMonth).toBe('2027-01');
+    expect(data.base).toBeNull();
     expect(data.withExtra).toBeNull();
   });
 
@@ -109,64 +88,42 @@ describe('computeLoanPayoff', () => {
       end: '2026-03',
       currentMonth: '2026-11',
       annualRate: null,
+      minimumPayment: null,
     });
     expect(data.history).toEqual([0, 12000, 11000, 10000]);
     expect(data.paidInRange).toBe(2000);
   });
 
-  it('projects at the minimum payment when recent payments are above it', () => {
+  it('projects from the minimum payment, whatever was paid recently', () => {
     const data = computeLoanPayoff({
       sums,
-      start: '2026-09',
-      end: '2026-11',
-      currentMonth: '2026-11',
+      ...range,
       annualRate: 12,
-      minimumPayment: 500,
+      minimumPayment: 520,
     });
-    expect(data.paymentSource).toBe('recent');
-    // 1,000 principal plus 1% interest on 9,000 down to 4,000 owed going in;
-    // the median of 1,090 … 1,040
-    expect(data.payment).toBe(1065);
-    expect(data.atMinimum?.months.length).toBeGreaterThan(
-      data.base!.months.length,
-    );
+    // 20 interest on 2,000 leaves 500 for principal; as interest shrinks, more
+    // of each payment goes to principal
+    expect(data.base?.owed).toEqual([1500, 995, 485, 0]);
+    expect(data.base?.payoffMonth).toBe('2027-03');
   });
 
-  it('falls back to the minimum payment without recent payments', () => {
-    const data = computeLoanPayoff({
-      sums: [{ month: '2026-01', amount: -10000 }],
-      start: '2026-09',
-      end: '2026-11',
-      currentMonth: '2026-11',
-      annualRate: 12,
-      minimumPayment: 5100,
-    });
-    expect(data.paymentSource).toBe('minimum');
-    expect(data.base?.payoffMonth).toBe('2027-01');
-    expect(data.atMinimum).toBeNull();
-  });
-
-  it('ignores the minimum payment without a rate', () => {
-    const data = computeLoanPayoff({
-      sums: [{ month: '2026-01', amount: -10000 }],
-      start: '2026-09',
-      end: '2026-11',
-      currentMonth: '2026-11',
-      annualRate: null,
-      minimumPayment: 5100,
-    });
-    expect(data.payment).toBeNull();
-    expect(data.base).toBeNull();
+  it('needs both a rate and a minimum payment to project', () => {
+    for (const terms of [
+      { annualRate: null, minimumPayment: 520 },
+      { annualRate: 12, minimumPayment: null },
+      { annualRate: 12, minimumPayment: 0 },
+    ]) {
+      expect(computeLoanPayoff({ sums, ...range, ...terms }).base).toBeNull();
+    }
   });
 
   it('projects a second payoff with an extra payment', () => {
     const data = computeLoanPayoff({
       sums,
-      start: '2026-09',
-      end: '2026-11',
-      currentMonth: '2026-11',
-      annualRate: null,
-      extra: 1000,
+      ...range,
+      annualRate: 12,
+      minimumPayment: 520,
+      extra: 1500,
     });
     expect(data.withExtra?.payoffMonth).toBe('2026-12');
   });
@@ -174,10 +131,9 @@ describe('computeLoanPayoff', () => {
   it('has no projection once the loan is paid off', () => {
     const data = computeLoanPayoff({
       sums: [...sums, { month: '2026-11', amount: 2000 }],
-      start: '2026-09',
-      end: '2026-11',
-      currentMonth: '2026-11',
+      ...range,
       annualRate: 5,
+      minimumPayment: 520,
     });
     expect(data.owed).toBe(0);
     expect(data.base).toBeNull();

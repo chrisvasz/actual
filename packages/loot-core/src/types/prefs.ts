@@ -49,9 +49,7 @@ export type SyncedPrefs = Partial<
     | `flip-amount-${string}-${'csv' | 'qif'}`
     | `flags.${FeatureFlag}`
     | `learn-categories`
-    | `show-hidden-tags`
-    // The account the loan payoff report follows
-    | 'reports.loan-account',
+    | `show-hidden-tags`,
     string
   >
 >;
