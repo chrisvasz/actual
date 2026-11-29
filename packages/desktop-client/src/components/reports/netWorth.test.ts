@@ -26,8 +26,10 @@ function account(
     last_reconciled: null,
     tombstone: 0,
     account_group_id: groupId,
+    kind: null,
     interest_rate: null,
     minimum_payment: null,
+    contribution_limit: null,
     ...extra,
   };
 }

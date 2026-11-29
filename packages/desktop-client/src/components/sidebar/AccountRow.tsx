@@ -83,13 +83,13 @@ export function AccountRow({ account, isClosed }: AccountRowProps) {
           ),
       },
       {
-        name: 'loan-details',
-        text: 'Loan details',
+        name: 'account-details',
+        text: 'Account details',
         onClick: () =>
           dispatch(
             pushModal({
               modal: {
-                name: 'loan-details',
+                name: 'account-details',
                 options: { accountId: account.id },
               },
             }),

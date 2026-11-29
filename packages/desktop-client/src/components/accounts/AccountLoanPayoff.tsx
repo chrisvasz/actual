@@ -30,10 +30,10 @@ type AccountLoanPayoffProps = {
 
 /**
  * The loan payoff report for one account, over its whole history, shown on
- * its page while it has an interest rate or minimum payment and a cleared
- * balance owing. It can be collapsed to a single line, which every loan
- * account remembers. Scrolling the page slides it away under the name and
- * balances before the transactions scroll (see `RegisterScroll`).
+ * a loan account's page while it has a cleared balance owing. It can be
+ * collapsed to a single line, which every loan account remembers. Scrolling
+ * the page slides it away under the name and balances before the
+ * transactions scroll (see `RegisterScroll`).
  */
 export function AccountLoanPayoff({ account }: AccountLoanPayoffProps) {
   const sums = useClearedMonthlySums(account.id).get(account.id) ?? [];
@@ -57,9 +57,7 @@ export function AccountLoanPayoff({ account }: AccountLoanPayoffProps) {
     { measureOnAttach: true },
   );
 
-  const hasTerms =
-    account.interest_rate != null || account.minimum_payment != null;
-  const isShown = !account.closed && hasTerms && owed > 0;
+  const isShown = !account.closed && owed > 0;
   useEffect(() => {
     if (!isShown) {
       setCollapsibleHeight(0);
