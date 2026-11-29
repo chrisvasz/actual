@@ -73,7 +73,7 @@ export function AccountLoanPayoff({ account }: AccountLoanPayoffProps) {
         backgroundColor: theme.tableBackground,
         border: `1px solid ${theme.tableBorder}`,
         borderRadius: 6,
-        padding: isCollapsed ? '8px 16px' : '14px 20px 20px',
+        padding: isCollapsed ? '8px 16px' : '14px 20px 10px',
       }}
     >
       {isCollapsed ? (
