@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Form } from 'react-aria-components';
 
@@ -14,6 +14,7 @@ import {
   ACCOUNT_KIND_OPTIONS,
   hasContributionLimit,
 } from '#components/accounts/accountKinds';
+import { PayeeAutocomplete } from '#components/autocomplete/PayeeAutocomplete';
 import {
   Modal,
   ModalButtons,
@@ -33,7 +34,7 @@ const KIND_DESCRIPTIONS: Record<AccountKind | '', string> = {
   '': "A standard account's page shows its transactions alone.",
   loan: "The account's page shows when the loan will be paid off. Use the rate interest is charged at, not the APR, and your monthly principal and interest payment, leaving out escrow.",
   '401k':
-    "The account's page shows this year's contributions against the limit. Every deposit counts except the starting balance and reconciliation adjustments, so bring in investment gains by reconciling. An employer match that lands here counts too, though the IRS limit leaves it out.",
+    "The account's page shows this year's contributions against the limit. Pick the payer your own contributions come from, like your employer's payroll, so a match from another payer is left out. Without one, every deposit counts. The starting balance and reconciliation adjustments never count, so bring in investment gains by reconciling.",
   hsa: "The account's page shows this year's contributions against the limit, your employer's included. Every deposit counts except the starting balance and reconciliation adjustments, so bring in investment gains by reconciling.",
 };
 
@@ -53,11 +54,16 @@ export function AccountDetailsModal({ accountId }: AccountDetailsModalProps) {
   const format = useFormat();
 
   const [kind, setKind] = useState<AccountKind | ''>(account?.kind ?? '');
-  // Kept from each keystroke so pressing Enter saves what's typed, before the
-  // inputs commit on blur
+  // The rate is kept from each keystroke so pressing Enter saves what's
+  // typed, before the input commits on blur
   const [rate, setRate] = useState(account?.interest_rate ?? 0);
   const [minimum, setMinimum] = useState(account?.minimum_payment ?? 0);
   const [limit, setLimit] = useState(account?.contribution_limit ?? 0);
+  // What's typed in the amount inputs, kept apart from their values: feeding
+  // each keystroke back into an amount input reformats it while typing
+  const typedMinimum = useRef<number | null>(null);
+  const typedLimit = useRef<number | null>(null);
+  const [payee, setPayee] = useState(account?.contribution_payee ?? null);
 
   return (
     <Modal name="account-details" containerProps={{ style: { width: 520 } }}>
@@ -66,14 +72,19 @@ export function AccountDetailsModal({ accountId }: AccountDetailsModalProps) {
           event.preventDefault();
           const isLoan = kind === 'loan';
           const hasLimit = hasContributionLimit(kind);
+          const minimumAmount = typedMinimum.current ?? minimum;
+          const limitAmount = typedLimit.current ?? limit;
           await updateAccount({
             account: {
               id: accountId,
               kind: kind || null,
               interest_rate:
                 isLoan && rate > 0 ? Math.min(rate, MAX_RATE) : null,
-              minimum_payment: isLoan && minimum > 0 ? minimum : null,
-              contribution_limit: hasLimit && limit > 0 ? limit : null,
+              minimum_payment:
+                isLoan && minimumAmount > 0 ? minimumAmount : null,
+              contribution_limit:
+                hasLimit && limitAmount > 0 ? limitAmount : null,
+              contribution_payee: kind === '401k' ? payee : null,
             },
           });
           state.close();
@@ -145,10 +156,15 @@ export function AccountDetailsModal({ accountId }: AccountDetailsModalProps) {
                       value={minimum}
                       sign="+"
                       hideSign
-                      onChangeValue={value =>
-                        setMinimum(Math.abs(format.fromEdit(value, 0) ?? 0))
-                      }
-                      onUpdate={amount => setMinimum(Math.abs(amount))}
+                      onChangeValue={value => {
+                        typedMinimum.current = Math.abs(
+                          format.fromEdit(value, 0) ?? 0,
+                        );
+                      }}
+                      onUpdate={amount => {
+                        typedMinimum.current = null;
+                        setMinimum(Math.abs(amount));
+                      }}
                       style={{ width: 150 }}
                     />
                   </ReportField>
@@ -156,22 +172,45 @@ export function AccountDetailsModal({ accountId }: AccountDetailsModalProps) {
               )}
 
               {hasContributionLimit(kind) && (
-                <ReportField
-                  label="Yearly limit"
-                  htmlFor="account-details-limit"
-                >
-                  <AmountInput
-                    id="account-details-limit"
-                    value={limit}
-                    sign="+"
-                    hideSign
-                    onChangeValue={value =>
-                      setLimit(Math.abs(format.fromEdit(value, 0) ?? 0))
-                    }
-                    onUpdate={amount => setLimit(Math.abs(amount))}
-                    style={{ width: 150 }}
-                  />
-                </ReportField>
+                <View style={{ flexDirection: 'row', gap: 12 }}>
+                  <ReportField
+                    label="Yearly limit"
+                    htmlFor="account-details-limit"
+                  >
+                    <AmountInput
+                      id="account-details-limit"
+                      value={limit}
+                      sign="+"
+                      hideSign
+                      onChangeValue={value => {
+                        typedLimit.current = Math.abs(
+                          format.fromEdit(value, 0) ?? 0,
+                        );
+                      }}
+                      onUpdate={amount => {
+                        typedLimit.current = null;
+                        setLimit(Math.abs(amount));
+                      }}
+                      style={{ width: 150 }}
+                    />
+                  </ReportField>
+                  {kind === '401k' && (
+                    <ReportField label="Payer" htmlFor="account-details-payer">
+                      <View style={{ width: 260 }}>
+                        <PayeeAutocomplete
+                          value={payee}
+                          showMakeTransfer={false}
+                          openOnFocus
+                          onSelect={id => setPayee(id || null)}
+                          inputProps={{
+                            id: 'account-details-payer',
+                            placeholder: 'Any payer',
+                          }}
+                        />
+                      </View>
+                    </ReportField>
+                  )}
+                </View>
               )}
 
               <ModalButtons>

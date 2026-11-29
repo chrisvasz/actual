@@ -1,4 +1,5 @@
 import type { AccountGroupEntity } from './account-group';
+import type { PayeeEntity } from './payee';
 
 /**
  * What kind of account it is, which picks the panel its page shows. A
@@ -23,4 +24,9 @@ export type AccountEntity = {
   minimum_payment: number | null;
   /** Yearly limit on contributions to a 401(k) or HSA, in integer cents; null when not set */
   contribution_limit: number | null;
+  /**
+   * The payee whose deposits count toward a 401(k)'s limit, like an
+   * employer's payroll; null counts every deposit
+   */
+  contribution_payee: PayeeEntity['id'] | null;
 };

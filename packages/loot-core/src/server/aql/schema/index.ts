@@ -77,6 +77,7 @@ export const schema = {
     interest_rate: f('float'),
     minimum_payment: f('integer'),
     contribution_limit: f('integer'),
+    contribution_payee: f('id', { ref: 'payees' }),
   },
   account_groups: {
     id: f('id'),

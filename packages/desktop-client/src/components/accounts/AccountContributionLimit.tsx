@@ -14,8 +14,10 @@ import { ReportStat } from '#components/reports/ReportStat';
 import { useYearContributions } from '#components/reports/useYearContributions';
 import { CollapseChevron } from '#components/sidebar/CollapseChevron';
 import { AmountInput } from '#components/util/AmountInput';
+import { useAccount } from '#hooks/useAccount';
 import { useFormat } from '#hooks/useFormat';
 import { useLocalPref } from '#hooks/useLocalPref';
+import { usePayee } from '#hooks/usePayee';
 
 import { ScrollAwayPanel } from './ScrollAwayPanel';
 
@@ -35,7 +37,16 @@ export function AccountContributionLimit({
   const updateAccount = useUpdateAccount();
   const today = monthUtils.currentDay();
   const year = monthUtils.getYear(today);
-  const contributed = useYearContributions(account.id, year);
+  // Only a 401(k) leaves out deposits from other payees, like a match
+  const payeeId = account.kind === '401k' ? account.contribution_payee : null;
+  const contributed = useYearContributions(account.id, year, payeeId);
+  const payee = usePayee(payeeId);
+  const transferAccount = useAccount(payee?.transfer_acct ?? '');
+  const counted = payee?.transfer_acct
+    ? `Transfers from ${transferAccount?.name ?? 'another account'}`
+    : payee
+      ? `Deposits from ${payee.name}`
+      : 'Deposits';
   const [isCollapsed = false, setIsCollapsed] = useLocalPref(
     'accounts.contributionLimitCollapsed',
   );
@@ -123,7 +134,7 @@ export function AccountContributionLimit({
                 </Text>
                 <Text style={{ fontSize: 13, color: theme.pageTextLight }}>
                   {hasLimit
-                    ? `Deposits dated ${year} count, leaving out the starting balance and reconciliation adjustments.`
+                    ? `${counted} dated ${year} count, leaving out the starting balance and reconciliation adjustments.`
                     : 'Set a yearly limit to see how much is left to contribute.'}
                 </Text>
               </View>
