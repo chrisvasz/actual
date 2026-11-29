@@ -12,9 +12,12 @@ beforeEach(async () => {
 
 async function getGoal(id: string) {
   return db.first<
-    Pick<CategoryEntity, 'goal_amount' | 'goal_type' | 'goal_target_month'>
+    Pick<
+      CategoryEntity,
+      'goal_amount' | 'goal_type' | 'goal_target_month' | 'goal_note'
+    >
   >(
-    'SELECT goal_amount, goal_type, goal_target_month FROM categories WHERE id = ?',
+    'SELECT goal_amount, goal_type, goal_target_month, goal_note FROM categories WHERE id = ?',
     [id],
   );
 }
@@ -32,6 +35,7 @@ describe('budget app', () => {
         goal_amount: 50000,
         goal_type: 'balance',
         goal_target_month: '2026-12',
+        goal_note: 'Trip to Lisbon',
       };
 
       await app.handlers['category-update'](category);
@@ -39,6 +43,7 @@ describe('budget app', () => {
         goal_amount: 50000,
         goal_type: 'balance',
         goal_target_month: '2026-12',
+        goal_note: 'Trip to Lisbon',
       });
 
       await app.handlers['category-update']({
@@ -46,11 +51,13 @@ describe('budget app', () => {
         goal_amount: null,
         goal_type: null,
         goal_target_month: null,
+        goal_note: null,
       });
       expect(await getGoal(id)).toEqual({
         goal_amount: null,
         goal_type: null,
         goal_target_month: null,
+        goal_note: null,
       });
     });
   });

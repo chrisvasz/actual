@@ -93,6 +93,7 @@ export const schema = {
     goal_amount: f('integer'),
     goal_type: f('string'),
     goal_target_month: f('string'),
+    goal_note: f('string'),
     sort_order: f('float'),
     tombstone: f('boolean'),
   },
