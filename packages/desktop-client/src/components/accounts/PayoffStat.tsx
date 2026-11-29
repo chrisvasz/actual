@@ -68,7 +68,7 @@ export function PayoffStat({ account }: PayoffStatProps) {
             fontVariantCaps: 'all-small-caps',
             letterSpacing: '0.06em',
             lineHeight: 1,
-            color: theme.pageTextSubdued,
+            color: theme.pageTextLight,
           }}
         >
           Payoff
@@ -83,7 +83,7 @@ export function PayoffStat({ account }: PayoffStatProps) {
           <CollapseChevron
             isOpen={isOpen}
             size={14}
-            color={theme.pageTextSubdued}
+            color={theme.pageTextLight}
           />
         </View>
       </View>

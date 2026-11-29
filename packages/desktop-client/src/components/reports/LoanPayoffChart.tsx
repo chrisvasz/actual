@@ -154,7 +154,7 @@ export function LoanPayoffChart({
                   dy="0.32em"
                   textAnchor="end"
                   fontSize={11}
-                  fill={theme.pageTextSubdued}
+                  fill={theme.pageTextLight}
                   style={styles.tnum}
                 >
                   {axisFormat.format(integerToAmount(tick))}
@@ -168,7 +168,7 @@ export function LoanPayoffChart({
                 x2={x(hoverIndex)}
                 y1={MARGIN.top}
                 y2={MARGIN.top + plotHeight}
-                stroke={theme.pageTextSubdued}
+                stroke={theme.pageTextLight}
                 strokeDasharray="2 3"
                 pointerEvents="none"
               />
@@ -233,7 +233,7 @@ export function LoanPayoffChart({
                 fontSize: 11,
                 whiteSpace: 'nowrap',
                 pointerEvents: 'none',
-                color: theme.pageTextSubdued,
+                color: theme.pageTextLight,
               }}
             >
               {label}
@@ -277,7 +277,7 @@ export function LoanPayoffChart({
               {hoverRows.map(s => (
                 <View key={s.id} style={{ display: 'contents' }}>
                   <LineSwatch color={s.color} isDashed={s.isProjection} />
-                  <Text style={{ color: theme.pageTextSubdued }}>{s.name}</Text>
+                  <Text style={{ color: theme.pageTextLight }}>{s.name}</Text>
                   <FinancialText style={{ textAlign: 'right', paddingLeft: 8 }}>
                     {format(s.values.get(months[hoverIndex])!, 'financial')}
                   </FinancialText>
@@ -294,7 +294,7 @@ export function LoanPayoffChart({
                   <Text
                     style={{
                       gridColumn: '1 / 3',
-                      color: theme.pageTextSubdued,
+                      color: theme.pageTextLight,
                     }}
                   >
                     Principal paid
@@ -324,7 +324,7 @@ function buildSeries(data: LoanPayoffData, currentMonth: string): Series[] {
     series.push({
       id: 'original',
       name: 'Original schedule',
-      color: theme.pageTextSubdued,
+      color: theme.pageTextLight,
       isProjection: true,
       values: new Map([
         [start.month, start.owed],
