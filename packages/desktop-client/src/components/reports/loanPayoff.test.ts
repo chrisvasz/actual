@@ -1,7 +1,9 @@
 import {
   computeLoanPayoff,
+  extraForTarget,
   owedAtMonthEnds,
   projectPayoff,
+  targetMonthOptions,
 } from './loanPayoff';
 
 describe('owedAtMonthEnds', () => {
@@ -137,5 +139,48 @@ describe('computeLoanPayoff', () => {
     });
     expect(data.owed).toBe(0);
     expect(data.base).toBeNull();
+  });
+});
+
+describe('extraForTarget', () => {
+  const loan = {
+    owed: 100000,
+    currentMonth: '2026-11',
+    annualRate: 6,
+    payment: 2000,
+  };
+
+  it('finds the smallest extra that reaches the target', () => {
+    const extra = extraForTarget({ ...loan, targetMonth: '2027-12' });
+    const payoffAt = (amount: number) =>
+      projectPayoff({ ...loan, payment: loan.payment + amount }).payoffMonth;
+    expect(payoffAt(extra)! <= '2027-12').toBe(true);
+    expect(payoffAt(extra - 1)! > '2027-12').toBe(true);
+  });
+
+  it('is 0 when the payment already reaches the target', () => {
+    const { payoffMonth } = projectPayoff(loan);
+    expect(extraForTarget({ ...loan, targetMonth: payoffMonth! })).toBe(0);
+  });
+
+  it('pays everything next month for a target that has passed', () => {
+    const extra = extraForTarget({ ...loan, targetMonth: '2026-06' });
+    expect(
+      projectPayoff({ ...loan, payment: loan.payment + extra }).payoffMonth,
+    ).toBe('2026-12');
+  });
+});
+
+describe('targetMonthOptions', () => {
+  it('steps back from the payoff a year at a time, soonest first', () => {
+    expect(targetMonthOptions('2026-11', '2030-03')).toEqual([
+      '2027-03',
+      '2028-03',
+      '2029-03',
+    ]);
+  });
+
+  it('is empty when the payoff is within a year', () => {
+    expect(targetMonthOptions('2026-11', '2027-08')).toEqual([]);
   });
 });

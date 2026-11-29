@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
+import { Select } from '@actual-app/components/select';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
@@ -13,7 +14,11 @@ import { AmountInput } from '#components/util/AmountInput';
 import { PercentInput } from '#components/util/PercentInput';
 import { useFormat } from '#hooks/useFormat';
 
-import { computeLoanPayoff } from './loanPayoff';
+import {
+  computeLoanPayoff,
+  extraForTarget,
+  targetMonthOptions,
+} from './loanPayoff';
 import type { LoanProjection, MonthlySum } from './loanPayoff';
 import { LoanPayoffChart } from './LoanPayoffChart';
 import { ReportField } from './ReportField';
@@ -32,10 +37,11 @@ type LoanPayoffPanelProps = {
 };
 
 /**
- * When a loan will be paid off at its minimum payment, with its terms, key
- * figures and a chart of the balance projected to zero. The interest rate and
- * minimum payment are saved on the account; the extra payment is a what-if
- * added on top of the minimum and isn't saved.
+ * When a loan will be paid off at its regular principal and interest payment,
+ * with its terms, key figures and a chart of the balance projected to zero.
+ * The interest rate and payment are saved on the account. The extra payment
+ * is a what-if added on top and isn't saved; picking a target date fills in
+ * the smallest extra that reaches it, and the target follows the extra.
  */
 export function LoanPayoffPanel({
   account,
@@ -75,15 +81,16 @@ export function LoanPayoffPanel({
     data.base?.totalInterest != null && data.withExtra?.totalInterest != null
       ? data.base.totalInterest - data.withExtra.totalInterest
       : null;
-  const hasTerms = annualRate != null && account.minimum_payment != null;
+  const minimum = account.minimum_payment;
+  const hasTerms = annualRate != null && minimum != null;
   const note = !hasTerms
-    ? 'Set the interest rate and minimum payment to see when it will be paid off.'
+    ? 'Set the interest rate and principal & interest payment to see when it will be paid off.'
     : data.base && !data.base.payoffMonth
-      ? "The minimum payment doesn't cover the interest."
+      ? "Your payment doesn't cover the interest."
       : null;
 
   return (
-    <View style={{ gap: 24 }}>
+    <View style={{ gap: 12 }}>
       <View
         style={{
           flexDirection: 'row',
@@ -133,7 +140,7 @@ export function LoanPayoffPanel({
               style={{ width: 80 }}
             />
           </ReportField>
-          <ReportField label="Minimum payment" htmlFor="loan-minimum">
+          <ReportField label="Principal & interest" htmlFor="loan-minimum">
             <AmountInput
               key={account.id}
               id="loan-minimum"
@@ -160,6 +167,43 @@ export function LoanPayoffPanel({
               style={{ width: 120 }}
             />
           </ReportField>
+          {data.base?.payoffMonth && annualRate != null && minimum != null && (
+            <ReportField label="Target date" htmlFor="loan-target">
+              <Select
+                id="loan-target"
+                value={data.withExtra?.payoffMonth ?? ''}
+                defaultLabel={
+                  data.withExtra?.payoffMonth
+                    ? monthUtils.format(data.withExtra.payoffMonth, 'MMM yyyy')
+                    : 'None'
+                }
+                options={[
+                  ['', 'None'],
+                  ...targetMonthOptions(
+                    currentMonth,
+                    data.base.payoffMonth,
+                  ).map(
+                    month =>
+                      [month, monthUtils.format(month, 'MMM yyyy')] as const,
+                  ),
+                ]}
+                onChange={month =>
+                  setExtra(
+                    month
+                      ? extraForTarget({
+                          owed: data.owed,
+                          currentMonth,
+                          annualRate,
+                          payment: minimum,
+                          targetMonth: month,
+                        })
+                      : 0,
+                  )
+                }
+                style={{ minWidth: 110 }}
+              />
+            </ReportField>
+          )}
         </View>
       </View>
 
@@ -178,7 +222,7 @@ export function LoanPayoffPanel({
         {data.base && (
           <ReportStat
             label="Interest left to pay"
-            note="At the minimum payment"
+            note="At your regular payment"
           >
             <FinancialText>
               {data.base.totalInterest == null
