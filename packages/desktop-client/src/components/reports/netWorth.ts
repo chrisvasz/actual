@@ -41,15 +41,21 @@ type Series = { history: number[]; baseline: number };
  * Month-end balances over `months`, by account group. `sums` must cover every
  * month up to the range's end. Changes are measured from the end of the month
  * before the range, or from its first month when nothing predates it.
+ *
+ * `excludedSums`, a subset of `sums` such as market changes, are left out of
+ * the range's months, so balances start where they really were and then move
+ * only with everything else. Those before the range stay in the baseline.
  */
 export function computeNetWorth({
   months,
   sums,
+  excludedSums = [],
   accounts,
   groups,
 }: {
   months: string[];
   sums: readonly MonthlyAccountSum[];
+  excludedSums?: readonly MonthlyAccountSum[];
   accounts: readonly AccountEntity[];
   groups: readonly AccountGroupEntity[];
 }): NetWorthData {
@@ -69,6 +75,13 @@ export function computeNetWorth({
     const i = month < start ? 0 : column.get(month);
     if (amounts && i !== undefined) {
       amounts[i] += amount;
+    }
+  }
+  for (const { account, month, amount } of excludedSums) {
+    const amounts = amountsById.get(account);
+    const i = column.get(month);
+    if (amounts && i !== undefined) {
+      amounts[i] -= amount;
     }
   }
   const hasHistoryBeforeRange = accountAmounts.some(

@@ -10,12 +10,15 @@ import type {
   AccountGroupEntity,
 } from '@actual-app/core/types/models';
 
+import { PayeeAutocomplete } from '#components/autocomplete/PayeeAutocomplete';
 import { FinancialText } from '#components/FinancialText';
 import { buildAccountSide } from '#components/sidebar/useSidebarAccountTree';
 import { useAccountGroups } from '#hooks/useAccountGroups';
 import { useAccounts } from '#hooks/useAccounts';
 import { useFormat } from '#hooks/useFormat';
 import { useLiveQuery } from '#hooks/useLiveQuery';
+import { usePayees } from '#hooks/usePayees';
+import { useSyncedPref } from '#hooks/useSyncedPref';
 
 import {
   computeNetWorth,
@@ -26,6 +29,7 @@ import type { MonthlyAccountSum } from './netWorth';
 import { NetWorthChart } from './NetWorthChart';
 import { NetWorthLegend } from './NetWorthLegend';
 import { PercentChange } from './PercentChange';
+import { ReportField } from './ReportField';
 
 const GROUP_COLORS = [
   theme.chartQual1,
@@ -51,22 +55,35 @@ export function NetWorthReport({ start, end }: NetWorthReportProps) {
   const accountGroups = useAccountGroups();
   const [focusedId, setFocusedId] = useState<string | null>(null);
 
+  const payees = usePayees();
+  const [storedMarketPayeeId, setMarketPayeeId] = useSyncedPref(
+    'reports.market-payee',
+  );
+  const marketPayees = payees.filter(payee => !payee.transfer_acct);
+  const marketPayeeId = marketPayees.some(
+    payee => payee.id === storedMarketPayeeId,
+  )
+    ? storedMarketPayeeId
+    : null;
+
   const { data: sums } = useLiveQuery<MonthlyAccountSum>(
-    () =>
-      q('transactions')
-        .filter({ date: { $lte: monthUtils.lastDayOfMonth(end) } })
-        .groupBy(['account', { $month: '$date' }])
-        .select([
-          'account',
-          { month: { $month: '$date' } },
-          { amount: { $sum: '$amount' } },
-        ]),
+    () => monthlySumsQuery(end),
     [end],
+  );
+  // Split lines are summed on their own, so a split's market line counts
+  // even when its other lines don't
+  const { data: marketSums } = useLiveQuery<MonthlyAccountSum>(
+    () =>
+      marketPayeeId
+        ? monthlySumsQuery(end).filter({ payee: marketPayeeId })
+        : null,
+    [end, marketPayeeId],
   );
 
   const data = computeNetWorth({
     months: monthUtils.rangeInclusive(start, end),
     sums: sums ?? [],
+    excludedSums: marketSums ?? [],
     accounts,
     groups: accountGroups,
   });
@@ -104,49 +121,72 @@ export function NetWorthReport({ start, end }: NetWorthReportProps) {
           gap: 16,
         }}
       >
-        <View style={{ gap: 2 }}>
-          <Text
-            style={{
-              fontSize: 13,
-              fontWeight: 500,
-              color: theme.tableHeaderText,
-            }}
-          >
-            Net worth
-          </Text>
-          <View
-            style={{
-              flexDirection: 'row',
-              flexWrap: 'wrap',
-              alignItems: 'baseline',
-              columnGap: 12,
-            }}
-          >
-            <FinancialText
-              data-testid="net-worth-total"
-              style={{ fontSize: 30, fontWeight: 600, lineHeight: 1.3 }}
+        <View style={{ gap: 12 }}>
+          <View style={{ gap: 2 }}>
+            <Text
+              style={{
+                fontSize: 13,
+                fontWeight: 500,
+                color: theme.tableHeaderText,
+              }}
             >
-              {format(data.total.balance, 'financial')}
-            </FinancialText>
+              Net worth
+            </Text>
             <View
               style={{
                 flexDirection: 'row',
+                flexWrap: 'wrap',
                 alignItems: 'baseline',
-                gap: 6,
-                fontSize: 13,
+                columnGap: 12,
               }}
             >
-              <PercentChange
-                change={data.total.change}
-                isGood={data.total.changeAmount > 0}
-                style={{ fontWeight: 600 }}
-              />
-              <Text style={{ color: theme.pageTextSubdued }}>
-                {data.total.change == null
-                  ? `No percentage: net worth was at or below zero in ${baselineLabel}`
-                  : `since ${baselineLabel}`}
-              </Text>
+              <FinancialText
+                data-testid="net-worth-total"
+                style={{ fontSize: 30, fontWeight: 600, lineHeight: 1.3 }}
+              >
+                {format(data.total.balance, 'financial')}
+              </FinancialText>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'baseline',
+                  gap: 6,
+                  fontSize: 13,
+                }}
+              >
+                <PercentChange
+                  change={data.total.change}
+                  isGood={data.total.changeAmount > 0}
+                  style={{ fontWeight: 600 }}
+                />
+                <Text style={{ color: theme.pageTextSubdued }}>
+                  {data.total.change == null
+                    ? `No percentage: net worth was at or below zero in ${baselineLabel}`
+                    : `since ${baselineLabel}`}
+                </Text>
+              </View>
             </View>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+            <ReportField
+              label="Exclude market changes"
+              htmlFor="net-worth-market-payee"
+            >
+              <View style={{ width: 200 }}>
+                <PayeeAutocomplete
+                  value={marketPayeeId ?? null}
+                  payees={marketPayees}
+                  showMakeTransfer={false}
+                  showCreatePayee={false}
+                  openOnFocus
+                  inputProps={{
+                    id: 'net-worth-market-payee',
+                    placeholder: 'Choose a payee',
+                  }}
+                  onSelect={id => setMarketPayeeId(id ?? '')}
+                />
+              </View>
+            </ReportField>
           </View>
         </View>
         {data.groups.length > 0 && (
@@ -168,6 +208,18 @@ export function NetWorthReport({ start, end }: NetWorthReportProps) {
       )}
     </View>
   );
+}
+
+/** Each account's transactions summed by month, through `end`'s last day */
+function monthlySumsQuery(end: string) {
+  return q('transactions')
+    .filter({ date: { $lte: monthUtils.lastDayOfMonth(end) } })
+    .groupBy(['account', { $month: '$date' }])
+    .select([
+      'account',
+      { month: { $month: '$date' } },
+      { amount: { $sum: '$amount' } },
+    ]);
 }
 
 /**
