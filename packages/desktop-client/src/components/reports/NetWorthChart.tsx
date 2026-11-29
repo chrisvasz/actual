@@ -130,7 +130,7 @@ export function NetWorthChart({ data, colors, focusedId }: NetWorthChartProps) {
                 dy="0.32em"
                 textAnchor="end"
                 fontSize={11}
-                fill={theme.pageTextSubdued}
+                fill={theme.pageTextLight}
                 style={styles.tnum}
               >
                 {axisFormat.format(integerToAmount(tick))}
@@ -255,7 +255,7 @@ export function NetWorthChart({ data, colors, focusedId }: NetWorthChartProps) {
                 pointerEvents: 'none',
               }}
             >
-              <Text style={{ color: theme.pageTextSubdued }}>{label}</Text>
+              <Text style={{ color: theme.pageTextLight }}>{label}</Text>
               <PercentChange
                 change={percentChange(from, to)}
                 isGood={to > from}

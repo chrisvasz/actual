@@ -52,7 +52,10 @@ export type SyncedPrefs = Partial<
     | `show-hidden-tags`
     // The payee whose transactions the net worth report leaves out as market
     // changes; empty to include everything
-    | 'reports.market-payee',
+    | 'reports.market-payee'
+    // 'false' while the net worth report keeps market changes in, without
+    // forgetting the payee
+    | 'reports.exclude-market-changes',
     string
   >
 >;

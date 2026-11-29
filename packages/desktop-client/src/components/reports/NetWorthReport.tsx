@@ -12,6 +12,7 @@ import type {
 
 import { PayeeAutocomplete } from '#components/autocomplete/PayeeAutocomplete';
 import { FinancialText } from '#components/FinancialText';
+import { Checkbox } from '#components/forms';
 import { buildAccountSide } from '#components/sidebar/useSidebarAccountTree';
 import { useAccountGroups } from '#hooks/useAccountGroups';
 import { useAccounts } from '#hooks/useAccounts';
@@ -29,7 +30,6 @@ import type { MonthlyAccountSum } from './netWorth';
 import { NetWorthChart } from './NetWorthChart';
 import { NetWorthLegend } from './NetWorthLegend';
 import { PercentChange } from './PercentChange';
-import { ReportField } from './ReportField';
 
 const GROUP_COLORS = [
   theme.chartQual1,
@@ -65,6 +65,11 @@ export function NetWorthReport({ start, end }: NetWorthReportProps) {
   )
     ? storedMarketPayeeId
     : null;
+  const [excludeMarketChanges, setExcludeMarketChanges] = useSyncedPref(
+    'reports.exclude-market-changes',
+  );
+  const excludedPayeeId =
+    marketPayeeId && excludeMarketChanges !== 'false' ? marketPayeeId : null;
 
   const { data: sums } = useLiveQuery<MonthlyAccountSum>(
     () => monthlySumsQuery(end),
@@ -74,10 +79,10 @@ export function NetWorthReport({ start, end }: NetWorthReportProps) {
   // even when its other lines don't
   const { data: marketSums } = useLiveQuery<MonthlyAccountSum>(
     () =>
-      marketPayeeId
-        ? monthlySumsQuery(end).filter({ payee: marketPayeeId })
+      excludedPayeeId
+        ? monthlySumsQuery(end).filter({ payee: excludedPayeeId })
         : null,
-    [end, marketPayeeId],
+    [end, excludedPayeeId],
   );
 
   const data = computeNetWorth({
@@ -143,7 +148,7 @@ export function NetWorthReport({ start, end }: NetWorthReportProps) {
                 isGood={data.total.changeAmount > 0}
                 style={{ fontWeight: 600 }}
               />
-              <Text style={{ color: theme.pageTextSubdued }}>
+              <Text style={{ color: theme.pageTextLight }}>
                 {data.total.change == null
                   ? `No percentage: net worth was at or below zero in ${baselineLabel}`
                   : `since ${baselineLabel}`}
@@ -165,25 +170,45 @@ export function NetWorthReport({ start, end }: NetWorthReportProps) {
             gap: 24,
           }}
         >
-          <ReportField
-            label="Exclude market changes"
-            htmlFor="net-worth-market-payee"
-          >
-            <View style={{ width: 200 }}>
-              <PayeeAutocomplete
-                value={marketPayeeId ?? null}
-                payees={marketPayees}
-                showMakeTransfer={false}
-                showCreatePayee={false}
-                openOnFocus
-                inputProps={{
-                  id: 'net-worth-market-payee',
-                  placeholder: 'Choose a payee',
-                }}
-                onSelect={id => setMarketPayeeId(id ?? '')}
+          <View style={{ width: 200, gap: 4 }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}
+            >
+              <label
+                htmlFor="net-worth-exclude-market"
+                style={{ fontSize: 12, color: theme.pageTextLight }}
+              >
+                Exclude market changes
+              </label>
+              <Checkbox
+                id="net-worth-exclude-market"
+                checked={excludedPayeeId != null}
+                disabled={!marketPayeeId}
+                onChange={e =>
+                  setExcludeMarketChanges(String(e.target.checked))
+                }
+                style={{ marginRight: 0 }}
               />
             </View>
-          </ReportField>
+            <PayeeAutocomplete
+              value={marketPayeeId ?? null}
+              payees={marketPayees}
+              showMakeTransfer={false}
+              showCreatePayee={false}
+              openOnFocus
+              inputProps={{ placeholder: 'Choose a payee' }}
+              onSelect={id => {
+                setMarketPayeeId(id ?? '');
+                if (id) {
+                  setExcludeMarketChanges('true');
+                }
+              }}
+            />
+          </View>
           {data.groups.length > 0 && (
             <NetWorthLegend
               groups={legendGroups}
