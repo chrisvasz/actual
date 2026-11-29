@@ -146,6 +146,19 @@ export function ExpensesChart({
           aria-label={`Spending by month and category group, averaging ${formatAmount(total.average)} a month`}
           style={{ display: 'block', overflow: 'visible' }}
         >
+          {/* Under the grid lines, so they stay visible across it */}
+          {hoverIndex != null && (
+            <rect
+              x={x(hoverIndex) - slotWidth / 2}
+              y={MARGIN.top}
+              width={slotWidth}
+              height={plotHeight}
+              fill={theme.tableHeaderText}
+              fillOpacity={0.12}
+              pointerEvents="none"
+            />
+          )}
+
           {ticks.map(tick => (
             <g key={tick}>
               <line
@@ -169,18 +182,6 @@ export function ExpensesChart({
               </text>
             </g>
           ))}
-
-          {hoverIndex != null && (
-            <rect
-              x={x(hoverIndex) - slotWidth / 2}
-              y={MARGIN.top}
-              width={slotWidth}
-              height={plotHeight}
-              fill={theme.tableHeaderText}
-              fillOpacity={0.12}
-              pointerEvents="none"
-            />
-          )}
 
           {stacks.bands.map(band => (
             <g
