@@ -33,7 +33,10 @@ ENV NODE_OPTIONS=--max_old_space_size=8192
 # lage's task hasher invokes `git ls-tree HEAD` during initialization, so it
 # needs a git repo even when individual targets disable caching. .dockerignore
 # omits the real .git, so seed a throwaway repo with a single commit here.
+# Exclude node_modules: .gitignore is not in the image, and indexing the
+# installed dependencies made this step take ~40s.
 RUN git -c init.defaultBranch=master init -q \
+    && echo node_modules >> .git/info/exclude \
     && git -c user.email=build@docker -c user.name=docker-build add -A \
     && git -c user.email=build@docker -c user.name=docker-build commit -qm build
 
