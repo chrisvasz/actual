@@ -55,12 +55,14 @@ export function PayoffStat({ account }: PayoffStatProps) {
       onPress={() => setIsOpen(!isOpen)}
       style={{
         alignItems: 'flex-start',
+        justifyContent: 'flex-start',
+        textAlign: 'left',
         padding: '0 6px',
         marginLeft: -6,
         color: theme.pageText,
       }}
     >
-      <View>
+      <View style={{ alignItems: 'flex-start' }}>
         <Text
           style={{
             fontSize: 16,
@@ -76,7 +78,7 @@ export function PayoffStat({ account }: PayoffStatProps) {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Text
             data-testid="account-payoff"
-            style={{ fontSize: 22, fontWeight: 400 }}
+            style={{ fontSize: 22, fontWeight: 600 }}
           >
             {value}
           </Text>
