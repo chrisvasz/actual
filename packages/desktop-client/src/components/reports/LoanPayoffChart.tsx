@@ -278,7 +278,7 @@ function buildSeries(data: LoanPayoffData, currentMonth: string): Series[] {
   const projections = [
     {
       id: 'projected',
-      name: 'At minimum payment',
+      name: 'At regular payment',
       color: theme.chartQual1,
       projection: data.base,
     },

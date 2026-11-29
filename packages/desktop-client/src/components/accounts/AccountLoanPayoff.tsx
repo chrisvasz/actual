@@ -107,7 +107,7 @@ function collapsedSummary(
   currentMonth: string,
 ) {
   if (account.interest_rate == null || account.minimum_payment == null) {
-    return 'Add the interest rate and minimum payment to see the payoff date';
+    return 'Add the interest rate and principal & interest payment to see the payoff date';
   }
   const { base } = computeLoanPayoff({
     sums,
@@ -118,7 +118,7 @@ function collapsedSummary(
     minimumPayment: account.minimum_payment,
   });
   if (!base?.payoffMonth) {
-    return "The minimum payment doesn't cover the interest";
+    return "Your payment doesn't cover the interest";
   }
-  return `Paid off ${monthUtils.format(base.payoffMonth, 'MMMM yyyy')} at the minimum payment`;
+  return `Paid off ${monthUtils.format(base.payoffMonth, 'MMMM yyyy')} at your regular payment`;
 }

@@ -154,3 +154,71 @@ export function projectPayoff({
 function monthlyInterest(owed: number, annualRate: number) {
   return Math.round((owed * annualRate) / 100 / 12);
 }
+
+/**
+ * The smallest extra each month, in whole cents, that pays the loan off by
+ * the end of `targetMonth`. It's 0 when `payment` already does, and a target
+ * before the first projected month is treated as that month.
+ */
+export function extraForTarget({
+  owed,
+  currentMonth,
+  annualRate,
+  payment,
+  targetMonth,
+}: {
+  owed: number;
+  currentMonth: string;
+  annualRate: number;
+  payment: number;
+  targetMonth: string;
+}): number {
+  const target =
+    targetMonth > currentMonth
+      ? targetMonth
+      : monthUtils.nextMonth(currentMonth);
+  const paysOffByTarget = (extra: number) => {
+    const { payoffMonth } = projectPayoff({
+      owed,
+      currentMonth,
+      annualRate,
+      payment: payment + extra,
+    });
+    return payoffMonth != null && payoffMonth <= target;
+  };
+  if (paysOffByTarget(0)) {
+    return 0;
+  }
+  // Paying everything owed plus a month's interest at once always pays it
+  // off in the first projected month, so the answer lies in between
+  let low = 0;
+  let high = Math.max(0, owed + monthlyInterest(owed, annualRate) - payment);
+  while (high - low > 1) {
+    const middle = Math.floor((low + high) / 2);
+    if (paysOffByTarget(middle)) {
+      high = middle;
+    } else {
+      low = middle;
+    }
+  }
+  return high;
+}
+
+/**
+ * Target dates to pick from: the payoff month moved earlier a year at a time,
+ * soonest first, keeping only those after `currentMonth`.
+ */
+export function targetMonthOptions(
+  currentMonth: string,
+  payoffMonth: string,
+): string[] {
+  const options: string[] = [];
+  for (
+    let month = monthUtils.subMonths(payoffMonth, 12);
+    month > currentMonth;
+    month = monthUtils.subMonths(month, 12)
+  ) {
+    options.push(month);
+  }
+  return options.reverse();
+}
