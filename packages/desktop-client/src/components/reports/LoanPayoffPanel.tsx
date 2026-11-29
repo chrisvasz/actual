@@ -90,7 +90,7 @@ export function LoanPayoffPanel({
       : null;
 
   return (
-    <View style={{ gap: 24 }}>
+    <View style={{ gap: 12 }}>
       <View
         style={{
           flexDirection: 'row',
