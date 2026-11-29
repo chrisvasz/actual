@@ -9,6 +9,7 @@ import { batchUpdateTransactions } from '#server/transactions';
 import { undo, withUndo } from '#server/undo';
 import { q } from '#shared/query';
 import type { Query } from '#shared/query';
+import { uncategorizedCountQuery } from '#shared/uncategorized';
 
 import {
   createQueryCell,
@@ -72,18 +73,8 @@ function boundQueries(): Record<string, Query> {
         .filter({ account: 'acct-invest' })
         .options({ splits: 'none' }),
     ),
-    'uncategorized-count': q('transactions')
-      .filter({
-        'account.offbudget': false,
-        category: null,
-        $or: [
-          {
-            'payee.transfer_acct.offbudget': true,
-            'payee.transfer_acct': null,
-          },
-        ],
-      })
-      .calculate({ $count: '$id' }),
+    // Counted in full by `countUncategorizedTransactions`
+    'uncategorized-count': uncategorizedCountQuery(),
     'register-uncleared-count': q('transactions')
       .options({ splits: 'grouped' })
       .filter({ cleared: false })
