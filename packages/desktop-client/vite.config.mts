@@ -11,10 +11,9 @@ import {
   migrationsDir,
   sqliteWasmPath,
 } from '@actual-app/core/default-filesystem';
-import babel from '@rolldown/plugin-babel';
 import inject from '@rollup/plugin-inject';
 import basicSsl from '@vitejs/plugin-basic-ssl';
-import react, { reactCompilerPreset } from '@vitejs/plugin-react';
+import react from '@vitejs/plugin-react';
 import type { PreRenderedAsset } from 'rolldown';
 import { visualizer } from 'rollup-plugin-visualizer';
 /// <reference types="vitest" />
@@ -26,7 +25,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // Compile every workspace package that ships React components. Workspace
 // imports resolve to their real paths under packages/<name>/src, so any
 // current or future package flowing through this build is picked up
-// automatically. Third-party code is never compiled: the babel plugin's
+// automatically. Third-party code is never compiled: plugin-react's
 // default exclude (node_modules) still applies alongside this include.
 const reactCompilerInclude =
   /[\\/]packages[\\/][^\\/]+[\\/]src[\\/].*\.[jt]sx?(?:$|\?)/;
@@ -393,12 +392,7 @@ export default defineConfig(async ({ mode, command }) => {
       injectShims(),
       isVitest ? undefined : lootCoreBackend(),
       pluginsServiceAssets(),
-      react(),
-      babel({
-        include: [reactCompilerInclude],
-        // n.b. Must be a string to ensure plugin resolution order. See https://github.com/actualbudget/actual/pull/5853
-        presets: [reactCompilerPreset()],
-      }),
+      react({ include: reactCompilerInclude, compiler: true }),
       visualizer({
         template: 'raw-data',
         filename: 'build-stats/web-stats.json',
