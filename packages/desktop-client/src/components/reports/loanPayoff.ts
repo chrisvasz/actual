@@ -36,6 +36,16 @@ export type LoanPayoffData = {
   base: LoanProjection | null;
   /** The projection with `extra` added to the minimum, when there's extra */
   withExtra: LoanProjection | null;
+  /**
+   * When and how much was first owed: the end of the first month anything
+   * was. Null when nothing ever was.
+   */
+  start: { month: string; owed: number } | null;
+  /**
+   * The schedule from `start` at the regular payment alone, as if no extra
+   * principal had ever been paid. Null without loan terms.
+   */
+  original: LoanProjection | null;
 };
 
 /** Projections stop here, so a payment that barely covers interest ends */
@@ -78,6 +88,7 @@ export function computeLoanPayoff({
     annualRate != null && owed > 0
       ? projectPayoff({ owed, currentMonth, annualRate, payment })
       : null;
+  const loanStart = firstMonthOwed(sums);
   const minimum =
     minimumPayment != null && minimumPayment > 0 ? minimumPayment : null;
 
@@ -93,7 +104,29 @@ export function computeLoanPayoff({
     ),
     base: minimum != null ? project(minimum) : null,
     withExtra: minimum != null && extra > 0 ? project(minimum + extra) : null,
+    start: loanStart,
+    original:
+      loanStart && annualRate != null && minimum != null
+        ? projectPayoff({
+            owed: loanStart.owed,
+            currentMonth: loanStart.month,
+            annualRate,
+            payment: minimum,
+          })
+        : null,
   };
+}
+
+/** The end of the first month anything was owed, and how much */
+function firstMonthOwed(
+  sums: readonly MonthlySum[],
+): { month: string; owed: number } | null {
+  const months = [...new Set(sums.map(sum => sum.month))].sort();
+  const owedByMonth = owedAtMonthEnds(sums, months);
+  const index = owedByMonth.findIndex(owed => owed > 0);
+  return index === -1
+    ? null
+    : { month: months[index], owed: owedByMonth[index] };
 }
 
 /** The amount owed at the end of each of `months`, from monthly sums */

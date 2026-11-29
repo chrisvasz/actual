@@ -92,13 +92,33 @@ export function LoanPayoffChart({
   }
 
   const hoverMonth = hoverIndex != null ? months[hoverIndex] : null;
+  // Principal paid by the hovered month since the loan was taken out, along
+  // the balance so far, then the plan ahead: with the extra if there is one
+  const planSeries =
+    series.find(s => s.id === 'with-extra') ??
+    series.find(s => s.id === 'projected');
+  const hoverOwed =
+    hoverMonth == null
+      ? undefined
+      : (series.find(s => s.id === 'owed')?.values.get(hoverMonth) ??
+        planSeries?.values.get(hoverMonth));
+  const hoverPrincipalPaid =
+    data.start && hoverOwed != null
+      ? Math.max(0, data.start.owed - hoverOwed)
+      : null;
   const canSelectHovered =
     onSelectTarget != null && hoverMonth != null && hoverMonth > currentMonth;
   const hoverRows = hoverMonth
     ? series.filter(
         s =>
           s.values.has(hoverMonth) &&
-          !(s.isProjection && hoverMonth === currentMonth),
+          // A projection starts from this month's balance, which the
+          // balance line already shows; the original schedule doesn't
+          !(
+            s.isProjection &&
+            s.id !== 'original' &&
+            hoverMonth === currentMonth
+          ),
       )
     : [];
   const tooltipOnLeft = hoverIndex != null && x(hoverIndex) > width / 2;
@@ -263,6 +283,27 @@ export function LoanPayoffChart({
                   </FinancialText>
                 </View>
               ))}
+              {hoverPrincipalPaid != null && (
+                <>
+                  <View
+                    style={{
+                      gridColumn: '1 / -1',
+                      borderTop: `1px solid ${theme.tooltipBorder}`,
+                    }}
+                  />
+                  <Text
+                    style={{
+                      gridColumn: '1 / 3',
+                      color: theme.pageTextSubdued,
+                    }}
+                  >
+                    Principal paid
+                  </Text>
+                  <FinancialText style={{ textAlign: 'right', paddingLeft: 8 }}>
+                    {format(hoverPrincipalPaid, 'financial')}
+                  </FinancialText>
+                </>
+              )}
             </View>
           </View>
         )}
@@ -276,22 +317,35 @@ export function LoanPayoffChart({
  * the dashed lines continue the solid one.
  */
 function buildSeries(data: LoanPayoffData, currentMonth: string): Series[] {
-  const series: Series[] = [
-    {
-      id: 'owed',
-      name: 'Owed',
-      color: theme.pageText,
-      isProjection: false,
-      // Months before the loan was taken out are left off
-      values: new Map(
-        data.months
-          .map((month, i) => [month, data.history[i]] as const)
-          .filter((_, i) =>
-            data.history.slice(0, i + 1).some(owed => owed > 0),
-          ),
-      ),
-    },
-  ];
+  const series: Series[] = [];
+  // Drawn first, so it sits behind the lines that matter now
+  if (data.start && data.original && data.original.months.length > 0) {
+    const { start, original } = data;
+    series.push({
+      id: 'original',
+      name: 'Original schedule',
+      color: theme.pageTextSubdued,
+      isProjection: true,
+      values: new Map([
+        [start.month, start.owed],
+        ...original.months.map(
+          (month, i) => [month, original.owed[i]] as const,
+        ),
+      ]),
+    });
+  }
+  series.push({
+    id: 'owed',
+    name: 'Owed',
+    color: theme.pageText,
+    isProjection: false,
+    // Months before the loan was taken out are left off
+    values: new Map(
+      data.months
+        .map((month, i) => [month, data.history[i]] as const)
+        .filter((_, i) => data.history.slice(0, i + 1).some(owed => owed > 0)),
+    ),
+  });
   const projections = [
     {
       id: 'projected',

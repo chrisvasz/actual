@@ -129,6 +129,30 @@ describe('computeLoanPayoff', () => {
     expect(data.withExtra?.payoffMonth).toBe('2026-12');
   });
 
+  it('schedules from the start at the regular payment alone', () => {
+    const data = computeLoanPayoff({
+      sums,
+      ...range,
+      annualRate: 0,
+      minimumPayment: 500,
+    });
+    // 12,000 owed at the end of January, paid down 500 a month with no extra
+    expect(data.start).toEqual({ month: '2026-01', owed: 12000 });
+    expect(data.original?.months[0]).toBe('2026-02');
+    expect(data.original?.payoffMonth).toBe('2028-01');
+  });
+
+  it('has no original schedule without loan terms', () => {
+    const data = computeLoanPayoff({
+      sums,
+      ...range,
+      annualRate: null,
+      minimumPayment: null,
+    });
+    expect(data.start).toEqual({ month: '2026-01', owed: 12000 });
+    expect(data.original).toBeNull();
+  });
+
   it('has no projection once the loan is paid off', () => {
     const data = computeLoanPayoff({
       sums: [...sums, { month: '2026-11', amount: 2000 }],

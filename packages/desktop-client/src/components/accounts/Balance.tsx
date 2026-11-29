@@ -15,6 +15,9 @@ import { useFormat } from '#hooks/useFormat';
 import { useSelectedItems } from '#hooks/useSelected';
 import { useSheetValue } from '#hooks/useSheetValue';
 
+import { hasLoanTerms } from './accountKinds';
+import { PayoffStat } from './PayoffStat';
+
 type SelectedBalanceProps = {
   selectedItems: Set<string>;
   account?: AccountEntity;
@@ -235,6 +238,10 @@ export function Balances({
             testId="account-uncleared-balance"
           />
         </>
+      )}
+
+      {hasLoanTerms(account?.kind) && account && (
+        <PayoffStat account={account} />
       )}
 
       {selectedItems.size > 0 && (

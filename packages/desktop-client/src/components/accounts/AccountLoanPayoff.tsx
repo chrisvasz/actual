@@ -18,16 +18,14 @@ type AccountLoanPayoffProps = {
 
 /**
  * The loan payoff report for one account, over its whole history, shown on
- * a loan account's page while it has a cleared balance owing. It can be
- * collapsed to a single line, which every loan account remembers. Scrolling
- * the page slides it away under the name and balances before the
+ * a loan account's page while it has a cleared balance owing and the Payoff
+ * item beside its balances is open, which every loan account remembers.
+ * Scrolling the page slides it away under the name and balances before the
  * transactions scroll (see `RegisterScroll`).
  */
 export function AccountLoanPayoff({ account }: AccountLoanPayoffProps) {
   const sums = useClearedMonthlySums(account.id).get(account.id) ?? [];
-  const [isCollapsed = false, setIsCollapsed] = useLocalPref(
-    'accounts.loanPayoffCollapsed',
-  );
+  const [isOpen = false] = useLocalPref('accounts.loanPayoffOpen');
   const currentMonth = monthUtils.currentMonth();
   const firstMonth = sums.reduce(
     (earliest, { month }) => (month < earliest ? month : earliest),
@@ -35,7 +33,7 @@ export function AccountLoanPayoff({ account }: AccountLoanPayoffProps) {
   );
   const owed = owedAtMonthEnds(sums, [currentMonth])[0];
 
-  if (account.closed || owed <= 0) {
+  if (!isOpen || account.closed || owed <= 0) {
     return null;
   }
 
@@ -47,7 +45,7 @@ export function AccountLoanPayoff({ account }: AccountLoanPayoffProps) {
           backgroundColor: theme.tableBackground,
           border: `1px solid ${theme.tableBorder}`,
           borderRadius: 6,
-          padding: isCollapsed ? '6px 20px' : '12px 20px',
+          padding: '12px 20px',
         }}
       >
         <LoanPayoffPanel
@@ -55,8 +53,6 @@ export function AccountLoanPayoff({ account }: AccountLoanPayoffProps) {
           sums={sums}
           start={firstMonth}
           end={currentMonth}
-          isCollapsed={isCollapsed}
-          onToggleCollapsed={() => setIsCollapsed(!isCollapsed)}
           chartHeight={CHART_HEIGHT}
         />
       </View>

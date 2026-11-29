@@ -96,8 +96,8 @@ export type LocalPrefs = Partial<{
   'reports.expenses.excludedGroups': string[];
   /** Off-budget accounts whose balance counts toward the runway */
   'reports.expenses.runwayAccounts': string[];
-  /** Whether the loan payoff panel on loan account pages is collapsed */
-  'accounts.loanPayoffCollapsed': boolean;
+  /** Whether the loan payoff panel on loan account pages is open */
+  'accounts.loanPayoffOpen': boolean;
   /** Whether the contribution limit panel on account pages is collapsed */
   'accounts.contributionLimitCollapsed': boolean;
 }>;
