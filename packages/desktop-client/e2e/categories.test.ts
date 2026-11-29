@@ -1,8 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 
-import { expect, test } from './fixtures';
+import { expect, openTestBudget, test } from './fixtures';
 import type { BudgetPage } from './page-models/budget-page';
-import { ConfigurationPage } from './page-models/configuration-page';
 
 test.describe('Categories', () => {
   let page: Page;
@@ -10,11 +9,8 @@ test.describe('Categories', () => {
   let categoryNames: Locator;
 
   test.beforeEach(async ({ browser }) => {
-    page = await browser.newPage();
-    const configurationPage = new ConfigurationPage(page);
+    ({ page, budgetPage } = await openTestBudget(browser));
 
-    await page.goto('/');
-    budgetPage = await configurationPage.createTestFile();
     categoryNames = budgetPage.budgetTable.getByTestId('category-name');
   });
 

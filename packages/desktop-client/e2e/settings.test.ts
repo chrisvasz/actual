@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './fixtures';
-import { ConfigurationPage } from './page-models/configuration-page';
+import { expect, openTestBudget, test } from './fixtures';
 import { Navigation } from './page-models/navigation';
 import type { SettingsPage } from './page-models/settings-page';
 
@@ -9,15 +8,10 @@ test.describe('Settings', () => {
   let page: Page;
   let navigation: Navigation;
   let settingsPage: SettingsPage;
-  let configurationPage: ConfigurationPage;
 
   test.beforeEach(async ({ browser }) => {
-    page = await browser.newPage();
+    ({ page } = await openTestBudget(browser));
     navigation = new Navigation(page);
-    configurationPage = new ConfigurationPage(page);
-
-    await page.goto('/');
-    await configurationPage.createTestFile();
 
     settingsPage = await navigation.goToSettingsPage();
   });

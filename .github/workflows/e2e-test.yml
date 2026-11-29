@@ -11,6 +11,19 @@ on:
       - '!packages/api/**' # API changes don't affect E2E tests
       - '!packages/ci-actions/**' # CI actions changes don't affect E2E tests
       - '!packages/eslint-plugin-actual/**' # Eslint plugin changes don't affect E2E tests
+  # Runs on master too, so PRs can restore the caches it saves (a PR can
+  # only read caches from its own branch and master)
+  push:
+    branches: [master]
+    paths:
+      - 'packages/**'
+      - 'package.json'
+      - 'yarn.lock'
+      - '.github/workflows/e2e-test.yml'
+      - '!packages/sync-server/**' # Sync server changes don't affect E2E tests
+      - '!packages/api/**' # API changes don't affect E2E tests
+      - '!packages/ci-actions/**' # CI actions changes don't affect E2E tests
+      - '!packages/eslint-plugin-actual/**' # Eslint plugin changes don't affect E2E tests
   merge_group:
 
 env:
@@ -32,12 +45,12 @@ jobs:
     # (different tar compression), so it reinstalled everything every run.
     # Playwright's headless Chromium is cached by Playwright version; the
     # runner image already has the system libraries it needs.
-    name: Functional (shard ${{ matrix.shard }}/4)
+    name: Functional (shard ${{ matrix.shard }}/6)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     env:
       E2E_USE_BUILD: '1'
     steps:
@@ -66,6 +79,7 @@ jobs:
         # a button that was tree-shaken out.
         env:
           REACT_APP_NETLIFY: 'true'
+          E2E_BUILD: 'true'
         run: yarn build:browser
       - name: Run E2E Tests
         run: yarn e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}

@@ -13,17 +13,6 @@ export class ConfigurationPage {
     this.heading = page.getByRole('heading');
   }
 
-  async createTestFile() {
-    await this.page
-      .getByRole('button', { name: 'Try the demo', exact: true })
-      .click();
-    const budgetPage = new BudgetPage(this.page);
-    // Wait for the budget page to be fully mounted before returning so
-    // callers don't race the virtualized budget-table's layout step.
-    await budgetPage.waitFor();
-    return budgetPage;
-  }
-
   async createDemoFile() {
     await this.page.getByRole('button', { name: 'Try the demo' }).click();
     const budgetPage = new BudgetPage(this.page);

@@ -1,21 +1,15 @@
 import * as monthUtils from '@actual-app/core/shared/months';
 import type { Locator, Page } from '@playwright/test';
 
-import { expect, test } from './fixtures';
+import { expect, openTestBudget, test } from './fixtures';
 import type { BudgetPage } from './page-models/budget-page';
-import { ConfigurationPage } from './page-models/configuration-page';
 
 test.describe('Budget', () => {
   let page: Page;
-  let configurationPage: ConfigurationPage;
   let budgetPage: BudgetPage;
 
   test.beforeEach(async ({ browser }) => {
-    page = await browser.newPage();
-    configurationPage = new ConfigurationPage(page);
-
-    await page.goto('/');
-    budgetPage = await configurationPage.createTestFile();
+    ({ page, budgetPage } = await openTestBudget(browser));
 
     // Move mouse to corner of the screen;
     // sometimes the mouse hovers on a budget element thus rendering an input box
@@ -162,15 +156,10 @@ test.describe('Budget', () => {
 
 test.describe('Budget scroll position', () => {
   let page: Page;
-  let configurationPage: ConfigurationPage;
   let budgetPage: BudgetPage;
 
   test.beforeEach(async ({ browser }) => {
-    page = await browser.newPage();
-    configurationPage = new ConfigurationPage(page);
-
-    await page.goto('/');
-    budgetPage = await configurationPage.createTestFile();
+    ({ page, budgetPage } = await openTestBudget(browser));
 
     // Add enough categories to make the budget table scrollable.
     const categoryCount = 20;

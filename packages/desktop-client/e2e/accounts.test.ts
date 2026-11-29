@@ -2,24 +2,18 @@ import { join } from 'path';
 
 import type { Locator, Page } from '@playwright/test';
 
-import { expect, test } from './fixtures';
+import { expect, openTestBudget, test } from './fixtures';
 import type { AccountPage } from './page-models/account-page';
-import { ConfigurationPage } from './page-models/configuration-page';
 import { Navigation } from './page-models/navigation';
 
 test.describe('Accounts', () => {
   let page: Page;
   let navigation: Navigation;
-  let configurationPage: ConfigurationPage;
   let accountPage: AccountPage;
 
   test.beforeEach(async ({ browser }) => {
-    page = await browser.newPage();
+    ({ page } = await openTestBudget(browser));
     navigation = new Navigation(page);
-    configurationPage = new ConfigurationPage(page);
-
-    await page.goto('/');
-    await configurationPage.createTestFile();
   });
 
   test.afterEach(async () => {

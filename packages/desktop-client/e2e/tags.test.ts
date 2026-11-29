@@ -1,18 +1,14 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './fixtures';
+import { expect, openTestBudget, test } from './fixtures';
 import { AccountPage } from './page-models/account-page';
-import { ConfigurationPage } from './page-models/configuration-page';
 
 test.describe('Tags', () => {
   let page: Page;
 
   test.beforeEach(async ({ browser }) => {
-    page = await browser.newPage();
-    const configurationPage = new ConfigurationPage(page);
+    ({ page } = await openTestBudget(browser));
 
-    await page.goto('/');
-    await configurationPage.createTestFile();
     await page.getByRole('link', { name: 'Tags' }).click();
     await expect(
       page.getByRole('button', { name: '#groceries', exact: true }),
