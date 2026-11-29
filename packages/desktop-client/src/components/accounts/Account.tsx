@@ -94,6 +94,7 @@ import { clearPendingUndo } from '#undo';
 
 import { AccountEmptyMessage } from './AccountEmptyMessage';
 import { AccountHeader } from './Header';
+import { RegisterScroll } from './RegisterScroll';
 
 type ConditionEntity = Partial<RuleConditionEntity> | TransactionFilterEntity;
 
@@ -366,6 +367,7 @@ export type TableRef = RefObject<{
   scrollTo: (focusId: string) => void;
   scrollToTop: () => void;
   getScrolledItem: () => string;
+  getScrollContainer: () => HTMLDivElement | null;
 } | null>;
 
 class AccountInternal extends PureComponent<
@@ -1969,7 +1971,7 @@ class AccountInternal extends PureComponent<
             fetchAllIds={this.fetchAllIds}
             registerDispatch={dispatch => (this.dispatchSelected = dispatch)}
           >
-            <View style={styles.page}>
+            <RegisterScroll tableRef={this.table} style={styles.page}>
               <AccountHeader
                 tableRef={this.table}
                 isNameEditable={isNameEditable ?? false}
@@ -2100,7 +2102,7 @@ class AccountInternal extends PureComponent<
                   onApplyFilter={this.onApplyFilter}
                 />
               </View>
-            </View>
+            </RegisterScroll>
           </SelectedProviderWithItems>
         )}
       </AllTransactions>
