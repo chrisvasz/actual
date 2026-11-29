@@ -358,13 +358,14 @@ export function ExpensesReport({
                   gap: 4,
                 }}
               >
-                {change != null && previous && (
+                {change != null && previous ? (
                   <>
                     <PercentChange change={change} isGood={change < 0} />
-                    <Text>vs. the {previous.length} months before,</Text>
+                    <Text>vs. prev {previous.length} months</Text>
                   </>
+                ) : (
+                  <Text>{formatMonthSpan(months)}</Text>
                 )}
-                <Text>{formatMonthSpan(months)}</Text>
               </View>
             ) : (
               'No complete months in this range'
@@ -387,16 +388,6 @@ export function ExpensesReport({
             {hasMonths ? format(data.total.median, 'financial') : '—'}
           </FinancialText>
         </ReportStat>
-        {data.monthToDate && (
-          <ReportStat
-            label={`${monthUtils.format(data.monthToDate.month, 'MMMM')} so far`}
-            note="Not in the average yet"
-          >
-            <FinancialText>
-              {format(data.monthToDate.amount, 'financial')}
-            </FinancialText>
-          </ReportStat>
-        )}
       </View>
 
       {(data.groups.length > 0 || Boolean(data.monthToDate?.amount)) && (
