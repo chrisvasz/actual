@@ -8,9 +8,11 @@ import { useResizeObserver } from '#hooks/useResizeObserver';
 import { useRegisterScroll } from './useRegisterScroll';
 
 /** Space between the panel and the name and balances above it */
-const GAP_ABOVE = 16;
+const DEFAULT_GAP_ABOVE = 16;
 
 type ScrollAwayPanelProps = {
+  /** Space above the panel, px */
+  gapAbove?: number;
   children: ReactNode;
 };
 
@@ -20,7 +22,10 @@ type ScrollAwayPanelProps = {
  * away before the transactions scroll (see `RegisterScroll`). Render it only
  * while the panel shows: unmounting it gives the space back.
  */
-export function ScrollAwayPanel({ children }: ScrollAwayPanelProps) {
+export function ScrollAwayPanel({
+  gapAbove = DEFAULT_GAP_ABOVE,
+  children,
+}: ScrollAwayPanelProps) {
   const { hidden, setCollapsibleHeight } = useRegisterScroll();
   const [height, setHeight] = useState(0);
   const measureRef = useResizeObserver<HTMLDivElement>(
@@ -47,7 +52,7 @@ export function ScrollAwayPanel({ children }: ScrollAwayPanelProps) {
       {/* Doesn't shrink to the clip's height, so it's measured at its
           full height when its content grows */}
       <View ref={measureRef} style={{ marginTop: -hidden, flexShrink: 0 }}>
-        <View style={{ height: GAP_ABOVE }} />
+        <View style={{ height: gapAbove }} />
         {children}
       </View>
     </View>

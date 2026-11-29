@@ -4,7 +4,7 @@ import type { AccountGroupEntity } from './account-group';
  * What kind of account it is, which picks the panel its page shows. A
  * standard account has none.
  */
-export type AccountKind = 'loan' | '401k' | 'hsa';
+export type AccountKind = 'loan' | 'mortgage' | '401k' | 'hsa';
 
 export type AccountEntity = {
   id: string;
