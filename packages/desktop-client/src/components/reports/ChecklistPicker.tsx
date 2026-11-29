@@ -43,7 +43,7 @@ export function ChecklistPicker({
         {summary}
         <SvgCheveronDown width={9} height={9} aria-hidden />
       </Button>
-      <Popover placement="bottom end" style={{ minWidth: 260 }}>
+      <Popover placement="bottom end" style={{ width: 300 }}>
         <Dialog aria-label={description}>
           <View style={{ padding: '10px 12px', gap: 8 }}>
             <Text style={{ fontSize: 12, color: theme.pageTextLight }}>

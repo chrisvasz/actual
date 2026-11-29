@@ -54,8 +54,8 @@ export function Reports() {
           flex: 1,
         }}
       >
-        <ExpensesReport start={start} end={end} earliestMonth={earliestMonth} />
         <NetWorthReport start={start} end={end} />
+        <ExpensesReport start={start} end={end} earliestMonth={earliestMonth} />
       </View>
     </Page>
   );

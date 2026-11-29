@@ -23,6 +23,13 @@ export type ExpenseRow = {
   name: string;
   /** Spent in each counted month, net of refunds */
   history: number[];
+  /** Spent so far in the current month; 0 when the range doesn't reach it */
+  monthToDate: number;
+  /**
+   * Budgeted in each counted month, then the current month when the range
+   * reaches it; null when nothing was budgeted
+   */
+  budgetHistory: number[] | null;
   /** Spent per counted month on average */
   average: number;
   /** Budgeted per counted month on average; null when nothing was budgeted */
@@ -105,7 +112,9 @@ export function computeExpenses({
   categoryGroups: readonly CategoryGroupEntity[];
   excludedGroups: ReadonlySet<string>;
 }): ExpenseData {
-  const column = new Map(months.map((month, i) => [month, i]));
+  // The counted months, then the current month when it's reported
+  const columns = partialMonth != null ? [...months, partialMonth] : months;
+  const column = new Map(columns.map((month, i) => [month, i]));
   const expenseGroups = categoryGroups.filter(group => !group.is_income);
   const incomeCategories = new Set(
     categoryGroups
@@ -116,68 +125,93 @@ export function computeExpenses({
     expenseGroups.flatMap(group => (group.categories ?? []).map(c => c.id)),
   );
 
+  function emptyColumns() {
+    return columns.map(() => 0);
+  }
+
+  function sumColumns(rows: number[][]) {
+    return columns.map((_, i) => sumOf(rows.map(row => row[i])));
+  }
+
   const spentByCategory = new Map<string, number[]>();
-  const partialByCategory = new Map<string, number>();
   for (const { category, month, amount } of sums) {
-    if (category != null && incomeCategories.has(category)) {
+    const i = column.get(month);
+    if (
+      i === undefined ||
+      (category != null && incomeCategories.has(category))
+    ) {
       continue;
     }
     const id =
       category != null && expenseCategories.has(category)
         ? category
         : UNCATEGORIZED_ID;
+    const spent = spentByCategory.get(id) ?? emptyColumns();
     // Spending is negative; a refund in the category counts against it
-    const spent = -amount;
-    const i = column.get(month);
-    if (i !== undefined) {
-      const history = spentByCategory.get(id) ?? months.map(() => 0);
-      history[i] += spent;
-      spentByCategory.set(id, history);
-    } else if (month === partialMonth) {
-      partialByCategory.set(id, (partialByCategory.get(id) ?? 0) + spent);
-    }
+    spent[i] -= amount;
+    spentByCategory.set(id, spent);
   }
 
-  function emptyHistory() {
-    return months.map(() => 0);
-  }
-
-  function sumHistories(histories: number[][]) {
-    return months.map((_, i) => sumOf(histories.map(h => h[i])));
-  }
-
-  const budgetedByCategory = new Map<string, number>();
+  const budgetByCategory = new Map<string, number[]>();
   for (const { category, month, amount } of budgets) {
-    if (column.has(month) && expenseCategories.has(category)) {
-      budgetedByCategory.set(
-        category,
-        (budgetedByCategory.get(category) ?? 0) + amount,
-      );
+    const i = column.get(month);
+    if (i !== undefined && expenseCategories.has(category)) {
+      const budget = budgetByCategory.get(category) ?? emptyColumns();
+      budget[i] += amount;
+      budgetByCategory.set(category, budget);
     }
   }
 
-  function budgetedTotal(categoryIds: string[]) {
-    const totals = categoryIds.flatMap(id => budgetedByCategory.get(id) ?? []);
-    return totals.length > 0 ? sumOf(totals) : null;
+  function budgetOf(categoryIds: string[]) {
+    const budgets = categoryIds
+      .map(id => budgetByCategory.get(id))
+      .filter(budget => budget != null);
+    return budgets.length > 0 ? sumColumns(budgets) : null;
+  }
+
+  function makeRow(
+    id: string,
+    name: string,
+    spent: number[],
+    budget: number[] | null,
+  ): ExpenseRow {
+    const history = spent.slice(0, months.length);
+    const countedBudget = budget?.slice(0, months.length);
+    return {
+      id,
+      name,
+      history,
+      monthToDate: partialMonth != null ? spent[months.length] : 0,
+      budgetHistory: budget,
+      average: averageOf(history),
+      budgeted:
+        countedBudget && countedBudget.length > 0
+          ? averageOf(countedBudget)
+          : null,
+      share: null,
+    };
   }
 
   const groupRows = expenseGroups.map(group => {
+    const categoryIds = (group.categories ?? [])
+      .filter(c => spentByCategory.has(c.id) || budgetByCategory.has(c.id))
+      .map(c => c.id);
     const categories = (group.categories ?? [])
-      .filter(c => spentByCategory.has(c.id) || budgetedByCategory.has(c.id))
+      .filter(c => categoryIds.includes(c.id))
       .map(c =>
         makeRow(
           c.id,
           c.name,
-          spentByCategory.get(c.id) ?? emptyHistory(),
-          budgetedTotal([c.id]),
+          spentByCategory.get(c.id) ?? emptyColumns(),
+          budgetOf([c.id]),
         ),
       );
     return {
       ...makeRow(
         group.id,
         group.name,
-        sumHistories(categories.map(c => c.history)),
-        budgetedTotal(categories.map(c => c.id)),
+        sumColumns(categories.map(c => [...c.history, c.monthToDate])),
+        budgetOf(categoryIds),
       ),
       categories,
       isExcluded: excludedGroups.has(group.id),
@@ -197,12 +231,11 @@ export function computeExpenses({
   );
 
   const counted = activeGroups.filter(group => !group.isExcluded);
-  const totalHistory = sumHistories(counted.map(group => group.history));
   const total = makeRow(
     'total',
     'Total',
-    totalHistory,
-    budgetedTotal(counted.flatMap(group => group.categories.map(c => c.id))),
+    sumColumns(counted.map(group => [...group.history, group.monthToDate])),
+    budgetOf(counted.flatMap(group => group.categories.map(c => c.id))),
   );
 
   function withShare<Row extends ExpenseRow>(row: Row, isCounted: boolean) {
@@ -215,20 +248,9 @@ export function computeExpenses({
     };
   }
 
-  const groupIdOfCategory = new Map(
-    expenseGroups.flatMap(group =>
-      (group.categories ?? []).map(c => [c.id, group.id] as const),
-    ),
-  );
-  const countedPartial = sumOf(
-    [...partialByCategory]
-      .filter(([id]) => !excludedGroups.has(groupIdOfCategory.get(id) ?? id))
-      .map(([, amount]) => amount),
-  );
-
   return {
     months,
-    total: { ...withShare(total, true), median: median(totalHistory) },
+    total: { ...withShare(total, true), median: median(total.history) },
     groups: activeGroups
       .map(group => ({
         ...withShare(group, !group.isExcluded),
@@ -242,27 +264,8 @@ export function computeExpenses({
       ),
     monthToDate:
       partialMonth != null
-        ? { month: partialMonth, amount: countedPartial }
+        ? { month: partialMonth, amount: total.monthToDate }
         : null,
-  };
-}
-
-function makeRow(
-  id: string,
-  name: string,
-  history: number[],
-  budgetedTotal: number | null,
-): ExpenseRow {
-  return {
-    id,
-    name,
-    history,
-    average: averageOf(history),
-    budgeted:
-      budgetedTotal == null || history.length === 0
-        ? null
-        : Math.round(budgetedTotal / history.length),
-    share: null,
   };
 }
 
