@@ -1,7 +1,6 @@
 export { Budget } from '#components/budget';
 
 export { Schedules } from '#components/schedules';
-export { Schedules as ScheduleEdit } from '#components/schedules';
 
 export { Account as Accounts } from '#components/accounts/Account';
 export { Account } from '#components/accounts/Account';
@@ -9,7 +8,6 @@ export { Account } from '#components/accounts/Account';
 export { ManageRulesPage as Rules } from '#components/ManageRulesPage';
 export { ManageRulesPage as RuleEdit } from '#components/ManageRulesPage';
 export { ManagePayeesPage as Payees } from '#components/payees/ManagePayeesPage';
-export { ManagePayeesPage as PayeeEdit } from '#components/payees/ManagePayeesPage';
 
 // Account component is currently used for uncategorized transactions view.
 // Need to separate this to it's own component in the future.

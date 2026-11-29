@@ -1,17 +1,11 @@
 import React from 'react';
-import type {
-  ComponentPropsWithoutRef,
-  ComponentPropsWithRef,
-  CSSProperties,
-  ReactNode,
-} from 'react';
+import type { ComponentPropsWithRef, CSSProperties, ReactNode } from 'react';
 
 import { Button } from '@actual-app/components/button';
 import { Input } from '@actual-app/components/input';
 import { styles } from '@actual-app/components/styles';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
-import { Toggle } from '@actual-app/components/toggle';
 import { View } from '@actual-app/components/view';
 import { css, cx } from '@emotion/css';
 
@@ -277,39 +271,3 @@ export function TapField({
 }
 
 TapField.displayName = 'TapField';
-
-type ToggleFieldProps = ComponentPropsWithoutRef<typeof Toggle>;
-
-export function ToggleField({
-  id,
-  isOn,
-  onToggle,
-  style,
-  className,
-  isDisabled = false,
-}: ToggleFieldProps) {
-  return (
-    <Toggle
-      id={id}
-      isOn={isOn}
-      isDisabled={isDisabled}
-      onToggle={onToggle}
-      style={style}
-      className={String(
-        css([
-          {
-            '& [data-toggle-container]': {
-              width: 50,
-              height: 24,
-            },
-            '& [data-toggle]': {
-              width: 20,
-              height: 20,
-            },
-          },
-          className,
-        ]),
-      )}
-    />
-  );
-}

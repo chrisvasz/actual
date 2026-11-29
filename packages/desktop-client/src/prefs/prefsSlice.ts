@@ -205,7 +205,7 @@ const prefsSlice = createSlice({
   },
 });
 
-export const { name, reducer, getInitialState } = prefsSlice;
+export const { name, reducer } = prefsSlice;
 
 export const actions = {
   ...prefsSlice.actions,
@@ -217,10 +217,7 @@ export const actions = {
   saveServerPrefs,
 };
 
-export const {
-  mergeGlobalPrefs,
-  mergeLocalPrefs,
-  mergeServerPrefs,
-  mergeSyncedPrefs,
-  setPrefs,
-} = actions;
+export const { mergeGlobalPrefs } = actions;
+
+const { mergeLocalPrefs, mergeServerPrefs, mergeSyncedPrefs, setPrefs } =
+  actions;

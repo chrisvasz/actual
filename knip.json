@@ -15,16 +15,10 @@
     "packages/api": {
       "entry": ["index.browser.ts", "browser-worker.ts", "e2e/**/*.{ts,mjs}"],
       "ignore": ["typings.ts"],
-      "ignoreDependencies": [
-        "@actual-app/crdt",
-        "better-sqlite3",
-        "uuid",
-        "@jlongster/sql.js"
-      ]
+      "ignoreDependencies": ["@actual-app/crdt", "uuid"]
     },
     "packages/ci-actions": {
       "entry": ["bin/*.ts"],
-      "ignoreBinaries": ["bin/tsx"],
       "ignoreDependencies": ["extensionless"]
     },
     "packages/component-library": {
@@ -47,21 +41,11 @@
         "src/globals.ts",
         "src/build-shims.js"
       ],
-      "ignore": ["playwright.config.d.ts"],
       "ignoreDependencies": ["plugins-service"]
     },
     "packages/loot-core": {
       "entry": ["src/**/index-types.ts", "src/mocks/**"],
-      "ignoreDependencies": [
-        "assert",
-        "browserify-zlib",
-        "buffer",
-        "crypto-browserify",
-        "path-browserify",
-        "stream-browserify",
-        "timers-browserify",
-        "util"
-      ]
+      "ignoreDependencies": ["assert", "buffer", "util"]
     },
     "packages/plugins-service": {
       "entry": ["src/plugin-service-worker.ts"]
@@ -71,8 +55,7 @@
         "app.ts",
         "src/app.ts",
         "bin/**/*.js",
-        "src/scripts/**/*.{js,ts}",
-        "src/app-*/app-*.{ts,js}"
+        "src/scripts/**/*.{js,ts}"
       ]
     }
   }

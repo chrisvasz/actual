@@ -580,7 +580,7 @@ const modalsSlice = createSlice({
   },
 });
 
-export const { name, reducer, getInitialState } = modalsSlice;
+export const { name, reducer } = modalsSlice;
 
 export const actions = {
   ...modalsSlice.actions,

@@ -19,7 +19,7 @@ import type { ScheduleFormFields } from '#components/schedules/ScheduleEditForm'
 import { aqlQuery } from '#queries/aqlQuery';
 import { watchLiveQuery } from '#queries/liveStore';
 
-export type ScheduleEditState = {
+type ScheduleEditState = {
   isCustom?: boolean;
   schedule: null | Partial<ScheduleEntity>;
   upcomingDates: null | string[];

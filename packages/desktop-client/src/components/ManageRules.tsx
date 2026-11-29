@@ -41,7 +41,7 @@ export type FilterData = {
   schedules?: readonly ScheduleEntity[];
 };
 
-export function mapValue(
+function mapValue(
   field: string,
   value: unknown,
   { payees = [], categories = [], accounts = [] }: Partial<FilterData>,
@@ -64,7 +64,7 @@ export function mapValue(
   return '(deleted)';
 }
 
-export function ruleToString(rule: RuleEntity, data: FilterData) {
+function ruleToString(rule: RuleEntity, data: FilterData) {
   const conditions = rule.conditions.flatMap(cond => [
     mapField(cond.field),
     friendlyOp(cond.op),

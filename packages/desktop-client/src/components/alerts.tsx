@@ -1,10 +1,7 @@
 import React from 'react';
 import type { ComponentType, CSSProperties, ReactNode } from 'react';
 
-import {
-  SvgExclamationOutline,
-  SvgInformationOutline,
-} from '@actual-app/components/icons/v1';
+import { SvgInformationOutline } from '@actual-app/components/icons/v1';
 import { styles } from '@actual-app/components/styles';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
@@ -83,34 +80,6 @@ export const Information = ({
         padding: 5,
         ...style,
       }}
-      iconStyle={iconStyle}
-    >
-      {children}
-    </Alert>
-  );
-};
-
-export const Warning = ({ style, iconStyle, children }: ScopedAlertProps) => {
-  return (
-    <Alert
-      icon={SvgExclamationOutline}
-      color={theme.warningText}
-      backgroundColor={theme.warningBackground}
-      style={style}
-      iconStyle={iconStyle}
-    >
-      {children}
-    </Alert>
-  );
-};
-
-export const Error = ({ style, iconStyle, children }: ScopedAlertProps) => {
-  return (
-    <Alert
-      icon={SvgExclamationOutline}
-      color={theme.errorTextDarker}
-      backgroundColor={theme.errorBackground}
-      style={style}
       iconStyle={iconStyle}
     >
       {children}

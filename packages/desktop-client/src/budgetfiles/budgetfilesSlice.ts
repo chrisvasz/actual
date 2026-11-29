@@ -16,7 +16,7 @@ import { getDownloadError, getSyncError, getUnsafeZipError } from '#util/error';
 
 const sliceName = 'budgetfiles';
 
-export const loadBudgets = createAppAsyncThunk(
+const loadBudgets = createAppAsyncThunk(
   `${sliceName}/loadBudgets`,
   async (_, { dispatch }) => {
     const budgets = await send('get-budgets');
@@ -25,7 +25,7 @@ export const loadBudgets = createAppAsyncThunk(
   },
 );
 
-export const loadRemoteFiles = createAppAsyncThunk(
+const loadRemoteFiles = createAppAsyncThunk(
   `${sliceName}/loadRemoteFiles`,
   async (_, { dispatch }) => {
     const files = await send('get-remote-files');
@@ -452,7 +452,7 @@ const budgetfilesSlice = createSlice({
   },
 });
 
-export const { name, reducer, getInitialState } = budgetfilesSlice;
+export const { name, reducer } = budgetfilesSlice;
 
 export const actions = {
   ...budgetfilesSlice.actions,
@@ -474,7 +474,7 @@ export const actions = {
   makeBackup,
 };
 
-export const { setBudgets, setRemoteFiles, setAllFiles } = actions;
+const { setBudgets, setRemoteFiles, setAllFiles } = actions;
 
 function sortFiles(arr: File[]) {
   arr.sort((x, y) => {

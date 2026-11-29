@@ -2,7 +2,7 @@
  * Custom theme utilities: fetch, validation, and storage helpers.
  */
 
-export const BASE_THEME_OPTIONS = ['light', 'dark', 'midnight'] as const;
+const BASE_THEME_OPTIONS = ['light', 'dark', 'midnight'] as const;
 export type BaseTheme = (typeof BASE_THEME_OPTIONS)[number];
 
 export function isBaseTheme(value: string): value is BaseTheme {
@@ -75,7 +75,7 @@ export function fetchThemeCss(repo: string): Promise<string> {
 /**
  * Fetch CSS from a direct URL (not a GitHub repo).
  */
-export async function fetchDirectCss(url: string): Promise<string> {
+async function fetchDirectCss(url: string): Promise<string> {
   const response = await fetch(url, { cache: 'no-store' });
   if (!response.ok) {
     throw new Error(
@@ -221,7 +221,7 @@ function validatePropertyValue(value: string, property: string): void {
 export const MAX_FONT_FILE_SIZE = 2 * 1024 * 1024;
 
 /** Maximum total size of all embedded font data across all @font-face blocks. 10 MB. */
-export const MAX_TOTAL_FONT_SIZE = 10 * 1024 * 1024;
+const MAX_TOTAL_FONT_SIZE = 10 * 1024 * 1024;
 
 /** Per-font-file fetch timeout so a hung font host can't stall theme install. */
 const FONT_FETCH_TIMEOUT_MS = 15_000;

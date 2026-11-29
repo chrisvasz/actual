@@ -93,7 +93,5 @@ function ensureImport(fixes, sourceCode, fixer, importName, moduleName) {
 }
 
 module.exports = {
-  hasImport,
-  getImportFix,
   ensureImport,
 };

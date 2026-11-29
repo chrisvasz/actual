@@ -96,7 +96,7 @@ const notificationsSlice = createSlice({
   },
 });
 
-export const { name, reducer, getInitialState } = notificationsSlice;
+export const { name, reducer } = notificationsSlice;
 
 export const actions = {
   ...notificationsSlice.actions,
@@ -106,5 +106,4 @@ export const {
   addGenericErrorNotification,
   addNotification,
   removeNotification,
-  setNotificationInset,
 } = actions;

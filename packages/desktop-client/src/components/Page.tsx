@@ -46,7 +46,7 @@ type MobilePageHeaderProps = {
   rightContent?: ReactNode;
 };
 
-export function MobilePageHeader({
+function MobilePageHeader({
   title,
   style,
   leftContent,

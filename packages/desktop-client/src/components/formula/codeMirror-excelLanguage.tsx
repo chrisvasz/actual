@@ -592,7 +592,7 @@ const excelFormulaParser: StreamParser<{ inString: boolean }> = {
 };
 
 // Autocomplete extension
-export function excelFormulaAutocomplete(
+function excelFormulaAutocomplete(
   mode: FormulaMode,
   queries?: Record<string, unknown>,
   variables?: Record<string, number | string>,
@@ -701,7 +701,7 @@ export function excelFormulaAutocomplete(
 }
 
 // Hover tooltip for documentation
-export function excelFormulaHover(mode: FormulaMode): Extension {
+function excelFormulaHover(mode: FormulaMode): Extension {
   return hoverTooltip((view, pos) => {
     const word = view.state.wordAt(pos);
     if (!word) return null;
@@ -766,7 +766,7 @@ export function excelFormulaHover(mode: FormulaMode): Extension {
 }
 
 // Excel formula language support
-export const excelFormulaLanguage = StreamLanguage.define(excelFormulaParser);
+const excelFormulaLanguage = StreamLanguage.define(excelFormulaParser);
 
 const tooltipZIndexTheme = EditorView.baseTheme({
   '.cm-tooltip': {
@@ -1130,7 +1130,7 @@ const functionCategoryTheme = EditorView.baseTheme({
 });
 
 // Syntax highlighting for Excel formulas
-export const excelFormulaHighlighting = syntaxHighlighting(
+const excelFormulaHighlighting = syntaxHighlighting(
   HighlightStyle.define([
     { tag: tags.function(tags.variableName), color: '#795E26' }, // Generic functions in brown/gold
     // Other syntax elements
@@ -1152,7 +1152,7 @@ const functionCategoryThemeDark = EditorView.baseTheme({
 });
 
 // Dark theme syntax highlighting
-export const excelFormulaDarkHighlighting = syntaxHighlighting(
+const excelFormulaDarkHighlighting = syntaxHighlighting(
   HighlightStyle.define([
     { tag: tags.function(tags.variableName), color: '#DCDCAA' }, // Generic functions in light yellow
     // Other syntax elements

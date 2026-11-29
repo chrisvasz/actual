@@ -542,7 +542,7 @@ type CreatePayeeButtonProps = {
   style?: CSSProperties;
 };
 
-export function CreatePayeeButton({
+function CreatePayeeButton({
   Icon,
   payeeName,
   highlighted,

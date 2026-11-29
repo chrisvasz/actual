@@ -141,12 +141,3 @@ export function getSyncError(error: string, id: string) {
     return `We had an unknown problem opening "${id}".`;
   }
 }
-
-export function getSecretsError(error: string, reason: string) {
-  switch (reason) {
-    case 'unauthorized':
-      return 'You are not logged in.';
-    default:
-      return `An error occurred while setting the secret. Please try again. (ref: ${error})`;
-  }
-}

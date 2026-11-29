@@ -45,7 +45,7 @@ const accountsSlice = createSlice({
   },
 });
 
-export const { name, reducer, getInitialState } = accountsSlice;
+export const { name, reducer } = accountsSlice;
 export const actions = {
   ...accountsSlice.actions,
 };
