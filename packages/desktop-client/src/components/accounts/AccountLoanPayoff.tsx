@@ -8,6 +8,7 @@ import { LoanPayoffPanel } from '#components/reports/LoanPayoffPanel';
 import { useClearedMonthlySums } from '#components/reports/useClearedMonthlySums';
 import { useLocalPref } from '#hooks/useLocalPref';
 
+import { PAYOFF_TAB_REACH } from './payoffTab';
 import { ScrollAwayPanel } from './ScrollAwayPanel';
 
 const CHART_HEIGHT = 150;
@@ -38,7 +39,8 @@ export function AccountLoanPayoff({ account }: AccountLoanPayoffProps) {
   }
 
   return (
-    <ScrollAwayPanel>
+    // Right under the Payoff item, whose tab reaches down to it
+    <ScrollAwayPanel gapAbove={PAYOFF_TAB_REACH}>
       <View
         data-testid="account-loan-payoff"
         style={{

@@ -16,14 +16,18 @@ import {
 import { useClearedMonthlySums } from '#components/reports/useClearedMonthlySums';
 import { useLocalPref } from '#hooks/useLocalPref';
 
+import { PAYOFF_TAB_REACH } from './payoffTab';
+
 type PayoffStatProps = {
   account: AccountEntity;
 };
 
 /**
  * A loan's payoff month at its regular payment, beside the account's
- * balances. Clicking it opens or closes the loan payoff panel below. Nothing
- * shows once the loan is paid off.
+ * balances. Clicking it opens or closes the loan payoff panel below; while
+ * open it takes the panel's background and border, open at the bottom, and
+ * reaches down to meet it like a folder tab. Nothing shows once the loan is
+ * paid off.
  */
 export function PayoffStat({ account }: PayoffStatProps) {
   const sums = useClearedMonthlySums(account.id).get(account.id) ?? [];
@@ -60,9 +64,21 @@ export function PayoffStat({ account }: PayoffStatProps) {
         alignItems: 'flex-start',
         justifyContent: 'flex-start',
         textAlign: 'left',
-        padding: '0 6px',
-        marginLeft: -6,
+        // The border is always there, transparent while closed, so opening
+        // doesn't shift anything
+        border: '1px solid transparent',
+        borderRadius: '6px 6px 0 0',
+        padding: `4px 9px ${PAYOFF_TAB_REACH}px`,
+        margin: `-5px 0 -${PAYOFF_TAB_REACH + 1}px -10px`,
         color: theme.pageText,
+        ...(isOpen && {
+          backgroundColor: theme.tableBackground,
+          borderColor: theme.tableBorder,
+          borderBottomColor: theme.tableBackground,
+          // Over the panel's top border, so the two join
+          position: 'relative',
+          zIndex: 1,
+        }),
       }}
     >
       <View style={{ alignItems: 'flex-start' }}>
