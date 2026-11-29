@@ -939,7 +939,8 @@ class AccountInternal extends PureComponent<
       | 'remove-sorting'
       | 'toggle-reconciled'
       | 'manage-columns'
-      | 'account-group',
+      | 'account-group'
+      | 'loan-details',
   ) => {
     const accountId = this.props.accountId!;
     const account = this.props.accounts.find(
@@ -959,6 +960,13 @@ class AccountInternal extends PureComponent<
                 accountId,
               },
             },
+          }),
+        );
+        break;
+      case 'loan-details':
+        this.props.dispatch(
+          pushModal({
+            modal: { name: 'loan-details', options: { accountId } },
           }),
         );
         break;

@@ -49,7 +49,9 @@ export type SyncedPrefs = Partial<
     | `flip-amount-${string}-${'csv' | 'qif'}`
     | `flags.${FeatureFlag}`
     | `learn-categories`
-    | `show-hidden-tags`,
+    | `show-hidden-tags`
+    // The account the loan payoff report follows
+    | 'reports.loan-account',
     string
   >
 >;
@@ -89,6 +91,8 @@ export type LocalPrefs = Partial<{
   'mobile.showSpentColumn': boolean;
   /** A preset key like `1Y`, or a custom range of `yyyy-MM` months */
   'reports.range': { preset: string } | { start: string; end: string };
+  /** Whether the loan payoff panel on loan account pages is collapsed */
+  'accounts.loanPayoffCollapsed': boolean;
 }>;
 
 export type Theme = 'light' | 'dark' | 'auto' | 'midnight' | string;

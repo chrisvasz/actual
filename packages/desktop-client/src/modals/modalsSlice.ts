@@ -51,6 +51,12 @@ export type Modal =
       };
     }
   | {
+      name: 'loan-details';
+      options: {
+        accountId: AccountEntity['id'];
+      };
+    }
+  | {
       name: 'close-account';
       options: {
         account: AccountEntity;

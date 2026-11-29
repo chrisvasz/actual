@@ -91,6 +91,7 @@ export function NetWorthReport({ start, end }: NetWorthReportProps) {
         border: `1px solid ${theme.tableBorder}`,
         borderRadius: 6,
         padding: '20px 24px 24px',
+        flexShrink: 0,
         gap: 24,
       }}
     >

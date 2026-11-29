@@ -40,15 +40,26 @@ async function updateAccount({
   name,
   last_reconciled,
   account_group_id,
+  interest_rate,
+  minimum_payment,
 }: Pick<AccountEntity, 'id'> &
   Partial<
-    Pick<AccountEntity, 'name' | 'last_reconciled' | 'account_group_id'>
+    Pick<
+      AccountEntity,
+      | 'name'
+      | 'last_reconciled'
+      | 'account_group_id'
+      | 'interest_rate'
+      | 'minimum_payment'
+    >
   >) {
   db.update('accounts', {
     id,
     ...(name !== undefined && { name }),
     ...(last_reconciled && { last_reconciled }),
     ...(account_group_id !== undefined && { account_group_id }),
+    ...(interest_rate !== undefined && { interest_rate }),
+    ...(minimum_payment !== undefined && { minimum_payment }),
   });
   return {};
 }
@@ -74,6 +85,8 @@ function readAccounts(): AccountEntity[] {
         last_reconciled: dbAccount.last_reconciled ?? null,
         tombstone: dbAccount.tombstone,
         account_group_id: dbAccount.account_group_id ?? null,
+        interest_rate: dbAccount.interest_rate ?? null,
+        minimum_payment: dbAccount.minimum_payment ?? null,
       }) satisfies AccountEntity,
   );
 }

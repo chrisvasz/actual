@@ -52,6 +52,7 @@ import { useSplitsExpanded } from '#hooks/useSplitsExpanded';
 import { normalizeUrl } from '#notes/linkParser';
 
 import type { TableRef } from './Account';
+import { AccountLoanPayoff } from './AccountLoanPayoff';
 import { Balances } from './Balance';
 import { ReconcilingMessage } from './Reconcile';
 
@@ -282,6 +283,7 @@ export function AccountHeader({
             <UncategorizedChip />
           </View>
         </View>
+        {account && <AccountLoanPayoff account={account} />}
         <SpaceBetween gap={10} style={{ marginTop: 12 }}>
           {account && !account.closed && (
             <Button variant="bare" onPress={onImport}>
@@ -639,7 +641,8 @@ type AccountMenuProps = {
       | 'remove-sorting'
       | 'toggle-reconciled'
       | 'manage-columns'
-      | 'account-group',
+      | 'account-group'
+      | 'loan-details',
   ) => void;
 };
 
@@ -671,6 +674,10 @@ function AccountMenu({
         {
           name: 'account-group',
           text: 'Set account group',
+        },
+        {
+          name: 'loan-details',
+          text: 'Loan details',
         },
         {
           name: 'toggle-reconciled',

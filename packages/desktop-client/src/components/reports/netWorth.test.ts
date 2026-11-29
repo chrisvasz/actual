@@ -26,6 +26,8 @@ function account(
     last_reconciled: null,
     tombstone: 0,
     account_group_id: groupId,
+    interest_rate: null,
+    minimum_payment: null,
     ...extra,
   };
 }

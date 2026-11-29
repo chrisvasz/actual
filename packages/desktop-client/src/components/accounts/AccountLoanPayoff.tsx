@@ -1,0 +1,83 @@
+import { Button } from '@actual-app/components/button';
+import { theme } from '@actual-app/components/theme';
+import { View } from '@actual-app/components/view';
+import * as monthUtils from '@actual-app/core/shared/months';
+import type { AccountEntity } from '@actual-app/core/types/models';
+
+import { owedAtMonthEnds } from '#components/reports/loanPayoff';
+import { LoanPayoffPanel } from '#components/reports/LoanPayoffPanel';
+import { useClearedMonthlySums } from '#components/reports/useClearedMonthlySums';
+import { CollapseChevron } from '#components/sidebar/CollapseChevron';
+import { useLocalPref } from '#hooks/useLocalPref';
+
+/** How many months of history the panel shows, the current one included */
+const HISTORY_MONTHS = 12;
+const CHART_HEIGHT = 180;
+
+type AccountLoanPayoffProps = {
+  account: AccountEntity;
+};
+
+/**
+ * The loan payoff report for one account, shown on its page while it has an
+ * interest rate and a cleared balance owing. It can be collapsed to a single
+ * line, which every loan account remembers.
+ */
+export function AccountLoanPayoff({ account }: AccountLoanPayoffProps) {
+  const sums = useClearedMonthlySums(account.id).get(account.id) ?? [];
+  const [isCollapsed = false, setIsCollapsed] = useLocalPref(
+    'accounts.loanPayoffCollapsed',
+  );
+  const currentMonth = monthUtils.currentMonth();
+  const owed = owedAtMonthEnds(sums, [currentMonth])[0];
+
+  if (account.closed || account.interest_rate == null || owed <= 0) {
+    return null;
+  }
+
+  const toggle = (
+    <Button
+      variant="bare"
+      aria-expanded={!isCollapsed}
+      onPress={() => setIsCollapsed(!isCollapsed)}
+      style={{
+        alignSelf: 'flex-start',
+        gap: 6,
+        padding: '2px 6px',
+        marginLeft: -6,
+        fontSize: 13,
+        fontWeight: 500,
+        color: theme.tableHeaderText,
+      }}
+    >
+      <CollapseChevron isOpen={!isCollapsed} color={theme.tableHeaderText} />
+      Loan payoff
+    </Button>
+  );
+
+  return (
+    <View
+      data-testid="account-loan-payoff"
+      style={{
+        marginTop: 16,
+        backgroundColor: theme.tableBackground,
+        border: `1px solid ${theme.tableBorder}`,
+        borderRadius: 6,
+        padding: isCollapsed ? '8px 16px' : '14px 20px 20px',
+      }}
+    >
+      {isCollapsed ? (
+        toggle
+      ) : (
+        <LoanPayoffPanel
+          account={account}
+          sums={sums}
+          start={monthUtils.subMonths(currentMonth, HISTORY_MONTHS - 1)}
+          end={currentMonth}
+          title={toggle}
+          chartHeight={CHART_HEIGHT}
+        />
+      )}
+    </View>
+  );
+}
