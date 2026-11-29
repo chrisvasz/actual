@@ -6,6 +6,7 @@ import { Page, PageHeader } from '#components/Page';
 import { useLiveQuery } from '#hooks/useLiveQuery';
 import { useLocalPref } from '#hooks/useLocalPref';
 
+import { LoanPayoffReport } from './LoanPayoffReport';
 import { NetWorthReport } from './NetWorthReport';
 import { parseReportRange, resolveReportRange } from './reportRange';
 import { ReportRangePicker } from './ReportRangePicker';
@@ -54,6 +55,7 @@ export function Reports() {
         }}
       >
         <NetWorthReport start={start} end={end} />
+        <LoanPayoffReport start={start} end={end} />
       </View>
     </Page>
   );

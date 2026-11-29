@@ -9,4 +9,8 @@ export type AccountEntity = {
   last_reconciled: string | null;
   tombstone: 0 | 1;
   account_group_id: AccountGroupEntity['id'] | null;
+  /** Annual interest rate as a percentage, like 6.25; null when not set */
+  interest_rate: number | null;
+  /** Required monthly payment in integer cents; null when not set */
+  minimum_payment: number | null;
 };

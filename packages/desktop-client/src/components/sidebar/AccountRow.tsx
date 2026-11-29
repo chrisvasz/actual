@@ -82,6 +82,19 @@ export function AccountRow({ account, isClosed }: AccountRowProps) {
             }),
           ),
       },
+      {
+        name: 'loan-details',
+        text: 'Loan details',
+        onClick: () =>
+          dispatch(
+            pushModal({
+              modal: {
+                name: 'loan-details',
+                options: { accountId: account.id },
+              },
+            }),
+          ),
+      },
     ],
   });
 

@@ -21,6 +21,8 @@ function makeAccount(id: string): AccountEntity {
     last_reconciled: null,
     tombstone: 0,
     account_group_id: null,
+    interest_rate: null,
+    minimum_payment: null,
   };
 }
 
