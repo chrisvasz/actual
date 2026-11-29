@@ -6,14 +6,14 @@ import type { File } from '#app-sync/services/files-service';
 // need to reset.
 const SYNC_FORMAT_VERSION = 2;
 
-export type SyncedFileValidationError =
+type SyncedFileValidationError =
   | 'file-old-version'
   | 'file-needs-upload'
   | 'file-key-mismatch'
   | 'file-has-reset'
   | 'file-has-new-key';
 
-export type UploadedFileValidationError = 'file-has-reset' | 'file-has-new-key';
+type UploadedFileValidationError = 'file-has-reset' | 'file-has-new-key';
 
 const validateSyncedFile = (
   groupId: string | null,

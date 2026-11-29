@@ -34,7 +34,7 @@ export type UseFormatResult = {
   currency: Currency;
 };
 
-export type FormatResult = {
+type FormatResult = {
   numericValue?: number;
   formattedString: string;
 };

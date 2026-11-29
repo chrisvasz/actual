@@ -90,7 +90,7 @@ function getItemId<T extends AutocompleteItem>(item: T | NonNullable<T['id']>) {
   return item ? item.id : null;
 }
 
-export function defaultFilterSuggestion<T extends AutocompleteItem>(
+function defaultFilterSuggestion<T extends AutocompleteItem>(
   suggestion: T,
   value: string,
 ) {

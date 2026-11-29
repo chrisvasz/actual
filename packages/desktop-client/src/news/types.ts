@@ -1,4 +1,4 @@
-export type NewsEntryType = 'release' | 'post';
+type NewsEntryType = 'release' | 'post';
 
 export type NewsEntry = {
   id: string;

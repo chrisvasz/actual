@@ -51,34 +51,7 @@ export async function lockTransactions(
   await send('transactions-batch-update', changes);
 }
 
-export async function unlockTransaction(
-  transactionId: TransactionEntity['id'],
-) {
-  const { data } = await aqlQuery(
-    q('transactions')
-      .filter({ id: transactionId })
-      .select('*')
-      .options({ splits: 'grouped' }),
-  );
-  const transactions = ungroupTransactions(data);
-
-  const transaction = transactions.find(trans => trans.id === transactionId);
-  if (!transaction) {
-    return;
-  }
-
-  const { diff } = updateTransaction(transactions, {
-    ...transaction,
-    reconciled: false,
-  });
-
-  await send('transactions-batch-update', { updated: diff.updated });
-}
-
-export async function getClearedBalance(
-  accountId: AccountEntity['id'],
-  date: string,
-) {
+async function getClearedBalance(accountId: AccountEntity['id'], date: string) {
   const { data } = await aqlQuery(
     q('transactions')
       .filter({ cleared: true, account: accountId, date: { $lte: date } })

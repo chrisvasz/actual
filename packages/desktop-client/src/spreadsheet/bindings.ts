@@ -1,12 +1,8 @@
 import { q } from '@actual-app/core/shared/query';
-import {
-  uncategorizedCountQuery,
-  uncategorizedTransactions,
-} from '@actual-app/core/shared/uncategorized';
+import { uncategorizedCountQuery } from '@actual-app/core/shared/uncategorized';
 import type {
   AccountEntity,
   AccountGroupEntity,
-  CategoryEntity,
 } from '@actual-app/core/types/models';
 
 import { parametrizedField } from '.';
@@ -18,7 +14,6 @@ type BudgetType<SheetName extends SheetNames> = Record<
 >;
 
 const accountParametrizedField = parametrizedField<'account'>();
-const categoryParametrizedField = parametrizedField<'category'>();
 const envelopeParametrizedField = parametrizedField<'envelope-budget'>();
 
 export function accountBalance(accountId: AccountEntity['id']) {
@@ -39,16 +34,6 @@ export function accountBalanceCleared(accountId: AccountEntity['id']) {
       .options({ splits: 'none' })
       .calculate({ $sum: '$amount' }),
   } satisfies Binding<'account', 'balanceCleared'>;
-}
-
-export function accountBalanceUncleared(accountId: AccountEntity['id']) {
-  return {
-    name: accountParametrizedField('balanceUncleared')(accountId),
-    query: q('transactions')
-      .filter({ account: accountId, cleared: false })
-      .options({ splits: 'none' })
-      .calculate({ $sum: '$amount' }),
-  } satisfies Binding<'account', 'balanceUncleared'>;
 }
 
 export function allAccountBalance() {
@@ -151,70 +136,6 @@ export function accountGroupBalanceByMode(
       .options({ splits: 'none' })
       .calculate({ $sum: '$amount' }),
   } satisfies Binding<'account', `account-group-balance-${string}`>;
-}
-
-export function accountGroupBalanceCleared(
-  groupId: AccountGroupEntity['id'],
-  offbudget: boolean,
-) {
-  return accountGroupBalanceByMode(groupId, offbudget, 'cleared');
-}
-
-export function categoryBalance(
-  categoryId: CategoryEntity['id'],
-  month: string,
-) {
-  return {
-    name: categoryParametrizedField('balance')(categoryId),
-    query: q('transactions')
-      .filter({
-        category: categoryId,
-        date: { $transform: '$month', $eq: month },
-      })
-      .options({ splits: 'inline' })
-      .calculate({ $sum: '$amount' }),
-  } satisfies Binding<'category', 'balance'>;
-}
-
-export function categoryBalanceCleared(
-  categoryId: CategoryEntity['id'],
-  month: string,
-) {
-  return {
-    name: categoryParametrizedField('balanceCleared')(categoryId),
-    query: q('transactions')
-      .filter({
-        category: categoryId,
-        date: { $transform: '$month', $eq: month },
-        cleared: true,
-      })
-      .options({ splits: 'inline' })
-      .calculate({ $sum: '$amount' }),
-  } satisfies Binding<'category', 'balanceCleared'>;
-}
-
-export function categoryBalanceUncleared(
-  categoryId: CategoryEntity['id'],
-  month: string,
-) {
-  return {
-    name: categoryParametrizedField('balanceUncleared')(categoryId),
-    query: q('transactions')
-      .filter({
-        category: categoryId,
-        date: { $transform: '$month', $eq: month },
-        cleared: false,
-      })
-      .options({ splits: 'inline' })
-      .calculate({ $sum: '$amount' }),
-  } satisfies Binding<'category', 'balanceUncleared'>;
-}
-
-export function uncategorizedBalance<SheetName extends SheetNames>() {
-  return {
-    name: 'uncategorized-balance',
-    query: uncategorizedTransactions().calculate({ $sum: '$amount' }),
-  } satisfies Binding<SheetName, 'uncategorized-balance'>;
 }
 
 export function uncategorizedCount<SheetName extends SheetNames>() {

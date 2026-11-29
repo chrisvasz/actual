@@ -10,7 +10,7 @@ export const REPORT_RANGE_PRESETS = [
   { key: 'all', label: 'All', months: null },
 ] as const;
 
-export type ReportRangePresetKey = (typeof REPORT_RANGE_PRESETS)[number]['key'];
+type ReportRangePresetKey = (typeof REPORT_RANGE_PRESETS)[number]['key'];
 
 /**
  * The time range every report on the Reports page shows. A preset is
@@ -21,7 +21,7 @@ export type ReportRange =
   | { preset: ReportRangePresetKey }
   | { start: string; end: string };
 
-export const DEFAULT_REPORT_RANGE: ReportRange = { preset: '1Y' };
+const DEFAULT_REPORT_RANGE: ReportRange = { preset: '1Y' };
 
 /**
  * The first and last month of `range`. `earliestMonth` is the month of the

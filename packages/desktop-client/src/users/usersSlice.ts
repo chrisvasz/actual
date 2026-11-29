@@ -80,7 +80,7 @@ const usersSlice = createSlice({
   },
 });
 
-export const { name, reducer, getInitialState } = usersSlice;
+export const { name, reducer } = usersSlice;
 
 export const actions = {
   ...usersSlice.actions,
@@ -89,4 +89,4 @@ export const actions = {
   signOut,
 };
 
-export const { loadUserData } = actions;
+const { loadUserData } = actions;

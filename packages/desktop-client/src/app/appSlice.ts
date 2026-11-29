@@ -148,7 +148,7 @@ const appSlice = createSlice({
   },
 });
 
-export const { name, reducer, getInitialState } = appSlice;
+export const { name, reducer } = appSlice;
 
 export const actions = {
   ...appSlice.actions,

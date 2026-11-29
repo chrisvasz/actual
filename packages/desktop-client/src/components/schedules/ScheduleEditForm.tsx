@@ -45,7 +45,7 @@ export type ScheduleFormFields = {
   name: null | string;
 };
 
-export type ScheduleEditFormDispatch =
+type ScheduleEditFormDispatch =
   | {
       type: 'set-field';
       field: 'name' | 'account' | 'payee';

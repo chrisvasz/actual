@@ -25,7 +25,7 @@ export type StatusTypes =
   | 'pending'
   | 'reconciled';
 
-export const defaultStatusProps = {
+const defaultStatusProps = {
   color: theme.buttonNormalDisabledText,
   backgroundColor: theme.tableRowHeaderBackground,
   Icon: SvgCheckCircleHollow,

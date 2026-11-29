@@ -70,10 +70,10 @@ const transactionsSlice = createSlice({
   },
 });
 
-export const { name, reducer, getInitialState } = transactionsSlice;
+export const { name, reducer } = transactionsSlice;
 export const actions = {
   ...transactionsSlice.actions,
 };
 
-export const { setNewTransactions, updateNewTransactions, setLastTransaction } =
+export const { setNewTransactions, updateNewTransactions } =
   transactionsSlice.actions;

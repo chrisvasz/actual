@@ -19,11 +19,8 @@ import { getStatusLabel } from '#util/schedule';
 import { useLiveQuery } from './useLiveQuery';
 import { useSyncedPref } from './useSyncedPref';
 
-export type ScheduleStatusLabelType = ReturnType<typeof getStatusLabel>;
-export type ScheduleStatusLabels = Map<
-  ScheduleEntity['id'],
-  ScheduleStatusLabelType
->;
+type ScheduleStatusLabelType = ReturnType<typeof getStatusLabel>;
+type ScheduleStatusLabels = Map<ScheduleEntity['id'], ScheduleStatusLabelType>;
 function getStatuses(
   schedules: readonly ScheduleEntity[],
   scheduleTransactions: readonly TransactionEntity[],

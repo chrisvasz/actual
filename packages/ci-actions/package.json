@@ -11,7 +11,6 @@
     "@typescript/native-preview": "beta",
     "extensionless": "^2.0.6",
     "gray-matter": "^4.0.3",
-    "listify": "^1.0.3",
     "vitest": "^5.0.0"
   },
   "extensionless": {
