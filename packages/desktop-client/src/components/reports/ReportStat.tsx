@@ -15,14 +15,10 @@ type ReportStatProps = {
 export function ReportStat({ label, children, note }: ReportStatProps) {
   return (
     <View style={{ gap: 2, minWidth: 140 }}>
-      <Text style={{ fontSize: 12, color: theme.pageTextSubdued }}>
-        {label}
-      </Text>
+      <Text style={{ fontSize: 12, color: theme.pageTextLight }}>{label}</Text>
       <View style={{ fontSize: 17, fontWeight: 600 }}>{children}</View>
       {note && (
-        <Text style={{ fontSize: 12, color: theme.pageTextSubdued }}>
-          {note}
-        </Text>
+        <Text style={{ fontSize: 12, color: theme.pageTextLight }}>{note}</Text>
       )}
     </View>
   );

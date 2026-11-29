@@ -76,6 +76,11 @@ export function LoanPayoffPanel({
       ? data.base.totalInterest - data.withExtra.totalInterest
       : null;
   const hasTerms = annualRate != null && account.minimum_payment != null;
+  const note = !hasTerms
+    ? 'Set the interest rate and minimum payment to see when it will be paid off.'
+    : data.base && !data.base.payoffMonth
+      ? "The minimum payment doesn't cover the interest."
+      : null;
 
   return (
     <View style={{ gap: 24 }}>
@@ -96,11 +101,11 @@ export function LoanPayoffPanel({
           >
             {hasTerms ? payoffHeadline(data.base) : 'Add loan terms'}
           </Text>
-          <Text style={{ fontSize: 13, color: theme.pageTextSubdued }}>
-            {hasTerms
-              ? payoffNote(data.base, currentMonth)
-              : 'Set the interest rate and minimum payment to see when it will be paid off.'}
-          </Text>
+          {note && (
+            <Text style={{ fontSize: 13, color: theme.pageTextLight }}>
+              {note}
+            </Text>
+          )}
         </View>
 
         <View
@@ -218,20 +223,6 @@ function payoffHeadline(projection: LoanProjection | null) {
   return projection.payoffMonth
     ? monthUtils.format(projection.payoffMonth, 'MMMM yyyy')
     : 'Not paid off';
-}
-
-function payoffNote(projection: LoanProjection | null, currentMonth: string) {
-  if (!projection) {
-    return 'Nothing is owed.';
-  }
-  if (!projection.payoffMonth) {
-    return "The minimum payment doesn't cover the interest.";
-  }
-  const months = monthUtils.differenceInCalendarMonths(
-    projection.payoffMonth,
-    currentMonth,
-  );
-  return `Paid off in ${formatDuration(months)} at the minimum payment`;
 }
 
 /** Like "4 years 3 months" */
