@@ -170,12 +170,13 @@ export function NetWorthReport({ start, end }: NetWorthReportProps) {
             gap: 24,
           }}
         >
-          <View style={{ width: 200, gap: 4 }}>
+          <View style={{ gap: 4 }}>
             <View
               style={{
                 flexDirection: 'row',
-                justifyContent: 'space-between',
                 alignItems: 'center',
+                gap: 8,
+                whiteSpace: 'nowrap',
               }}
             >
               <label
@@ -194,20 +195,23 @@ export function NetWorthReport({ start, end }: NetWorthReportProps) {
                 style={{ marginRight: 0 }}
               />
             </View>
-            <PayeeAutocomplete
-              value={marketPayeeId ?? null}
-              payees={marketPayees}
-              showMakeTransfer={false}
-              showCreatePayee={false}
-              openOnFocus
-              inputProps={{ placeholder: 'Choose a payee' }}
-              onSelect={id => {
-                setMarketPayeeId(id ?? '');
-                if (id) {
-                  setExcludeMarketChanges('true');
-                }
-              }}
-            />
+            {/* As wide as the label row above, without widening it */}
+            <View style={{ width: 0, minWidth: '100%' }}>
+              <PayeeAutocomplete
+                value={marketPayeeId ?? null}
+                payees={marketPayees}
+                showMakeTransfer={false}
+                showCreatePayee={false}
+                openOnFocus
+                inputProps={{ placeholder: 'Choose a payee' }}
+                onSelect={id => {
+                  setMarketPayeeId(id ?? '');
+                  if (id) {
+                    setExcludeMarketChanges('true');
+                  }
+                }}
+              />
+            </View>
           </View>
           {data.groups.length > 0 && (
             // Its items' hover padding would push their text below the label
