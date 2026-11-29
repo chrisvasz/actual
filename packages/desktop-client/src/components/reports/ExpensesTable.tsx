@@ -131,6 +131,7 @@ export function ExpensesTable({ data }: ExpensesTableProps) {
                     }}
                   >
                     <Chevron
+                      aria-hidden
                       width={10}
                       height={10}
                       style={{ flexShrink: 0, color: theme.pageTextSubdued }}

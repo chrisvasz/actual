@@ -41,7 +41,7 @@ export function ChecklistPicker({
     <DialogTrigger>
       <Button id={id} style={{ gap: 6, justifyContent: 'space-between' }}>
         {summary}
-        <SvgCheveronDown width={9} height={9} />
+        <SvgCheveronDown width={9} height={9} aria-hidden />
       </Button>
       <Popover placement="bottom end" style={{ minWidth: 260 }}>
         <Dialog aria-label={description}>
