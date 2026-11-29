@@ -17,7 +17,7 @@ import { useLocalPref } from '#hooks/useLocalPref';
 
 import { ScrollAwayPanel } from './ScrollAwayPanel';
 
-const CHART_HEIGHT = 180;
+const CHART_HEIGHT = 150;
 
 type AccountLoanPayoffProps = {
   account: AccountEntity;

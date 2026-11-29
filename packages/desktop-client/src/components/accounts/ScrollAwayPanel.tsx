@@ -38,11 +38,15 @@ export function ScrollAwayPanel({ children }: ScrollAwayPanelProps) {
     <View
       style={{
         flexShrink: 0,
-        overflow: 'hidden',
+        // `clip`, not `hidden`: the browser can't scroll it to show a
+        // focused input, which would shift the panel out of place
+        overflow: 'clip',
         height: height > 0 ? Math.max(0, height - hidden) : undefined,
       }}
     >
-      <View ref={measureRef} style={{ marginTop: -hidden }}>
+      {/* Doesn't shrink to the clip's height, so it's measured at its
+          full height when its content grows */}
+      <View ref={measureRef} style={{ marginTop: -hidden, flexShrink: 0 }}>
         <View style={{ height: GAP_ABOVE }} />
         {children}
       </View>
