@@ -88,24 +88,35 @@ export function LoanPayoffPanel({
       : null;
 
   return (
-    <View style={{ gap: 12 }}>
-      <View
-        style={{
-          flexDirection: 'row',
-          flexWrap: 'wrap',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start',
-          gap: 16,
-        }}
-      >
+    // Details on the left, the chart beside them; the chart drops below
+    // when there isn't room for both
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'stretch',
+        columnGap: 28,
+        rowGap: 12,
+      }}
+    >
+      <View style={{ flex: '1.25 1 540px', minWidth: 0, gap: 12 }}>
         <View style={{ gap: 2 }}>
-          {title}
-          <Text
-            data-testid="loan-payoff-date"
-            style={{ fontSize: 30, fontWeight: 600, lineHeight: 1.3 }}
+          <View
+            style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              columnGap: 10,
+            }}
           >
-            {hasTerms ? payoffHeadline(data.base) : 'Add loan terms'}
-          </Text>
+            {title}
+            <Text
+              data-testid="loan-payoff-date"
+              style={{ fontSize: 24, fontWeight: 600, lineHeight: 1.3 }}
+            >
+              {hasTerms ? payoffHeadline(data.base) : 'Add loan terms'}
+            </Text>
+          </View>
           {note && (
             <Text style={{ fontSize: 13, color: theme.pageTextLight }}>
               {note}
@@ -117,9 +128,62 @@ export function LoanPayoffPanel({
           style={{
             flexDirection: 'row',
             flexWrap: 'wrap',
+            columnGap: 24,
+            rowGap: 10,
+          }}
+        >
+          <ReportStat label="Owed now">
+            <FinancialText data-testid="loan-owed">
+              {format(data.owed, 'financial')}
+            </FinancialText>
+          </ReportStat>
+          <ReportStat
+            label="Principal paid"
+            note={`${monthUtils.format(start, 'MMM yyyy')} – ${monthUtils.format(end, 'MMM yyyy')}`}
+          >
+            <FinancialText>
+              {format(data.paidInRange, 'financial')}
+            </FinancialText>
+          </ReportStat>
+          {data.base && (
+            <ReportStat
+              label="Interest left to pay"
+              note="At your regular payment"
+            >
+              <FinancialText>
+                {data.base.totalInterest == null
+                  ? '—'
+                  : format(data.base.totalInterest, 'financial')}
+              </FinancialText>
+            </ReportStat>
+          )}
+          {data.withExtra && (
+            <ReportStat
+              label="With extra payment"
+              note={
+                monthsSooner != null
+                  ? [
+                      `${formatDuration(monthsSooner)} sooner`,
+                      interestSaved != null &&
+                        `${format(interestSaved, 'financial')} less interest`,
+                    ]
+                      .filter(Boolean)
+                      .join(', ')
+                  : undefined
+              }
+            >
+              {payoffHeadline(data.withExtra)}
+            </ReportStat>
+          )}
+        </View>
+
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
             alignItems: 'flex-end',
-            columnGap: 32,
-            rowGap: 12,
+            columnGap: 28,
+            rowGap: 10,
           }}
         >
           <View
@@ -217,55 +281,15 @@ export function LoanPayoffPanel({
         </View>
       </View>
 
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 32 }}>
-        <ReportStat label="Owed now">
-          <FinancialText data-testid="loan-owed">
-            {format(data.owed, 'financial')}
-          </FinancialText>
-        </ReportStat>
-        <ReportStat
-          label="Principal paid"
-          note={`${monthUtils.format(start, 'MMM yyyy')} – ${monthUtils.format(end, 'MMM yyyy')}`}
-        >
-          <FinancialText>{format(data.paidInRange, 'financial')}</FinancialText>
-        </ReportStat>
-        {data.base && (
-          <ReportStat
-            label="Interest left to pay"
-            note="At your regular payment"
-          >
-            <FinancialText>
-              {data.base.totalInterest == null
-                ? '—'
-                : format(data.base.totalInterest, 'financial')}
-            </FinancialText>
-          </ReportStat>
-        )}
-        {data.withExtra && (
-          <ReportStat
-            label="With extra payment"
-            note={
-              monthsSooner != null
-                ? [
-                    `${formatDuration(monthsSooner)} sooner`,
-                    interestSaved != null &&
-                      `${format(interestSaved, 'financial')} less interest`,
-                  ]
-                    .filter(Boolean)
-                    .join(', ')
-                : undefined
-            }
-          >
-            {payoffHeadline(data.withExtra)}
-          </ReportStat>
-        )}
+      <View
+        style={{ flex: '1 1 360px', minWidth: 0, justifyContent: 'flex-end' }}
+      >
+        <LoanPayoffChart
+          data={data}
+          currentMonth={currentMonth}
+          height={chartHeight}
+        />
       </View>
-
-      <LoanPayoffChart
-        data={data}
-        currentMonth={currentMonth}
-        height={chartHeight}
-      />
     </View>
   );
 }

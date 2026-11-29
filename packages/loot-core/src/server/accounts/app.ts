@@ -15,6 +15,7 @@ import type { ImportTransactionsOpts } from '#types/api-handlers';
 import type {
   AccountEntity,
   AccountGroupEntity,
+  AccountKind,
   CategoryEntity,
   ImportTransactionEntity,
 } from '#types/models';
@@ -40,8 +41,10 @@ async function updateAccount({
   name,
   last_reconciled,
   account_group_id,
+  kind,
   interest_rate,
   minimum_payment,
+  contribution_limit,
 }: Pick<AccountEntity, 'id'> &
   Partial<
     Pick<
@@ -49,8 +52,10 @@ async function updateAccount({
       | 'name'
       | 'last_reconciled'
       | 'account_group_id'
+      | 'kind'
       | 'interest_rate'
       | 'minimum_payment'
+      | 'contribution_limit'
     >
   >) {
   db.update('accounts', {
@@ -58,8 +63,10 @@ async function updateAccount({
     ...(name !== undefined && { name }),
     ...(last_reconciled && { last_reconciled }),
     ...(account_group_id !== undefined && { account_group_id }),
+    ...(kind !== undefined && { kind }),
     ...(interest_rate !== undefined && { interest_rate }),
     ...(minimum_payment !== undefined && { minimum_payment }),
+    ...(contribution_limit !== undefined && { contribution_limit }),
   });
   return {};
 }
@@ -85,8 +92,10 @@ function readAccounts(): AccountEntity[] {
         last_reconciled: dbAccount.last_reconciled ?? null,
         tombstone: dbAccount.tombstone,
         account_group_id: dbAccount.account_group_id ?? null,
+        kind: toAccountKind(dbAccount.kind),
         interest_rate: dbAccount.interest_rate ?? null,
         minimum_payment: dbAccount.minimum_payment ?? null,
+        contribution_limit: dbAccount.contribution_limit ?? null,
       }) satisfies AccountEntity,
   );
 }
@@ -355,3 +364,8 @@ app.method('account-close', mutator(closeAccount));
 app.method('account-reopen', mutator(undoable(reopenAccount)));
 app.method('account-move', mutator(undoable(moveAccount)));
 app.method('transactions-import', mutator(undoable(importTransactions)));
+
+/** A stored kind this version knows, or none for anything else */
+function toAccountKind(kind: string | null | undefined): AccountKind | null {
+  return kind === 'loan' || kind === '401k' || kind === 'hsa' ? kind : null;
+}

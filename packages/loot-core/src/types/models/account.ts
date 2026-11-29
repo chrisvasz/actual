@@ -1,5 +1,11 @@
 import type { AccountGroupEntity } from './account-group';
 
+/**
+ * What kind of account it is, which picks the panel its page shows. A
+ * standard account has none.
+ */
+export type AccountKind = 'loan' | '401k' | 'hsa';
+
 export type AccountEntity = {
   id: string;
   name: string;
@@ -9,8 +15,12 @@ export type AccountEntity = {
   last_reconciled: string | null;
   tombstone: 0 | 1;
   account_group_id: AccountGroupEntity['id'] | null;
+  /** Null for a standard account */
+  kind: AccountKind | null;
   /** Annual interest rate as a percentage, like 6.25; null when not set */
   interest_rate: number | null;
   /** Required monthly payment in integer cents; null when not set */
   minimum_payment: number | null;
+  /** Yearly limit on contributions to a 401(k) or HSA, in integer cents; null when not set */
+  contribution_limit: number | null;
 };

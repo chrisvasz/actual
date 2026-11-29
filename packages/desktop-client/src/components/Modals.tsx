@@ -11,6 +11,7 @@ import { closeModal } from '#modals/modalsSlice';
 import { useDispatch } from '#redux';
 
 import { AccountAutocompleteModal } from './modals/AccountAutocompleteModal';
+import { AccountDetailsModal } from './modals/AccountDetailsModal';
 import { AccountGroupsModal } from './modals/AccountGroupsModal';
 import { AccountMenuModal } from './modals/AccountMenuModal';
 import { BudgetPageMenuModal } from './modals/BudgetPageMenuModal';
@@ -40,7 +41,6 @@ import { HoldBufferModal } from './modals/HoldBufferModal';
 import { ImportTransactionsModal } from './modals/ImportTransactionsModal';
 import { KeyboardShortcutModal } from './modals/KeyboardShortcutModal';
 import { LoadBackupModal } from './modals/LoadBackupModal';
-import { LoanDetailsModal } from './modals/LoanDetailsModal';
 import { DeleteFileModal } from './modals/manager/DeleteFileModal';
 import { DuplicateFileModal } from './modals/manager/DuplicateFileModal';
 import { ImportActualModal } from './modals/manager/ImportActualModal';
@@ -95,8 +95,8 @@ export function Modals() {
         case 'account-groups':
           return <AccountGroupsModal key={key} {...modal.options} />;
 
-        case 'loan-details':
-          return <LoanDetailsModal key={key} {...modal.options} />;
+        case 'account-details':
+          return <AccountDetailsModal key={key} {...modal.options} />;
 
         case 'close-account':
           return <CloseAccountModal key={key} {...modal.options} />;
