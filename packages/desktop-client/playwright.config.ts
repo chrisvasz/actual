@@ -17,6 +17,10 @@ export default defineConfig({
     userAgent: 'playwright',
     screenshot: 'only-on-failure',
     browserName: 'chromium',
+    // CI's functional e2e runs set this to 'chrome' to use the runner's
+    // preinstalled Chrome instead of installing Playwright's Chromium. VRT
+    // leaves it unset, so screenshots keep coming from the bundled build.
+    channel: process.env.E2E_BROWSER_CHANNEL || undefined,
     baseURL: process.env.E2E_START_URL ?? `http://localhost:${e2ePort}`,
     trace: 'on-first-retry',
     ignoreHTTPSErrors: true,
