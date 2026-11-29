@@ -78,10 +78,10 @@ export function LoanDetailsModal({ accountId }: LoanDetailsModalProps) {
                   marginBottom: 15,
                 }}
               >
-                With an interest rate set, the account's page shows when the
-                loan will be paid off. Use the rate interest is charged at, not
-                the APR, and a minimum payment of principal and interest only,
-                leaving out escrow.
+                With an interest rate and minimum payment set, the account's
+                page shows when the loan will be paid off. Use the rate interest
+                is charged at, not the APR, and a minimum payment of principal
+                and interest only, leaving out escrow.
               </Text>
               <Form onSubmit={onSubmit}>
                 <View style={{ flexDirection: 'row', gap: 12 }}>

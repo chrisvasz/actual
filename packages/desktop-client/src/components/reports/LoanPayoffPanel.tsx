@@ -28,15 +28,14 @@ type LoanPayoffPanelProps = {
   end: string;
   /** Shown above the payoff date */
   title: ReactNode;
-  /** Controls placed before the loan's own, like an account picker */
-  leadingControls?: ReactNode;
   chartHeight?: number;
 };
 
 /**
- * When a loan will be paid off, with its terms, key figures and a chart of
- * the balance projected to zero. The interest rate and minimum payment are
- * saved on the account; the extra payment is a what-if and isn't saved.
+ * When a loan will be paid off at its minimum payment, with its terms, key
+ * figures and a chart of the balance projected to zero. The interest rate and
+ * minimum payment are saved on the account; the extra payment is a what-if
+ * added on top of the minimum and isn't saved.
  */
 export function LoanPayoffPanel({
   account,
@@ -44,7 +43,6 @@ export function LoanPayoffPanel({
   start,
   end,
   title,
-  leadingControls,
   chartHeight,
 }: LoanPayoffPanelProps) {
   const format = useFormat();
@@ -77,13 +75,7 @@ export function LoanPayoffPanel({
     data.base?.totalInterest != null && data.withExtra?.totalInterest != null
       ? data.base.totalInterest - data.withExtra.totalInterest
       : null;
-  const aboveMinimum =
-    data.paymentSource === 'recent' &&
-    data.payment != null &&
-    account.minimum_payment != null &&
-    annualRate
-      ? data.payment - account.minimum_payment
-      : null;
+  const hasTerms = annualRate != null && account.minimum_payment != null;
 
   return (
     <View style={{ gap: 24 }}>
@@ -102,10 +94,12 @@ export function LoanPayoffPanel({
             data-testid="loan-payoff-date"
             style={{ fontSize: 30, fontWeight: 600, lineHeight: 1.3 }}
           >
-            {payoffHeadline(data.base)}
+            {hasTerms ? payoffHeadline(data.base) : 'Add loan terms'}
           </Text>
           <Text style={{ fontSize: 13, color: theme.pageTextSubdued }}>
-            {payoffNote(data.base, currentMonth, data.paymentSource)}
+            {hasTerms
+              ? payoffNote(data.base, currentMonth)
+              : 'Set the interest rate and minimum payment to see when it will be paid off.'}
           </Text>
         </View>
 
@@ -117,7 +111,6 @@ export function LoanPayoffPanel({
             gap: 12,
           }}
         >
-          {leadingControls}
           <ReportField label="Interest rate" htmlFor="loan-rate">
             <PercentInput
               key={account.id}
@@ -177,44 +170,16 @@ export function LoanPayoffPanel({
         >
           <FinancialText>{format(data.paidInRange, 'financial')}</FinancialText>
         </ReportStat>
-        <ReportStat
-          label={
-            data.paymentSource === 'minimum'
-              ? 'Minimum payment'
-              : 'Typical payment'
-          }
-          note={[
-            annualRate ? 'Principal and interest' : 'Principal only',
-            aboveMinimum != null &&
-              aboveMinimum > 0 &&
-              `${format(aboveMinimum, 'financial')} over the minimum`,
-          ]
-            .filter(Boolean)
-            .join(', ')}
-        >
-          <FinancialText>
-            {data.payment == null ? '—' : format(data.payment, 'financial')}
-          </FinancialText>
-        </ReportStat>
-        {annualRate && (
-          <ReportStat label="Interest left to pay">
+        {data.base && (
+          <ReportStat
+            label="Interest left to pay"
+            note="At the minimum payment"
+          >
             <FinancialText>
-              {data.base?.totalInterest == null
+              {data.base.totalInterest == null
                 ? '—'
                 : format(data.base.totalInterest, 'financial')}
             </FinancialText>
-          </ReportStat>
-        )}
-        {data.atMinimum && (
-          <ReportStat
-            label="At minimum payment"
-            note={
-              data.atMinimum.totalInterest != null
-                ? `${format(data.atMinimum.totalInterest, 'financial')} interest`
-                : undefined
-            }
-          >
-            {payoffHeadline(data.atMinimum)}
           </ReportStat>
         )}
         {data.withExtra && (
@@ -242,45 +207,31 @@ export function LoanPayoffPanel({
         currentMonth={currentMonth}
         height={chartHeight}
       />
-
-      {!annualRate && data.base?.payoffMonth && (
-        <Text style={{ fontSize: 12, color: theme.pageTextSubdued }}>
-          Without an interest rate, this assumes the principal you pay each
-          month stays the same. As interest shrinks, more of each payment goes
-          to principal, so you'll likely pay it off sooner.
-        </Text>
-      )}
     </View>
   );
 }
 
 function payoffHeadline(projection: LoanProjection | null) {
   if (!projection) {
-    return 'No recent payments';
+    return 'Paid off';
   }
   return projection.payoffMonth
     ? monthUtils.format(projection.payoffMonth, 'MMMM yyyy')
     : 'Not paid off';
 }
 
-function payoffNote(
-  projection: LoanProjection | null,
-  currentMonth: string,
-  paymentSource: 'recent' | 'minimum' | null,
-) {
-  if (paymentSource == null) {
-    return 'No principal was paid down in the last 6 months. Add an interest rate and minimum payment to project it.';
+function payoffNote(projection: LoanProjection | null, currentMonth: string) {
+  if (!projection) {
+    return 'Nothing is owed.';
   }
-  if (!projection?.payoffMonth) {
-    return "The payment doesn't cover the interest.";
+  if (!projection.payoffMonth) {
+    return "The minimum payment doesn't cover the interest.";
   }
   const months = monthUtils.differenceInCalendarMonths(
     projection.payoffMonth,
     currentMonth,
   );
-  return `Paid off in ${formatDuration(months)} at ${
-    paymentSource === 'minimum' ? 'the minimum payment' : 'your typical payment'
-  }`;
+  return `Paid off in ${formatDuration(months)} at the minimum payment`;
 }
 
 /** Like "4 years 3 months" */

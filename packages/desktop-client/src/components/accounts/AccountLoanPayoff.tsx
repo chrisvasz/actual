@@ -1,17 +1,20 @@
 import { Button } from '@actual-app/components/button';
+import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import * as monthUtils from '@actual-app/core/shared/months';
 import type { AccountEntity } from '@actual-app/core/types/models';
 
-import { owedAtMonthEnds } from '#components/reports/loanPayoff';
+import {
+  computeLoanPayoff,
+  owedAtMonthEnds,
+} from '#components/reports/loanPayoff';
+import type { MonthlySum } from '#components/reports/loanPayoff';
 import { LoanPayoffPanel } from '#components/reports/LoanPayoffPanel';
 import { useClearedMonthlySums } from '#components/reports/useClearedMonthlySums';
 import { CollapseChevron } from '#components/sidebar/CollapseChevron';
 import { useLocalPref } from '#hooks/useLocalPref';
 
-/** How many months of history the panel shows, the current one included */
-const HISTORY_MONTHS = 12;
 const CHART_HEIGHT = 180;
 
 type AccountLoanPayoffProps = {
@@ -19,9 +22,10 @@ type AccountLoanPayoffProps = {
 };
 
 /**
- * The loan payoff report for one account, shown on its page while it has an
- * interest rate and a cleared balance owing. It can be collapsed to a single
- * line, which every loan account remembers.
+ * The loan payoff report for one account, over its whole history, shown on
+ * its page while it has an interest rate or minimum payment and a cleared
+ * balance owing. It can be collapsed to a single line, which every loan
+ * account remembers.
  */
 export function AccountLoanPayoff({ account }: AccountLoanPayoffProps) {
   const sums = useClearedMonthlySums(account.id).get(account.id) ?? [];
@@ -29,9 +33,15 @@ export function AccountLoanPayoff({ account }: AccountLoanPayoffProps) {
     'accounts.loanPayoffCollapsed',
   );
   const currentMonth = monthUtils.currentMonth();
+  const firstMonth = sums.reduce(
+    (earliest, { month }) => (month < earliest ? month : earliest),
+    currentMonth,
+  );
   const owed = owedAtMonthEnds(sums, [currentMonth])[0];
 
-  if (account.closed || account.interest_rate == null || owed <= 0) {
+  const hasTerms =
+    account.interest_rate != null || account.minimum_payment != null;
+  if (account.closed || !hasTerms || owed <= 0) {
     return null;
   }
 
@@ -67,12 +77,20 @@ export function AccountLoanPayoff({ account }: AccountLoanPayoffProps) {
       }}
     >
       {isCollapsed ? (
-        toggle
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          {toggle}
+          <Text
+            data-testid="account-loan-payoff-summary"
+            style={{ fontSize: 13, color: theme.pageTextSubdued }}
+          >
+            {collapsedSummary(account, sums, currentMonth)}
+          </Text>
+        </View>
       ) : (
         <LoanPayoffPanel
           account={account}
           sums={sums}
-          start={monthUtils.subMonths(currentMonth, HISTORY_MONTHS - 1)}
+          start={firstMonth}
           end={currentMonth}
           title={toggle}
           chartHeight={CHART_HEIGHT}
@@ -80,4 +98,27 @@ export function AccountLoanPayoff({ account }: AccountLoanPayoffProps) {
       )}
     </View>
   );
+}
+
+/** The payoff date at the minimum payment, for the collapsed panel */
+function collapsedSummary(
+  account: AccountEntity,
+  sums: readonly MonthlySum[],
+  currentMonth: string,
+) {
+  if (account.interest_rate == null || account.minimum_payment == null) {
+    return 'Add the interest rate and minimum payment to see the payoff date';
+  }
+  const { base } = computeLoanPayoff({
+    sums,
+    start: currentMonth,
+    end: currentMonth,
+    currentMonth,
+    annualRate: account.interest_rate,
+    minimumPayment: account.minimum_payment,
+  });
+  if (!base?.payoffMonth) {
+    return "The minimum payment doesn't cover the interest";
+  }
+  return `Paid off ${monthUtils.format(base.payoffMonth, 'MMMM yyyy')} at the minimum payment`;
 }
