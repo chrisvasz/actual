@@ -17,6 +17,7 @@ import { useAccounts } from '#hooks/useAccounts';
 import { useFormat } from '#hooks/useFormat';
 import { useLiveQuery } from '#hooks/useLiveQuery';
 
+import { ChartLegend } from './ChartLegend';
 import {
   computeNetWorth,
   UNGROUPED_OFF_BUDGET_ID,
@@ -24,7 +25,6 @@ import {
 } from './netWorth';
 import type { MonthlyAccountSum } from './netWorth';
 import { NetWorthChart } from './NetWorthChart';
-import { NetWorthLegend } from './NetWorthLegend';
 import { PercentChange } from './PercentChange';
 
 const GROUP_COLORS = [
@@ -141,7 +141,7 @@ export function NetWorthReport({ start, end }: NetWorthReportProps) {
                 isGood={data.total.changeAmount > 0}
                 style={{ fontWeight: 600 }}
               />
-              <Text style={{ color: theme.pageTextSubdued }}>
+              <Text style={{ color: theme.pageTextLight }}>
                 {data.total.change == null
                   ? `No percentage: net worth was at or below zero in ${baselineLabel}`
                   : `since ${baselineLabel}`}
@@ -150,7 +150,8 @@ export function NetWorthReport({ start, end }: NetWorthReportProps) {
           </View>
         </View>
         {data.groups.length > 0 && (
-          <NetWorthLegend
+          <ChartLegend
+            data-testid="net-worth-legend"
             groups={legendGroups}
             total={data.total}
             colors={colors}

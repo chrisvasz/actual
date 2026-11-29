@@ -169,6 +169,38 @@ describe('computeExpenses', () => {
     expect(data.monthToDate).toEqual({ month: '2026-02', amount: 40 });
   });
 
+  it('gives each row its month so far and budget by month', () => {
+    const data = computeExpenses({
+      months: ['2026-01'],
+      partialMonth: '2026-02',
+      sums: [
+        { category: 'rent', month: '2026-01', amount: -1000 },
+        { category: 'rent', month: '2026-02', amount: -500 },
+        { category: 'power', month: '2026-02', amount: -80 },
+      ],
+      budgets: [
+        { category: 'rent', month: '2026-01', amount: 1000 },
+        { category: 'rent', month: '2026-02', amount: 1100 },
+      ],
+      categoryGroups,
+      excludedGroups: new Set(),
+    });
+    const [bills] = data.groups;
+    expect(bills).toMatchObject({
+      history: [1000],
+      monthToDate: 580,
+      budgetHistory: [1000, 1100],
+      // The current month's budget isn't averaged
+      budgeted: 1000,
+    });
+    expect(bills.categories.find(c => c.id === 'power')).toMatchObject({
+      history: [0],
+      monthToDate: 80,
+      budgetHistory: null,
+    });
+    expect(data.total.monthToDate).toBe(580);
+  });
+
   it('averages to zero without counted months', () => {
     const data = computeExpenses({
       months: [],
