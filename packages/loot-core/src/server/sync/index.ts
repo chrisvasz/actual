@@ -22,12 +22,11 @@ import * as db from '#server/db';
 import { PostError, SyncError } from '#server/errors';
 import { notifyChanges } from '#server/live-reads';
 import { app } from '#server/main-app';
-import { runMutator } from '#server/mutators';
+import { flushRunningMutators, runMutator } from '#server/mutators';
 import { postBinary } from '#server/post';
 import * as prefs from '#server/prefs';
 import { getServer } from '#server/server-config';
 import * as undo from '#server/undo';
-import { once } from '#shared/async';
 import { isMissingSchemaError } from '#shared/errors';
 import { getIn, setIn } from '#shared/util';
 import type { MetadataPrefs } from '#types/prefs';
@@ -410,7 +409,7 @@ export type Message = {
 
 export function applyMessages(
   messages: Message[],
-  deferUnknownSchema = false,
+  isReceived = false,
 ): Message[] | undefined {
   if (checkSyncingMode('import')) {
     applyMessagesForImport(messages);
@@ -495,7 +494,9 @@ export function applyMessages(
           prepare,
           msg,
           getIn(oldData, [dataset, row]) || added.has(dataset + row),
-          deferUnknownSchema,
+          // Inbound messages may come from a newer version of the app, so
+          // unknown-schema errors defer instead of failing the batch
+          isReceived,
         );
 
         if (applied) {
@@ -544,9 +545,12 @@ export function applyMessages(
 
     newData = fetchData(idsPerTable);
   };
-  db.transaction(() => db.withStatements(applyInTransaction), {
-    immediate: true,
-  });
+  const applyWithStatements = () => db.withStatements(applyInTransaction);
+  if (isReceived) {
+    receiveInTransaction(messages, applyWithStatements);
+  } else {
+    db.transaction(applyWithStatements, { immediate: true });
+  }
 
   if (checkSyncingMode('enabled')) {
     // Update the in-memory clock.
@@ -620,34 +624,54 @@ export function applyMessages(
     : messages.filter(msg => !deferredMessages.has(msg));
 }
 
-export function receiveMessages(messages: Message[]): Promise<Message[]> {
+// Receiving the batch's latest timestamp inside the transaction advances
+// the clock once per batch and includes it in the saved `messages_clock`
+// row. If the transaction fails, the clock is restored along with it.
+function receiveInTransaction(
+  messages: Message[],
+  applyInTransaction: () => void,
+) {
+  let latest: Timestamp | null = null;
+  for (const { timestamp } of messages) {
+    if (
+      latest === null ||
+      timestamp.millis() > latest.millis() ||
+      (timestamp.millis() === latest.millis() &&
+        timestamp.counter() > latest.counter())
+    ) {
+      latest = timestamp;
+    }
+  }
+
+  const clock = getClock();
+  const savedMillis = clock.timestamp.millis();
+  const savedCounter = clock.timestamp.counter();
   try {
-    // Receiving the latest timestamp preserves the clock and drift check while
-    // advancing the counter once per batch.
-    let latest = null;
-    for (const { timestamp } of messages) {
-      if (
-        latest === null ||
-        timestamp.millis() > latest.millis() ||
-        (timestamp.millis() === latest.millis() &&
-          timestamp.counter() > latest.counter())
-      ) {
-        latest = timestamp;
-      }
-    }
-    if (latest !== null) {
-      Timestamp.recv(latest);
-    }
+    db.transaction(
+      () => {
+        if (latest !== null) {
+          Timestamp.recv(latest);
+        }
+        applyInTransaction();
+      },
+      { immediate: true },
+    );
+  } catch (e) {
+    clock.timestamp.setMillis(savedMillis);
+    clock.timestamp.setCounter(savedCounter);
+    throw e;
+  }
+}
+
+export async function receiveMessages(messages: Message[]): Promise<Message[]> {
+  try {
+    return await runMutator(async () => applyMessages(messages, true));
   } catch (e) {
     if (e instanceof Timestamp.ClockDriftError) {
       throw new SyncError('clock-drift');
     }
     throw e;
   }
-
-  // Inbound messages may come from a newer version of the app, so
-  // unknown-schema errors defer instead of failing the batch
-  return runMutator(async () => applyMessages(messages, true));
 }
 
 async function errorHandler(e: Error) {
@@ -781,6 +805,11 @@ const testSyncErrors: Error[] = [];
 export function scheduleFullSync(): void {
   clearFullSyncTimeout();
 
+  // A timer set while the budget closes would fire during the next load
+  if (isFullSyncStopped) {
+    return;
+  }
+
   if (checkSyncingMode('enabled') && !checkSyncingMode('offline')) {
     if (process.env.NODE_ENV === 'test') {
       testSyncs = testSyncs.then(async () => {
@@ -851,10 +880,37 @@ export async function initialFullSync(): Promise<{
   return {};
 }
 
-export const fullSync = once(async function (): Promise<
+type FullSyncResult =
   | { messages: Message[] }
-  | { error: { message: string; reason: string; meta: unknown } }
-> {
+  | { error: { message: string; reason: string; meta: unknown } };
+
+let runningFullSync: Promise<FullSyncResult> | null = null;
+let isFullSyncStopped = false;
+export function fullSync(): Promise<FullSyncResult> {
+  if (isFullSyncStopped) {
+    return Promise.resolve({ messages: [] });
+  }
+  runningFullSync ??= runFullSync().finally(() => {
+    runningFullSync = null;
+  });
+  return runningFullSync;
+}
+
+// Stops new syncs, then waits for the running sync and all queued mutators so
+// the budget can be closed.
+export async function stopFullSync(): Promise<void> {
+  isFullSyncStopped = true;
+  clearFullSyncTimeout();
+  await Promise.allSettled([runningFullSync]);
+  await flushRunningMutators();
+}
+
+export function resumeFullSync(): void {
+  clearFullSyncTimeout();
+  isFullSyncStopped = false;
+}
+
+async function runFullSync(): Promise<FullSyncResult> {
   app.events.emit('sync', { type: 'start' });
   let messages;
 
@@ -925,7 +981,7 @@ export const fullSync = once(async function (): Promise<
     syncDisabled: checkSyncingMode('disabled'),
   });
   return { messages };
-});
+}
 
 async function _fullSync(
   sinceTimestamp: string,
