@@ -3,12 +3,10 @@ import React, { useRef, useState } from 'react';
 import { Button } from '@actual-app/components/button';
 import { Input } from '@actual-app/components/input';
 import { Popover } from '@actual-app/components/popover';
-import { Select } from '@actual-app/components/select';
 import { styles } from '@actual-app/components/styles';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
-import * as monthUtils from '@actual-app/core/shared/months';
 import type {
   CategoryEntity,
   CategoryGoalType,
@@ -24,6 +22,7 @@ import {
   formatTargetMonth,
   getGoalType,
 } from './goalProgress';
+import { GoalTargetMonthSelect } from './GoalTargetMonthSelect';
 
 type CategoryGoalChipProps = {
   category: CategoryEntity;
@@ -56,25 +55,6 @@ export function CategoryGoalChip({ category }: CategoryGoalChipProps) {
     }
     return formatted;
   }
-
-  // The next five years of months, plus the current target if it's passed
-  const currentMonth = monthUtils.currentMonth();
-  const targetMonths = monthUtils.rangeInclusive(
-    currentMonth,
-    monthUtils.addMonths(currentMonth, 60),
-  );
-  if (
-    category.goal_target_month &&
-    !targetMonths.includes(category.goal_target_month)
-  ) {
-    targetMonths.unshift(category.goal_target_month);
-  }
-  const targetOptions: Array<readonly [string, string]> = [
-    ['', 'No target date'],
-    ...targetMonths.map(
-      month => [month, monthUtils.format(month, 'MMMM yyyy', locale)] as const,
-    ),
-  ];
 
   function open() {
     setDraft(hasGoal ? format.forEdit(goal) : '');
@@ -192,11 +172,10 @@ export function CategoryGoalChip({ category }: CategoryGoalChipProps) {
             >
               Reach it by
             </Text>
-            <Select
+            <GoalTargetMonthSelect
               value={targetDraft}
-              options={targetOptions}
               onChange={setTargetDraft}
-              popoverStyle={{ maxHeight: 240 }}
+              savedTargetMonth={category.goal_target_month}
             />
           </>
         )}
