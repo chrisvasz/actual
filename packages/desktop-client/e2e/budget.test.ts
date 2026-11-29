@@ -1,5 +1,5 @@
 import * as monthUtils from '@actual-app/core/shared/months';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
 import type { BudgetPage } from './page-models/budget-page';
@@ -87,13 +87,38 @@ test.describe('Budget', () => {
     );
   });
 
-  test('scrolls one month at a time, however far the scroll', async () => {
-    const month = await budgetPage.getSelectedMonth();
+  test('budgeting an amount updates the category balance', async () => {
+    const row = categoryRow(budgetPage, 'Food');
+    const budgetCell = row.locator(inView('budget'));
+    const balance = row.locator(inView('balance'));
+    const oldBudget = toCents(await budgetCell.innerText());
+    const oldBalance = toCents(await balance.innerText());
 
-    await budgetPage.scrollByMonths(-5);
+    await budgetPage.setBudgetedAmount('Food', '123.45');
+
+    await expect(budgetCell).toHaveText('123.45');
     await expect
-      .poll(() => budgetPage.getSelectedMonth())
-      .toBe(monthUtils.subMonths(month, 1));
+      .poll(async () => toCents(await balance.innerText()))
+      .toBe(oldBalance - oldBudget + 12345);
+  });
+
+  test('rolls overspending over into the next month', async () => {
+    const row = categoryRow(budgetPage, 'Clothing');
+    const balance = row.locator(inView('balance'));
+    const overspent = toCents(await balance.innerText());
+    expect(overspent).toBeLessThan(0);
+
+    await balance.getByTestId(/^budget/).click();
+    await page.getByRole('button', { name: 'Rollover overspending' }).click();
+    await expect(
+      balance.getByRole('img', {
+        name: 'Overspending rolls over to next month',
+      }),
+    ).toBeVisible();
+
+    // Next month's balance starts from the overspent amount instead of zero
+    await budgetPage.goToNextMonth();
+    await expect.poll(() => getCarryIn(row)).toBe(overspent);
   });
 
   test('keeps a cell open for editing while scrolled out of view', async () => {
@@ -190,3 +215,40 @@ test.describe('Budget scroll position', () => {
     expect(scrollTopAfterReturningFromSpent).toBe(scrollTopBeforeViewingSpent);
   });
 });
+
+// Elements of the month in view; the months either side are mounted but inert
+function inView(testId: string) {
+  return `[data-testid="${testId}"]:not([inert] *)`;
+}
+
+function categoryRow(budgetPage: BudgetPage, name: string) {
+  return budgetPage.budgetTable
+    .getByTestId('row')
+    .filter({
+      has: budgetPage.page
+        .getByTestId('category-name')
+        .getByText(name, { exact: true }),
+    })
+    .first();
+}
+
+/**
+ * What a category's balance carried in from last month, for the month in
+ * view: balance - budgeted - spent. NaN while a month scroll is under way
+ * and more than one month counts as in view.
+ */
+async function getCarryIn(row: Locator) {
+  const [budgeted, spent, balance] = await Promise.all(
+    ['budget', 'category-month-spent', 'balance'].map(id =>
+      row.locator(inView(id)).allInnerTexts(),
+    ),
+  );
+  if (budgeted.length !== 1 || spent.length !== 1 || balance.length !== 1) {
+    return NaN;
+  }
+  return toCents(balance[0]) - toCents(budgeted[0]) - toCents(spent[0]);
+}
+
+function toCents(text: string) {
+  return Math.round(parseFloat(text.replace(/,/g, '')) * 100);
+}

@@ -252,6 +252,41 @@ test.describe('Accounts', () => {
     await expect(accountPage.selectButton).toHaveText('2 transactions');
   });
 
+  test('reconciles an account with an adjustment and locks it', async () => {
+    accountPage = await navigation.goToAccountPage('Ally Savings');
+    const balanceBefore = toCents(await accountPage.accountBalance.innerText());
+
+    await page.getByRole('button', { name: 'Reconcile' }).click();
+    // The balance input's placeholder offers the cleared balance
+    const target = page.getByLabel('Balance', { exact: true });
+    const placeholder = await target.getAttribute('placeholder');
+    const cleared = toCents(placeholder?.replace('→', '') ?? '');
+    expect(Number.isNaN(cleared)).toBe(false);
+
+    await target.fill(((cleared + 1000) / 100).toFixed(2));
+    await target.press('Enter');
+    await page.getByRole('button', { name: 'Difference +10.00' }).click();
+    await page
+      .getByRole('button', { name: 'Add adjustment transaction' })
+      .click();
+
+    await expect(page.getByRole('img', { name: 'Reconciled' })).toBeVisible();
+    await page.getByRole('button', { name: 'Lock', exact: true }).click();
+
+    await expect(
+      page.getByRole('button', { name: 'Exit reconciliation' }),
+    ).toHaveCount(0);
+    await expect(page.getByText(/^thru /)).toBeVisible();
+    await expect(
+      accountPage.transactionTable.getByText(
+        'Reconciliation balance adjustment',
+      ),
+    ).toBeVisible();
+    await expect
+      .poll(async () => toCents(await accountPage.accountBalance.innerText()))
+      .toBe(balanceBefore + 1000);
+  });
+
   test.describe('On Budget Accounts', () => {
     // Reset filters
     test.afterEach(async () => {
@@ -476,3 +511,7 @@ test.describe('Accounts', () => {
     });
   });
 });
+
+function toCents(text: string) {
+  return Math.round(parseFloat(text.replace(/[^\d.-]/g, '')) * 100);
+}
