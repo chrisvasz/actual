@@ -173,6 +173,7 @@ export function AccountRow({ account, isClosed }: AccountRowProps) {
             )}
             <SidebarBalance
               binding={bindings.accountBalanceByMode(account.id, balanceMode)}
+              colorNegative
               style={{
                 fontSize: 12,
                 color: 'inherit',
