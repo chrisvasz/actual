@@ -1838,6 +1838,55 @@ const Transaction = memo(function Transaction({
               </View>
             </CellButton>
           </Cell>
+        ) : isOffBudget &&
+          !isBudgetTransfer &&
+          !isChild &&
+          allowSplitTransaction ? (
+          <CustomCell
+            key={columnId}
+            /* Category field for off budget transactions: no categories
+              apply, but the transaction can still be split */
+            name="category"
+            width="flex"
+            textAlign="flex"
+            value={undefined}
+            formatter={() => 'Off budget'}
+            exposed={focusedField === 'category'}
+            onExpose={name => !isPreview && onEdit(id, name)}
+            valueStyle={valueStyle}
+            style={{
+              fontStyle: 'italic',
+              color: theme.pageTextSubdued,
+              fontWeight: 300,
+            }}
+            onUpdate={async value => {
+              if (value === 'split') {
+                onSplit(transaction.id);
+              }
+            }}
+          >
+            {({ onBlur, onKeyDown, onUpdate, onSave, shouldSaveFromKey }) => (
+              <CategoryAutocomplete
+                categoryGroups={[]}
+                value={null}
+                focused
+                clearOnBlur={false}
+                showSplitOption
+                getHighlightedIndex={suggestions =>
+                  suggestions.length > 0 ? 0 : null
+                }
+                shouldSaveFromKey={shouldSaveFromKey}
+                inputProps={{
+                  onBlur,
+                  onKeyDown,
+                  placeholder: 'Off budget',
+                  style: { fontStyle: 'italic' },
+                }}
+                onUpdate={onUpdate}
+                onSelect={onSave}
+              />
+            )}
+          </CustomCell>
         ) : isBudgetTransfer || isOffBudget ? (
           <InputCell
             key={columnId}
