@@ -121,82 +121,78 @@ export function NetWorthReport({ start, end }: NetWorthReportProps) {
           gap: 16,
         }}
       >
-        <View style={{ gap: 12 }}>
-          <View style={{ gap: 2 }}>
-            <Text
-              style={{
-                fontSize: 13,
-                fontWeight: 500,
-                color: theme.tableHeaderText,
-              }}
-            >
+        <View style={{ gap: 2 }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              alignItems: 'baseline',
+              columnGap: 16,
+              rowGap: 2,
+              fontSize: 13,
+            }}
+          >
+            <Text style={{ fontWeight: 500, color: theme.tableHeaderText }}>
               Net worth
             </Text>
             <View
-              style={{
-                flexDirection: 'row',
-                flexWrap: 'wrap',
-                alignItems: 'baseline',
-                columnGap: 12,
-              }}
+              style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}
             >
-              <FinancialText
-                data-testid="net-worth-total"
-                style={{ fontSize: 30, fontWeight: 600, lineHeight: 1.3 }}
-              >
-                {format(data.total.balance, 'financial')}
-              </FinancialText>
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'baseline',
-                  gap: 6,
-                  fontSize: 13,
-                }}
-              >
-                <PercentChange
-                  change={data.total.change}
-                  isGood={data.total.changeAmount > 0}
-                  style={{ fontWeight: 600 }}
-                />
-                <Text style={{ color: theme.pageTextSubdued }}>
-                  {data.total.change == null
-                    ? `No percentage: net worth was at or below zero in ${baselineLabel}`
-                    : `since ${baselineLabel}`}
-                </Text>
-              </View>
+              <PercentChange
+                change={data.total.change}
+                isGood={data.total.changeAmount > 0}
+                style={{ fontWeight: 600 }}
+              />
+              <Text style={{ color: theme.pageTextSubdued }}>
+                {data.total.change == null
+                  ? `No percentage: net worth was at or below zero in ${baselineLabel}`
+                  : `since ${baselineLabel}`}
+              </Text>
             </View>
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
-            <ReportField
-              label="Exclude market changes"
-              htmlFor="net-worth-market-payee"
-            >
-              <View style={{ width: 200 }}>
-                <PayeeAutocomplete
-                  value={marketPayeeId ?? null}
-                  payees={marketPayees}
-                  showMakeTransfer={false}
-                  showCreatePayee={false}
-                  openOnFocus
-                  inputProps={{
-                    id: 'net-worth-market-payee',
-                    placeholder: 'Choose a payee',
-                  }}
-                  onSelect={id => setMarketPayeeId(id ?? '')}
-                />
-              </View>
-            </ReportField>
-          </View>
+          <FinancialText
+            data-testid="net-worth-total"
+            style={{ fontSize: 30, fontWeight: 600, lineHeight: 1.3 }}
+          >
+            {format(data.total.balance, 'financial')}
+          </FinancialText>
         </View>
-        {data.groups.length > 0 && (
-          <NetWorthLegend
-            groups={legendGroups}
-            total={data.total}
-            colors={colors}
-            onFocusItem={setFocusedId}
-          />
-        )}
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            alignItems: 'flex-start',
+            gap: 24,
+          }}
+        >
+          <ReportField
+            label="Exclude market changes"
+            htmlFor="net-worth-market-payee"
+          >
+            <View style={{ width: 200 }}>
+              <PayeeAutocomplete
+                value={marketPayeeId ?? null}
+                payees={marketPayees}
+                showMakeTransfer={false}
+                showCreatePayee={false}
+                openOnFocus
+                inputProps={{
+                  id: 'net-worth-market-payee',
+                  placeholder: 'Choose a payee',
+                }}
+                onSelect={id => setMarketPayeeId(id ?? '')}
+              />
+            </View>
+          </ReportField>
+          {data.groups.length > 0 && (
+            <NetWorthLegend
+              groups={legendGroups}
+              total={data.total}
+              colors={colors}
+              onFocusItem={setFocusedId}
+            />
+          )}
+        </View>
       </View>
 
       {data.groups.length === 0 ? (
