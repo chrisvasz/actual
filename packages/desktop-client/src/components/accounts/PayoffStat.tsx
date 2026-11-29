@@ -78,7 +78,7 @@ export function PayoffStat({ account }: PayoffStatProps) {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Text
             data-testid="account-payoff"
-            style={{ fontSize: 22, fontWeight: 600 }}
+            style={{ fontSize: 22, fontWeight: 400 }}
           >
             {value}
           </Text>
