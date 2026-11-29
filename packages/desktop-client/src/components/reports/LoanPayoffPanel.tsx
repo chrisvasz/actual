@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { Select } from '@actual-app/components/select';
+import { MonthPicker } from '@actual-app/components/month-picker';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
@@ -13,12 +13,9 @@ import { FinancialText } from '#components/FinancialText';
 import { AmountInput } from '#components/util/AmountInput';
 import { PercentInput } from '#components/util/PercentInput';
 import { useFormat } from '#hooks/useFormat';
+import { useLanguage } from '#hooks/useLocale';
 
-import {
-  computeLoanPayoff,
-  extraForTarget,
-  targetMonthOptions,
-} from './loanPayoff';
+import { computeLoanPayoff, extraForTarget } from './loanPayoff';
 import type { LoanProjection, MonthlySum } from './loanPayoff';
 import { LoanPayoffChart } from './LoanPayoffChart';
 import { ReportField } from './ReportField';
@@ -52,6 +49,7 @@ export function LoanPayoffPanel({
   chartHeight,
 }: LoanPayoffPanelProps) {
   const format = useFormat();
+  const language = useLanguage();
   const updateAccount = useUpdateAccount();
   const currentMonth = monthUtils.currentMonth();
   const [extra, setExtra] = useState(0);
@@ -169,35 +167,23 @@ export function LoanPayoffPanel({
           </ReportField>
           {data.base?.payoffMonth && annualRate != null && minimum != null && (
             <ReportField label="Target date" htmlFor="loan-target">
-              <Select
+              <MonthPicker
                 id="loan-target"
                 value={data.withExtra?.payoffMonth ?? ''}
-                defaultLabel={
-                  data.withExtra?.payoffMonth
-                    ? monthUtils.format(data.withExtra.payoffMonth, 'MMM yyyy')
-                    : 'None'
-                }
-                options={[
-                  ['', 'None'],
-                  ...targetMonthOptions(
-                    currentMonth,
-                    data.base.payoffMonth,
-                  ).map(
-                    month =>
-                      [month, monthUtils.format(month, 'MMM yyyy')] as const,
-                  ),
-                ]}
+                minDate={monthUtils.nextMonth(currentMonth)}
+                maxDate={data.base.payoffMonth}
+                locale={language}
+                placeholder="None"
+                labels={{ previous: 'Previous year', next: 'Next year' }}
                 onChange={month =>
                   setExtra(
-                    month
-                      ? extraForTarget({
-                          owed: data.owed,
-                          currentMonth,
-                          annualRate,
-                          payment: minimum,
-                          targetMonth: month,
-                        })
-                      : 0,
+                    extraForTarget({
+                      owed: data.owed,
+                      currentMonth,
+                      annualRate,
+                      payment: minimum,
+                      targetMonth: month,
+                    }),
                   )
                 }
                 style={{ minWidth: 110 }}
