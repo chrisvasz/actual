@@ -193,6 +193,9 @@ export function Balances({
   filteredAmount,
 }: BalancesProps) {
   const selectedItems = useSelectedItems();
+  // A mortgage keeps its payments cleared and the home's value uncleared, so
+  // its balances read as equity, what's owed and the home's value
+  const isMortgage = account?.kind === 'mortgage';
   const balance = useSheetValue<'balance', `balance-query-${string}`>(
     balanceQuery,
   );
@@ -215,19 +218,19 @@ export function Balances({
       }}
     >
       <BalanceStat
-        label="Total"
+        label={isMortgage ? 'Equity' : 'Total'}
         value={balance ?? 0}
         testId="account-balance"
       />
       {(unclearedCount ?? 0) > 0 && (
         <>
           <BalanceStat
-            label="Cleared"
+            label={isMortgage ? 'Owed' : 'Cleared'}
             value={clearedBalance ?? 0}
             testId="account-cleared-balance"
           />
           <BalanceStat
-            label="Uncleared"
+            label={isMortgage ? 'Value' : 'Uncleared'}
             value={(balance ?? 0) - (clearedBalance ?? 0)}
             testId="account-uncleared-balance"
           />

@@ -367,5 +367,10 @@ app.method('transactions-import', mutator(undoable(importTransactions)));
 
 /** A stored kind this version knows, or none for anything else */
 function toAccountKind(kind: string | null | undefined): AccountKind | null {
-  return kind === 'loan' || kind === '401k' || kind === 'hsa' ? kind : null;
+  return kind === 'loan' ||
+    kind === 'mortgage' ||
+    kind === '401k' ||
+    kind === 'hsa'
+    ? kind
+    : null;
 }

@@ -13,6 +13,7 @@ import { useUpdateAccount } from '#accounts';
 import {
   ACCOUNT_KIND_OPTIONS,
   hasContributionLimit,
+  hasLoanTerms,
 } from '#components/accounts/accountKinds';
 import {
   Modal,
@@ -31,6 +32,8 @@ const MAX_RATE = 30;
 
 const KIND_DESCRIPTIONS: Record<AccountKind | '', string> = {
   '': "A standard account's page shows its transactions alone.",
+  mortgage:
+    "The account's page shows when the mortgage will be paid off, and its balances read as equity, what's owed and the home's value. Keep the loan's payments cleared and the home's value uncleared. Use the rate interest is charged at, not the APR, and your monthly principal and interest payment, leaving out escrow.",
   loan: "The account's page shows when the loan will be paid off. Use the rate interest is charged at, not the APR, and your monthly principal and interest payment, leaving out escrow.",
   '401k':
     "The account's page shows this year's contributions against the limit. Every deposit counts except the starting balance and reconciliation adjustments, so bring in investment gains by reconciling. An employer match that lands here counts too, though the IRS limit leaves it out.",
@@ -64,7 +67,7 @@ export function AccountDetailsModal({ accountId }: AccountDetailsModalProps) {
       {({ state }) => {
         const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
           event.preventDefault();
-          const isLoan = kind === 'loan';
+          const isLoan = hasLoanTerms(kind);
           const hasLimit = hasContributionLimit(kind);
           await updateAccount({
             account: {
@@ -121,7 +124,7 @@ export function AccountDetailsModal({ accountId }: AccountDetailsModalProps) {
                 {KIND_DESCRIPTIONS[kind]}
               </Text>
 
-              {kind === 'loan' && (
+              {hasLoanTerms(kind) && (
                 <View style={{ flexDirection: 'row', gap: 12 }}>
                   <ReportField
                     label="Interest rate"
@@ -137,7 +140,7 @@ export function AccountDetailsModal({ accountId }: AccountDetailsModalProps) {
                     />
                   </ReportField>
                   <ReportField
-                    label="Principal & interest"
+                    label="Payment"
                     htmlFor="account-details-minimum"
                   >
                     <AmountInput

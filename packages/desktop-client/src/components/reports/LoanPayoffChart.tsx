@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { PointerEvent } from 'react';
+import type { MouseEvent, PointerEvent } from 'react';
 
 import { styles } from '@actual-app/components/styles';
 import { Text } from '@actual-app/components/text';
@@ -32,6 +32,11 @@ type LoanPayoffChartProps = {
   data: LoanPayoffData;
   currentMonth: string;
   height?: number;
+  /**
+   * Called with a future month clicked in the chart, to pay the loan off by
+   * then. Clicking is off without it.
+   */
+  onSelectTarget?: (month: string) => void;
 };
 
 /**
@@ -42,6 +47,7 @@ export function LoanPayoffChart({
   data,
   currentMonth,
   height = DEFAULT_HEIGHT,
+  onSelectTarget,
 }: LoanPayoffChartProps) {
   const format = useFormat();
   const [width, setWidth] = useState(0);
@@ -75,15 +81,19 @@ export function LoanPayoffChart({
     MARGIN.top + ((yMax - value) / (yMax - yMin || 1)) * plotHeight;
   const xLabels = pickMonthLabels(months, step);
 
-  function onPointerMove(event: PointerEvent<SVGRectElement>) {
+  function indexAt(event: MouseEvent<SVGRectElement>) {
     const rect = event.currentTarget.getBoundingClientRect();
     const ratio = (event.clientX - rect.left) / (rect.width || 1);
-    setHoverIndex(
-      Math.min(lastIndex, Math.max(0, Math.round(ratio * lastIndex))),
-    );
+    return Math.min(lastIndex, Math.max(0, Math.round(ratio * lastIndex)));
+  }
+
+  function onPointerMove(event: PointerEvent<SVGRectElement>) {
+    setHoverIndex(indexAt(event));
   }
 
   const hoverMonth = hoverIndex != null ? months[hoverIndex] : null;
+  const canSelectHovered =
+    onSelectTarget != null && hoverMonth != null && hoverMonth > currentMonth;
   const hoverRows = hoverMonth
     ? series.filter(
         s =>
@@ -178,8 +188,15 @@ export function LoanPayoffChart({
               width={plotWidth}
               height={plotHeight}
               fill="transparent"
+              style={{ cursor: canSelectHovered ? 'pointer' : undefined }}
               onPointerMove={onPointerMove}
               onPointerLeave={() => setHoverIndex(null)}
+              onClick={event => {
+                const month = months[indexAt(event)];
+                if (onSelectTarget && month > currentMonth) {
+                  onSelectTarget(month);
+                }
+              }}
             />
           </svg>
         )}

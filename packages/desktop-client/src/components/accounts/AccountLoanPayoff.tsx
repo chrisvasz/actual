@@ -1,18 +1,11 @@
-import { Button } from '@actual-app/components/button';
-import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import * as monthUtils from '@actual-app/core/shared/months';
 import type { AccountEntity } from '@actual-app/core/types/models';
 
-import {
-  computeLoanPayoff,
-  owedAtMonthEnds,
-} from '#components/reports/loanPayoff';
-import type { MonthlySum } from '#components/reports/loanPayoff';
+import { owedAtMonthEnds } from '#components/reports/loanPayoff';
 import { LoanPayoffPanel } from '#components/reports/LoanPayoffPanel';
 import { useClearedMonthlySums } from '#components/reports/useClearedMonthlySums';
-import { CollapseChevron } from '#components/sidebar/CollapseChevron';
 import { useLocalPref } from '#hooks/useLocalPref';
 
 import { ScrollAwayPanel } from './ScrollAwayPanel';
@@ -46,26 +39,6 @@ export function AccountLoanPayoff({ account }: AccountLoanPayoffProps) {
     return null;
   }
 
-  const toggle = (
-    <Button
-      variant="bare"
-      aria-expanded={!isCollapsed}
-      onPress={() => setIsCollapsed(!isCollapsed)}
-      style={{
-        alignSelf: 'flex-start',
-        gap: 6,
-        padding: '2px 6px',
-        marginLeft: -6,
-        fontSize: 13,
-        fontWeight: 500,
-        color: theme.tableHeaderText,
-      }}
-    >
-      <CollapseChevron isOpen={!isCollapsed} color={theme.tableHeaderText} />
-      Loan payoff
-    </Button>
-  );
-
   return (
     <ScrollAwayPanel>
       <View
@@ -74,53 +47,19 @@ export function AccountLoanPayoff({ account }: AccountLoanPayoffProps) {
           backgroundColor: theme.tableBackground,
           border: `1px solid ${theme.tableBorder}`,
           borderRadius: 6,
-          padding: isCollapsed ? '8px 16px' : '14px 20px 2px',
+          padding: isCollapsed ? '6px 20px' : '12px 20px',
         }}
       >
-        {isCollapsed ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            {toggle}
-            <Text
-              data-testid="account-loan-payoff-summary"
-              style={{ fontSize: 13, color: theme.pageTextSubdued }}
-            >
-              {collapsedSummary(account, sums, currentMonth)}
-            </Text>
-          </View>
-        ) : (
-          <LoanPayoffPanel
-            account={account}
-            sums={sums}
-            start={firstMonth}
-            end={currentMonth}
-            title={toggle}
-            chartHeight={CHART_HEIGHT}
-          />
-        )}
+        <LoanPayoffPanel
+          account={account}
+          sums={sums}
+          start={firstMonth}
+          end={currentMonth}
+          isCollapsed={isCollapsed}
+          onToggleCollapsed={() => setIsCollapsed(!isCollapsed)}
+          chartHeight={CHART_HEIGHT}
+        />
       </View>
     </ScrollAwayPanel>
   );
-}
-
-/** The payoff date at the minimum payment, for the collapsed panel */
-function collapsedSummary(
-  account: AccountEntity,
-  sums: readonly MonthlySum[],
-  currentMonth: string,
-) {
-  if (account.interest_rate == null || account.minimum_payment == null) {
-    return 'Add the interest rate and principal & interest payment to see the payoff date';
-  }
-  const { base } = computeLoanPayoff({
-    sums,
-    start: currentMonth,
-    end: currentMonth,
-    currentMonth,
-    annualRate: account.interest_rate,
-    minimumPayment: account.minimum_payment,
-  });
-  if (!base?.payoffMonth) {
-    return "Your payment doesn't cover the interest";
-  }
-  return `Paid off ${monthUtils.format(base.payoffMonth, 'MMMM yyyy')} at your regular payment`;
 }

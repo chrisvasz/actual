@@ -53,7 +53,7 @@ import { normalizeUrl } from '#notes/linkParser';
 
 import type { TableRef } from './Account';
 import { AccountContributionLimit } from './AccountContributionLimit';
-import { hasContributionLimit } from './accountKinds';
+import { hasContributionLimit, hasLoanTerms } from './accountKinds';
 import { AccountLoanPayoff } from './AccountLoanPayoff';
 import { Balances } from './Balance';
 import { ReconcilingMessage } from './Reconcile';
@@ -285,7 +285,9 @@ export function AccountHeader({
             <UncategorizedChip />
           </View>
         </View>
-        {account?.kind === 'loan' && <AccountLoanPayoff account={account} />}
+        {hasLoanTerms(account?.kind) && account && (
+          <AccountLoanPayoff account={account} />
+        )}
         {hasContributionLimit(account?.kind) && account && (
           <AccountContributionLimit account={account} />
         )}

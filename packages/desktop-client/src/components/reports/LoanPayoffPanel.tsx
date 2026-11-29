@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import type { ReactNode } from 'react';
 
+import { Button } from '@actual-app/components/button';
 import { MonthPicker } from '@actual-app/components/month-picker';
+import { styles } from '@actual-app/components/styles';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
@@ -10,6 +11,7 @@ import type { AccountEntity } from '@actual-app/core/types/models';
 
 import { useUpdateAccount } from '#accounts';
 import { FinancialText } from '#components/FinancialText';
+import { CollapseChevron } from '#components/sidebar/CollapseChevron';
 import { AmountInput } from '#components/util/AmountInput';
 import { PercentInput } from '#components/util/PercentInput';
 import { useFormat } from '#hooks/useFormat';
@@ -21,6 +23,11 @@ import { LoanPayoffChart } from './LoanPayoffChart';
 import { ReportField } from './ReportField';
 import { ReportStat } from './ReportStat';
 
+/** Wide enough for 999,999.99; the payment input grows past that */
+const PAYMENT_MIN_CHARS = 10;
+/** How far the chevron sits out into the panel's left padding */
+const CHEVRON_INSET = 18;
+
 type LoanPayoffPanelProps = {
   account: AccountEntity;
   /** The account's cleared transactions summed by month */
@@ -28,24 +35,27 @@ type LoanPayoffPanelProps = {
   /** First and last month of the history shown, `yyyy-MM` */
   start: string;
   end: string;
-  /** Shown above the payoff date */
-  title: ReactNode;
+  isCollapsed: boolean;
+  onToggleCollapsed: () => void;
   chartHeight?: number;
 };
 
 /**
  * When a loan will be paid off at its regular principal and interest payment,
  * with its terms, key figures and a chart of the balance projected to zero.
- * The interest rate and payment are saved on the account. The extra payment
- * is a what-if added on top and isn't saved; picking a target date fills in
- * the smallest extra that reaches it, and the target follows the extra.
+ * The title collapses it to that one line. The interest rate and payment are
+ * saved on the account. The extra payment is a what-if added on top and
+ * isn't saved; picking a target date, from the picker or by clicking the
+ * chart, fills in the smallest extra that reaches it, and the target follows
+ * the extra.
  */
 export function LoanPayoffPanel({
   account,
   sums,
   start,
   end,
-  title,
+  isCollapsed,
+  onToggleCollapsed,
   chartHeight,
 }: LoanPayoffPanelProps) {
   const format = useFormat();
@@ -58,15 +68,34 @@ export function LoanPayoffPanel({
     account.interest_rate != null && account.interest_rate > 0
       ? account.interest_rate
       : null;
+  const minimum = account.minimum_payment;
   const data = computeLoanPayoff({
     sums,
     start,
     end,
     currentMonth,
     annualRate,
-    minimumPayment: account.minimum_payment,
+    minimumPayment: minimum,
     extra,
   });
+  const hasTerms = annualRate != null && minimum != null;
+  const basePayoff = data.base?.payoffMonth ?? null;
+  const canTarget = basePayoff != null && hasTerms;
+
+  function targetMonth(month: string) {
+    if (annualRate == null || minimum == null) {
+      return;
+    }
+    setExtra(
+      extraForTarget({
+        owed: data.owed,
+        currentMonth,
+        annualRate,
+        payment: minimum,
+        targetMonth: month,
+      }),
+    );
+  }
 
   const monthsSooner =
     data.base?.payoffMonth && data.withExtra?.payoffMonth
@@ -79,115 +108,69 @@ export function LoanPayoffPanel({
     data.base?.totalInterest != null && data.withExtra?.totalInterest != null
       ? data.base.totalInterest - data.withExtra.totalInterest
       : null;
-  const minimum = account.minimum_payment;
-  const hasTerms = annualRate != null && minimum != null;
+  const paymentText = format(minimum ?? 0, 'financial');
+
+  const title = (
+    <Button
+      variant="bare"
+      aria-expanded={!isCollapsed}
+      onPress={onToggleCollapsed}
+      style={{
+        // The chevron hangs in the panel's left padding, so the title lines
+        // up with the rows below it
+        marginLeft: -CHEVRON_INSET,
+        padding: '2px 6px 2px 0',
+        gap: 6,
+        justifyContent: 'flex-start',
+      }}
+    >
+      <View style={{ width: CHEVRON_INSET - 6, alignItems: 'center' }}>
+        <CollapseChevron isOpen={!isCollapsed} color={theme.tableHeaderText} />
+      </View>
+      <Text
+        data-testid="loan-payoff-date"
+        style={{ fontSize: 20, fontWeight: 600, color: theme.pageText }}
+      >
+        {payoffTitle(data.base, hasTerms)}
+      </Text>
+    </Button>
+  );
+
+  if (isCollapsed) {
+    return title;
+  }
+
   const note = !hasTerms
-    ? 'Set the interest rate and principal & interest payment to see when it will be paid off.'
+    ? 'Set the interest rate and payment to see when it will be paid off.'
     : data.base && !data.base.payoffMonth
       ? "Your payment doesn't cover the interest."
       : null;
 
   return (
-    // Details on the left, the chart beside them; the chart drops below
-    // when there isn't room for both
+    // Details on the left, the chart taking the rest of the width; the chart
+    // drops below when there isn't room for both
     <View
       style={{
         flexDirection: 'row',
         flexWrap: 'wrap',
         alignItems: 'stretch',
-        columnGap: 28,
+        columnGap: 32,
         rowGap: 12,
       }}
     >
-      <View style={{ flex: '1.25 1 540px', minWidth: 0, gap: 12 }}>
-        <View style={{ gap: 2 }}>
-          <View
-            style={{
-              flexDirection: 'row',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              columnGap: 10,
-            }}
-          >
-            {title}
-            <Text
-              data-testid="loan-payoff-date"
-              style={{ fontSize: 24, fontWeight: 600, lineHeight: 1.3 }}
-            >
-              {hasTerms ? payoffHeadline(data.base) : 'Add loan terms'}
-            </Text>
-          </View>
-          {note && (
-            <Text style={{ fontSize: 13, color: theme.pageTextLight }}>
-              {note}
-            </Text>
-          )}
-        </View>
-
-        <View
-          style={{
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            columnGap: 24,
-            rowGap: 10,
-          }}
-        >
-          <ReportStat label="Owed now">
-            <FinancialText data-testid="loan-owed">
-              {format(data.owed, 'financial')}
-            </FinancialText>
-          </ReportStat>
-          <ReportStat
-            label="Principal paid"
-            note={`${monthUtils.format(start, 'MMM yyyy')} – ${monthUtils.format(end, 'MMM yyyy')}`}
-          >
-            <FinancialText>
-              {format(data.paidInRange, 'financial')}
-            </FinancialText>
-          </ReportStat>
-          {data.base && (
-            <ReportStat
-              label="Interest left to pay"
-              note="At your regular payment"
-            >
-              <FinancialText>
-                {data.base.totalInterest == null
-                  ? '—'
-                  : format(data.base.totalInterest, 'financial')}
-              </FinancialText>
-            </ReportStat>
-          )}
-          {data.withExtra && (
-            <ReportStat
-              label="With extra payment"
-              note={
-                monthsSooner != null
-                  ? [
-                      `${formatDuration(monthsSooner)} sooner`,
-                      interestSaved != null &&
-                        `${format(interestSaved, 'financial')} less interest`,
-                    ]
-                      .filter(Boolean)
-                      .join(', ')
-                  : undefined
-              }
-            >
-              {payoffHeadline(data.withExtra)}
-            </ReportStat>
-          )}
-        </View>
-
+      <View style={{ flex: '0 1 auto', minWidth: 0, gap: 12 }}>
         <View
           style={{
             flexDirection: 'row',
             flexWrap: 'wrap',
             alignItems: 'flex-end',
-            columnGap: 28,
-            rowGap: 10,
+            columnGap: 20,
+            rowGap: 8,
           }}
         >
+          {title}
           <View
-            style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}
+            style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}
           >
             <ReportField label="Interest rate" htmlFor="loan-rate">
               <PercentInput
@@ -203,14 +186,14 @@ export function LoanPayoffPanel({
                     });
                   }
                 }}
-                style={{ width: 80 }}
+                style={{ width: 64 }}
               />
             </ReportField>
-            <ReportField label="Principal & interest" htmlFor="loan-minimum">
+            <ReportField label="Payment" htmlFor="loan-minimum">
               <AmountInput
                 key={account.id}
                 id="loan-minimum"
-                value={account.minimum_payment ?? 0}
+                value={minimum ?? 0}
                 sign="+"
                 hideSign
                 onUpdate={amount => {
@@ -222,82 +205,145 @@ export function LoanPayoffPanel({
                     });
                   }
                 }}
-                style={{ width: 120 }}
+                style={{
+                  width: `calc(${Math.max(PAYMENT_MIN_CHARS, paymentText.length)}ch + 12px)`,
+                  ...styles.tnum,
+                }}
               />
             </ReportField>
           </View>
-          <View
-            style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}
+        </View>
+        {note && (
+          <Text style={{ fontSize: 13, color: theme.pageTextLight }}>
+            {note}
+          </Text>
+        )}
+
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            columnGap: 24,
+            rowGap: 10,
+          }}
+        >
+          <ReportStat
+            label="Principal paid"
+            note={`${monthUtils.format(start, 'MMM yyyy')} – ${monthUtils.format(end, 'MMM yyyy')}`}
           >
-            <ReportField label="Extra each month" htmlFor="loan-extra">
-              <AmountInput
-                id="loan-extra"
-                value={extra}
-                sign="+"
-                hideSign
-                onUpdate={amount => setExtra(Math.abs(amount))}
-                style={{ width: 120 }}
-              />
-            </ReportField>
-            {data.base?.payoffMonth &&
-              annualRate != null &&
-              minimum != null && (
+            <FinancialText>
+              {format(data.paidInRange, 'financial')}
+            </FinancialText>
+          </ReportStat>
+          <ReportStat
+            label="Interest left to pay"
+            note="At your regular payment"
+          >
+            <FinancialText>
+              {data.base?.totalInterest == null
+                ? '—'
+                : format(data.base.totalInterest, 'financial')}
+            </FinancialText>
+          </ReportStat>
+          <ReportStat
+            label="With extra payment"
+            note={
+              data.withExtra ? (
                 <>
-                  <Text
-                    style={{
-                      fontSize: 13,
-                      color: theme.pageTextLight,
-                      paddingBottom: 6,
-                    }}
-                  >
-                    or
-                  </Text>
-                  <ReportField label="Target date" htmlFor="loan-target">
-                    <MonthPicker
-                      id="loan-target"
-                      value={data.withExtra?.payoffMonth ?? ''}
-                      minDate={monthUtils.nextMonth(currentMonth)}
-                      maxDate={data.base.payoffMonth}
-                      locale={language}
-                      placeholder="None"
-                      labels={{ previous: 'Previous year', next: 'Next year' }}
-                      onChange={month =>
-                        setExtra(
-                          extraForTarget({
-                            owed: data.owed,
-                            currentMonth,
-                            annualRate,
-                            payment: minimum,
-                            targetMonth: month,
-                          }),
-                        )
-                      }
-                      style={{ minWidth: 110 }}
-                    />
-                  </ReportField>
+                  {monthsSooner != null && (
+                    <Text style={{ display: 'block' }}>
+                      {formatDuration(monthsSooner)} sooner
+                    </Text>
+                  )}
+                  {interestSaved != null && (
+                    <Text style={{ display: 'block' }}>
+                      {format(interestSaved, 'financial')} less interest
+                    </Text>
+                  )}
                 </>
-              )}
-          </View>
+              ) : undefined
+            }
+          >
+            {data.withExtra ? payoffHeadline(data.withExtra) : '—'}
+          </ReportStat>
         </View>
       </View>
 
-      <View
-        style={{ flex: '1 1 360px', minWidth: 0, justifyContent: 'flex-end' }}
-      >
+      <View style={{ flex: '1 1 320px', minWidth: 0, gap: 8 }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            alignItems: 'flex-end',
+            gap: 10,
+          }}
+        >
+          <ReportField label="Extra each month" htmlFor="loan-extra">
+            <AmountInput
+              id="loan-extra"
+              value={extra}
+              sign="+"
+              hideSign
+              onUpdate={amount => setExtra(Math.abs(amount))}
+              style={{ width: 110 }}
+            />
+          </ReportField>
+          {canTarget && basePayoff && (
+            <>
+              <Text
+                style={{
+                  fontSize: 13,
+                  color: theme.pageTextLight,
+                  paddingBottom: 6,
+                }}
+              >
+                or
+              </Text>
+              <ReportField label="Target date" htmlFor="loan-target">
+                <MonthPicker
+                  id="loan-target"
+                  value={data.withExtra?.payoffMonth ?? ''}
+                  minDate={monthUtils.nextMonth(currentMonth)}
+                  maxDate={basePayoff}
+                  locale={language}
+                  placeholder="None"
+                  labels={{ previous: 'Previous year', next: 'Next year' }}
+                  onChange={targetMonth}
+                  style={{ minWidth: 110 }}
+                />
+              </ReportField>
+            </>
+          )}
+        </View>
         <LoanPayoffChart
           data={data}
           currentMonth={currentMonth}
           height={chartHeight}
+          onSelectTarget={
+            canTarget && basePayoff
+              ? month => (month < basePayoff ? targetMonth(month) : setExtra(0))
+              : undefined
+          }
         />
       </View>
     </View>
   );
 }
 
-function payoffHeadline(projection: LoanProjection | null) {
+/** "Paid off in July 2030", or why there's no date */
+function payoffTitle(projection: LoanProjection | null, hasTerms: boolean) {
+  if (!hasTerms) {
+    return 'Add loan terms';
+  }
   if (!projection) {
     return 'Paid off';
   }
+  return projection.payoffMonth
+    ? `Paid off in ${monthUtils.format(projection.payoffMonth, 'MMMM yyyy')}`
+    : 'Not paid off';
+}
+
+function payoffHeadline(projection: LoanProjection) {
   return projection.payoffMonth
     ? monthUtils.format(projection.payoffMonth, 'MMMM yyyy')
     : 'Not paid off';
