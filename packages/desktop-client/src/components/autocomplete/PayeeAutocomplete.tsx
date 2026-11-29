@@ -261,6 +261,8 @@ export type PayeeAutocompleteProps = ComponentProps<
   showInactivePayees?: boolean;
   showMakeTransfer?: boolean;
   showManagePayees?: boolean;
+  /** Offer to create a payee from what's typed */
+  showCreatePayee?: boolean;
   embedded?: boolean;
   onManagePayees?: () => void;
   renderCreatePayeeButton?: (
@@ -284,6 +286,7 @@ export function PayeeAutocomplete({
   showInactivePayees = false,
   showMakeTransfer = true,
   showManagePayees = false,
+  showCreatePayee = true,
   clearOnBlur = true,
   closeOnBlur,
   embedded,
@@ -325,7 +328,7 @@ export function PayeeAutocomplete({
       filteredSuggestions = filterTransferPayees(filteredSuggestions);
     }
 
-    if (!hasPayeeInput) {
+    if (!hasPayeeInput || !showCreatePayee) {
       return filteredSuggestions;
     }
 
@@ -339,6 +342,7 @@ export function PayeeAutocomplete({
     accounts,
     hasPayeeInput,
     showInactivePayees,
+    showCreatePayee,
   ]);
 
   async function handleSelect(idOrIds, rawInputValue) {

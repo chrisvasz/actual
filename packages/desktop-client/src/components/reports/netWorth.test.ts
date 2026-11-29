@@ -161,6 +161,29 @@ describe('computeNetWorth', () => {
       'g3',
     ]);
   });
+  it('leaves excluded sums out of the range but keeps them in the baseline', () => {
+    const data = computeNetWorth({
+      months: ['2026-02', '2026-03'],
+      sums: [
+        { account: '401k', month: '2026-01', amount: 10000 },
+        { account: '401k', month: '2026-02', amount: 1500 },
+        { account: '401k', month: '2026-03', amount: -200 },
+      ],
+      // Market changes: one before the range, two in it
+      excludedSums: [
+        { account: '401k', month: '2026-01', amount: 3000 },
+        { account: '401k', month: '2026-02', amount: 1000 },
+        { account: '401k', month: '2026-03', amount: -700 },
+      ],
+      accounts: [account('401k', 'cash')],
+      groups,
+    });
+
+    // 10000 to start, then only the 500 contributed each month
+    expect(data.total.history).toEqual([10500, 11000]);
+    expect(data.total.changeAmount).toBe(1000);
+    expect(data.total.change).toBe(0.1);
+  });
 });
 
 describe('balanceChange', () => {
