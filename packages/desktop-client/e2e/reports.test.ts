@@ -37,9 +37,13 @@ test.describe('Reports', () => {
       .click();
 
     await expect(rangeButton).not.toHaveText(yearRange);
-    await expect(page.getByRole('main').getByRole('img')).toHaveAttribute(
-      'aria-label',
-      /^Monthly change in net worth/,
-    );
+    await expect(
+      page.getByTestId('net-worth-chart').getByRole('img'),
+    ).toHaveAttribute('aria-label', /^Monthly change in net worth/);
+  });
+
+  test('shows how long the cash lasts at average spending', async () => {
+    await expect(page.getByTestId('runway-months')).toHaveText(/months?$/);
+    await expect(page.getByTestId('expenses-chart')).toBeVisible();
   });
 });

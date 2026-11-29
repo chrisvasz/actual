@@ -89,6 +89,10 @@ export type LocalPrefs = Partial<{
   'mobile.showSpentColumn': boolean;
   /** A preset key like `1Y`, or a custom range of `yyyy-MM` months */
   'reports.range': { preset: string } | { start: string; end: string };
+  /** Category groups the expenses report leaves out of its average */
+  'reports.expenses.excludedGroups': string[];
+  /** Off-budget accounts whose balance counts toward the runway */
+  'reports.expenses.runwayAccounts': string[];
   /** Whether the loan payoff panel on loan account pages is collapsed */
   'accounts.loanPayoffCollapsed': boolean;
 }>;

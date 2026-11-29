@@ -6,6 +6,7 @@ import { Page, PageHeader } from '#components/Page';
 import { useLiveQuery } from '#hooks/useLiveQuery';
 import { useLocalPref } from '#hooks/useLocalPref';
 
+import { ExpensesReport } from './ExpensesReport';
 import { NetWorthReport } from './NetWorthReport';
 import { parseReportRange, resolveReportRange } from './reportRange';
 import { ReportRangePicker } from './ReportRangePicker';
@@ -53,6 +54,7 @@ export function Reports() {
           flex: 1,
         }}
       >
+        <ExpensesReport start={start} end={end} earliestMonth={earliestMonth} />
         <NetWorthReport start={start} end={end} />
       </View>
     </Page>
