@@ -1,4 +1,8 @@
 import { Button } from '@actual-app/components/button';
+import {
+  SvgCheveronDown,
+  SvgCheveronUp,
+} from '@actual-app/components/icons/v1';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
@@ -10,7 +14,6 @@ import {
   owedAtMonthEnds,
 } from '#components/reports/loanPayoff';
 import { useClearedMonthlySums } from '#components/reports/useClearedMonthlySums';
-import { CollapseChevron } from '#components/sidebar/CollapseChevron';
 import { useLocalPref } from '#hooks/useLocalPref';
 
 type PayoffStatProps = {
@@ -82,11 +85,20 @@ export function PayoffStat({ account }: PayoffStatProps) {
           >
             {value}
           </Text>
-          <CollapseChevron
-            isOpen={isOpen}
-            size={14}
-            color={theme.pageTextLight}
-          />
+          {/* Down to open the panel below, up to close it */}
+          {isOpen ? (
+            <SvgCheveronUp
+              width={14}
+              height={14}
+              style={{ flexShrink: 0, color: theme.pageTextLight }}
+            />
+          ) : (
+            <SvgCheveronDown
+              width={14}
+              height={14}
+              style={{ flexShrink: 0, color: theme.pageTextLight }}
+            />
+          )}
         </View>
       </View>
     </Button>
