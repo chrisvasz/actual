@@ -210,13 +210,16 @@ export function NetWorthReport({ start, end }: NetWorthReportProps) {
             />
           </View>
           {data.groups.length > 0 && (
-            <ChartLegend
-              data-testid="net-worth-legend"
-              groups={legendGroups}
-              total={data.total}
-              colors={colors}
-              onFocusItem={setFocusedId}
-            />
+            // Its items' hover padding would push their text below the label
+            <View style={{ marginTop: -6 }}>
+              <ChartLegend
+                data-testid="net-worth-legend"
+                groups={legendGroups}
+                total={data.total}
+                colors={colors}
+                onFocusItem={setFocusedId}
+              />
+            </View>
           )}
         </View>
       </View>
