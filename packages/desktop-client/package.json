@@ -96,7 +96,6 @@
   "devDependencies": {
     "@actual-app/components": "workspace:*",
     "@actual-app/core": "workspace:*",
-    "@babel/core": "^8.0.1",
     "@codemirror/autocomplete": "^6.20.3",
     "@codemirror/language": "^6.12.4",
     "@codemirror/state": "^6.7.1",
@@ -107,7 +106,6 @@
     "@lezer/highlight": "^1.2.3",
     "@playwright/test": "1.61.1",
     "@reduxjs/toolkit": "^2.12.0",
-    "@rolldown/plugin-babel": "~0.2.3",
     "@rollup/plugin-inject": "^5.0.5",
     "@testing-library/dom": "10.4.1",
     "@testing-library/jest-dom": "^6.9.1",
@@ -120,7 +118,6 @@
     "@vitejs/plugin-basic-ssl": "^2.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "auto-text-size": "^0.2.3",
-    "babel-plugin-react-compiler": "^1.0.0",
     "cmdk": "^1.1.1",
     "cross-env": "^10.1.0",
     "date-fns": "^4.4.0",
