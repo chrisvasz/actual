@@ -64,7 +64,10 @@ vi.mock('../../hooks/useFeatureFlag', () => ({
   useFeatureFlag: vi.fn(() => false),
 }));
 
-const accounts = [generateAccount('Bank of America')];
+const accounts = [
+  generateAccount('Bank of America'),
+  generateAccount('Brokerage', true),
+];
 vi.mock('../../hooks/useAccounts', () => ({
   useAccounts: () => accounts,
 }));
@@ -1167,6 +1170,36 @@ describe('Transactions', () => {
     expect(getTransactions()[1].amount).toBe(-4500);
     expect(getTransactions()[2].is_child).toBe(true);
     expect(getTransactions()[2].amount).toBe(-1000);
+  });
+
+  test('an off budget transaction can be split', async () => {
+    const offBudgetTransactions = generateTransactions(5, [6]).map(t => ({
+      ...t,
+      account: accounts[1].id,
+      category: undefined,
+    }));
+    let transactions = offBudgetTransactions;
+    const { container } = renderTransactions({
+      transactions: offBudgetTransactions,
+      currentAccountId: accounts[1].id,
+      onTransactionsChange: t => {
+        transactions = t;
+      },
+    });
+
+    expect(queryField(container, 'category', '', 0).textContent).toBe(
+      'Off budget',
+    );
+
+    await editField(container, 'category', 0);
+    expect(screen.queryAllByTestId(/-category-item$/)).toHaveLength(0);
+    await userEvent.click(screen.getByTestId('split-transaction-button'));
+    await waitForAutocomplete();
+
+    expect(transactions.length).toBe(6);
+    expect(transactions[0].is_parent).toBe(true);
+    expect(transactions[1].is_child).toBe(true);
+    expect(transactions[1].account).toBe(accounts[1].id);
   });
 
   test('escape closes the new transaction rows', async () => {
