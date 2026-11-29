@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
+import type { PointerEvent } from 'react';
 
 import { styles } from '@actual-app/components/styles';
-import type { CSSProperties } from '@actual-app/components/styles';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
@@ -13,18 +13,16 @@ import { useFormat } from '#hooks/useFormat';
 import { useResizeObserver } from '#hooks/useResizeObserver';
 
 import { niceScale, pickMonthLabels } from './chartScale';
-import type { ExpenseData } from './expenses';
-import { LineSwatch } from './LineSwatch';
+import { ColorSwatch } from './ColorSwatch';
+import type { ExpenseData, ExpenseGroup, ExpenseRow } from './expenses';
 
-const HEIGHT = 220;
+const HEIGHT = 276;
 const MARGIN = { top: 12, right: 16, bottom: 28, left: 52 };
-const MAX_BAR_WIDTH = 36;
-const PARTIAL_OPACITY = 0.35;
-const LEGEND_ITEM_STYLE = {
-  flexDirection: 'row',
-  alignItems: 'center',
-  gap: 6,
-} satisfies CSSProperties;
+const MAX_BAR_WIDTH = 80;
+const BAR_WIDTH_RATIO = 0.9;
+const BAR_RADIUS = 4;
+const TOOLTIP_GAP = 14;
+const PARTIAL_OPACITY = 0.4;
 
 const axisFormat = new Intl.NumberFormat(undefined, {
   notation: 'compact',
@@ -33,14 +31,28 @@ const axisFormat = new Intl.NumberFormat(undefined, {
 
 type ExpensesChartProps = {
   data: ExpenseData;
+  /** The counted groups, in stacking order */
+  groups: readonly ExpenseGroup[];
+  colors: ReadonlyMap<string, string>;
+  /** The legend item being pointed at, if any */
+  focusedId: string | null;
 };
 
 /**
- * What was spent each complete month as a bar, with the average across them
- * as a line. The current month so far shows faded after them.
+ * What each complete month's spending was, stacked by category group, with
+ * the average across those months as a dashed line. The current month so far
+ * shows faded at the end. Pointing at a group in the legend leaves only its
+ * bars and draws its own average; hovering a month breaks it down by group,
+ * or by category while a group is pointed at.
  */
-export function ExpensesChart({ data }: ExpensesChartProps) {
+export function ExpensesChart({
+  data,
+  groups,
+  colors,
+  focusedId,
+}: ExpensesChartProps) {
   const format = useFormat();
+  const formatAmount = (value: number) => format(value, 'financial');
   const [width, setWidth] = useState(0);
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const containerRef = useResizeObserver<HTMLDivElement>(
@@ -48,237 +60,384 @@ export function ExpensesChart({ data }: ExpensesChartProps) {
     { measureOnAttach: true },
   );
 
-  const { total, monthToDate } = data;
-  const bars = [
-    ...data.months.map((month, i) => ({
-      month,
-      amount: total.history[i],
-      isPartial: false,
-    })),
-    ...(monthToDate ? [{ ...monthToDate, isPartial: true }] : []),
-  ];
+  const { months, total, monthToDate } = data;
+  const columns = monthToDate ? [...months, monthToDate.month] : months;
+  const partialIndex = monthToDate ? months.length : null;
+  // The scale covers every group even while one is focused, so the axis
+  // holds still and the bars stay comparable
+  const allStacks = stackSpending(columns, groups);
   const [yMin, yMax, ticks] = niceScale(
-    Math.min(0, ...bars.map(bar => bar.amount)),
-    Math.max(0, total.average, ...bars.map(bar => bar.amount)),
+    Math.min(0, ...allStacks.lowest),
+    Math.max(0, total.average, ...allStacks.highest),
   );
+  const focusedGroup = groups.find(group => group.id === focusedId) ?? null;
+  const stacks = focusedGroup
+    ? stackSpending(columns, [focusedGroup])
+    : allStacks;
+  const averageRow: ExpenseRow = focusedGroup ?? total;
 
   const plotWidth = Math.max(0, width - MARGIN.left - MARGIN.right);
   const plotHeight = HEIGHT - MARGIN.top - MARGIN.bottom;
-  const slot = plotWidth / (bars.length || 1);
-  const barWidth = Math.min(MAX_BAR_WIDTH, slot * 0.7);
-  const x = (i: number) => MARGIN.left + slot * (i + 0.5);
+  const slotWidth = plotWidth / (columns.length || 1);
+  const barWidth = Math.min(MAX_BAR_WIDTH, slotWidth * BAR_WIDTH_RATIO);
+  const x = (i: number) => MARGIN.left + (i + 0.5) * slotWidth;
   const y = (value: number) =>
     MARGIN.top + ((yMax - value) / (yMax - yMin || 1)) * plotHeight;
+  const lastIndex = columns.length - 1;
 
-  const hovered = hoverIndex == null ? null : bars[hoverIndex];
+  function onPointerMove(event: PointerEvent<SVGRectElement>) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const ratio = (event.clientX - rect.left) / (rect.width || 1);
+    setHoverIndex(
+      Math.min(lastIndex, Math.max(0, Math.floor(ratio * columns.length))),
+    );
+  }
+
+  /** A row's spending and budget in the hovered month, and its average */
+  function figureCells(row: ExpenseRow, index: number, isBold = false) {
+    const spent = spentIn(row, index);
+    const budget = budgetIn(row, index);
+    const cell = {
+      textAlign: 'right',
+      paddingLeft: 8,
+      fontWeight: isBold ? 600 : undefined,
+    } as const;
+    return [
+      <FinancialText
+        key="spent"
+        style={{
+          ...cell,
+          paddingLeft: 0,
+          // Over budget
+          color:
+            budget != null && spent > budget ? theme.numberNegative : undefined,
+        }}
+      >
+        {formatAmount(spent)}
+      </FinancialText>,
+      <FinancialText key="budget" style={cell}>
+        {budget == null ? '—' : formatAmount(budget)}
+      </FinancialText>,
+      <FinancialText key="average" style={cell}>
+        {formatAmount(row.average)}
+      </FinancialText>,
+    ];
+  }
+
   const tooltipOnLeft = hoverIndex != null && x(hoverIndex) > width / 2;
+  // A group without categories, like Uncategorized, breaks down into itself
+  const tooltipRows: readonly ExpenseRow[] = focusedGroup
+    ? focusedGroup.categories.length > 0
+      ? focusedGroup.categories
+      : [focusedGroup]
+    : groups;
 
   return (
-    <View style={{ gap: 12 }}>
-      <View
-        ref={containerRef}
-        style={{ position: 'relative', height: HEIGHT }}
-        data-testid="expenses-chart"
-      >
-        {width > 0 && (
-          <svg
-            width={width}
-            height={HEIGHT}
-            role="img"
-            aria-label={`Expenses by month, averaging ${format(total.average, 'financial')}`}
-            style={{ display: 'block', overflow: 'visible' }}
-            onPointerLeave={() => setHoverIndex(null)}
-          >
-            {ticks.map(tick => (
-              <g key={tick}>
-                <line
-                  x1={MARGIN.left}
-                  x2={width - MARGIN.right}
-                  y1={y(tick)}
-                  y2={y(tick)}
-                  stroke={theme.tableBorder}
-                  shapeRendering="crispEdges"
-                />
-                <text
-                  x={MARGIN.left - 10}
-                  y={y(tick)}
-                  dy="0.32em"
-                  textAnchor="end"
-                  fontSize={11}
-                  fill={theme.pageTextSubdued}
-                  style={styles.tnum}
-                >
-                  {axisFormat.format(integerToAmount(tick))}
-                </text>
-              </g>
-            ))}
-
-            {bars.map((bar, i) => {
-              const top = y(Math.max(0, bar.amount));
-              const bottom = y(Math.min(0, bar.amount));
-              return (
-                <g key={bar.month}>
-                  {hoverIndex === i && (
-                    <rect
-                      x={x(i) - slot / 2}
-                      y={MARGIN.top}
-                      width={slot}
-                      height={plotHeight}
-                      fill={theme.tableRowBackgroundHover}
-                      pointerEvents="none"
-                    />
-                  )}
-                  <rect
-                    x={x(i) - barWidth / 2}
-                    y={top}
-                    width={barWidth}
-                    height={Math.max(1, bottom - top)}
-                    rx={2}
-                    fill={theme.chartQual1}
-                    fillOpacity={bar.isPartial ? PARTIAL_OPACITY : 1}
-                    pointerEvents="none"
-                  />
-                  {/* Each month's whole column takes the hover */}
-                  <rect
-                    x={x(i) - slot / 2}
-                    y={MARGIN.top}
-                    width={slot}
-                    height={plotHeight}
-                    fill="transparent"
-                    onPointerEnter={() => setHoverIndex(i)}
-                  />
-                </g>
-              );
-            })}
-
-            {data.months.length > 0 && (
+    <View
+      ref={containerRef}
+      style={{ position: 'relative', height: HEIGHT }}
+      data-testid="expenses-chart"
+    >
+      {width > 0 && (
+        <svg
+          width={width}
+          height={HEIGHT}
+          role="img"
+          aria-label={`Spending by month and category group, averaging ${formatAmount(total.average)} a month`}
+          style={{ display: 'block', overflow: 'visible' }}
+        >
+          {ticks.map(tick => (
+            <g key={tick}>
               <line
                 x1={MARGIN.left}
                 x2={width - MARGIN.right}
-                y1={y(total.average)}
-                y2={y(total.average)}
+                y1={y(tick)}
+                y2={y(tick)}
+                stroke={theme.tableBorder}
+                shapeRendering="crispEdges"
+              />
+              <text
+                x={MARGIN.left - 10}
+                y={y(tick)}
+                dy="0.32em"
+                textAnchor="end"
+                fontSize={11}
+                fill={theme.pageTextLight}
+                style={styles.tnum}
+              >
+                {axisFormat.format(integerToAmount(tick))}
+              </text>
+            </g>
+          ))}
+
+          {hoverIndex != null && (
+            <rect
+              x={x(hoverIndex) - slotWidth / 2}
+              y={MARGIN.top}
+              width={slotWidth}
+              height={plotHeight}
+              fill={theme.tableHeaderText}
+              fillOpacity={0.12}
+              pointerEvents="none"
+            />
+          )}
+
+          {stacks.bands.map(band => (
+            <g
+              key={band.key}
+              fill={colors.get(band.groupId)}
+              pointerEvents="none"
+            >
+              {columns.map(
+                (month, i) =>
+                  band.edge[i] !== band.base[i] && (
+                    <path
+                      key={month}
+                      opacity={i === partialIndex ? PARTIAL_OPACITY : 1}
+                      d={segmentPath({
+                        left: x(i) - barWidth / 2,
+                        width: barWidth,
+                        baseY: y(band.base[i]),
+                        edgeY: y(band.edge[i]),
+                        isOutermost:
+                          band.edge[i] === stacks.highest[i] ||
+                          band.edge[i] === stacks.lowest[i],
+                      })}
+                    />
+                  ),
+              )}
+            </g>
+          ))}
+
+          {months.length > 0 && (
+            <g pointerEvents="none">
+              {/* A halo sets the line apart from bars of a similar color */}
+              <line
+                x1={MARGIN.left}
+                x2={width - MARGIN.right}
+                y1={y(averageRow.average)}
+                y2={y(averageRow.average)}
+                stroke={theme.tableBackground}
+                strokeWidth={5}
+              />
+              <line
+                x1={MARGIN.left}
+                x2={width - MARGIN.right}
+                y1={y(averageRow.average)}
+                y2={y(averageRow.average)}
                 stroke={theme.pageText}
                 strokeWidth={2}
                 strokeDasharray="6 4"
-                pointerEvents="none"
               />
-            )}
+            </g>
+          )}
 
-            {pickMonthLabels(
-              bars.map(bar => bar.month),
-              slot,
-            ).map(({ index, label }) => (
-              <text
-                key={bars[index].month}
-                x={x(index)}
-                y={HEIGHT - 8}
-                textAnchor="middle"
-                fontSize={11}
-                fill={theme.pageTextSubdued}
-              >
-                {label}
-              </text>
-            ))}
-          </svg>
-        )}
+          {pickMonthLabels(columns, slotWidth).map(({ index, label }) => (
+            <text
+              key={columns[index]}
+              x={x(index)}
+              y={HEIGHT - 8}
+              textAnchor="middle"
+              fontSize={11}
+              fill={theme.pageTextLight}
+            >
+              {label}
+            </text>
+          ))}
 
-        {hovered && hoverIndex != null && (
+          <rect
+            x={MARGIN.left}
+            y={MARGIN.top}
+            width={plotWidth}
+            height={plotHeight}
+            fill="transparent"
+            onPointerMove={onPointerMove}
+            onPointerLeave={() => setHoverIndex(null)}
+          />
+        </svg>
+      )}
+
+      {hoverIndex != null && (
+        <View
+          role="tooltip"
+          style={{
+            position: 'absolute',
+            top: MARGIN.top,
+            // Slides back inside the chart when there's too little room
+            // beside the bar; percentages are of the tooltip's own width
+            ...(tooltipOnLeft
+              ? {
+                  right: width - x(hoverIndex) + TOOLTIP_GAP,
+                  transform: `translateX(max(0px, 100% - ${x(hoverIndex) - TOOLTIP_GAP}px))`,
+                }
+              : {
+                  left: x(hoverIndex) + TOOLTIP_GAP,
+                  transform: `translateX(min(0px, ${width - x(hoverIndex) - TOOLTIP_GAP}px - 100%))`,
+                }),
+            width: 'max-content',
+            pointerEvents: 'none',
+            backgroundColor: theme.tooltipBackground,
+            color: theme.tooltipText,
+            border: `1px solid ${theme.tooltipBorder}`,
+            borderRadius: 6,
+            padding: '10px 12px',
+            fontSize: 12,
+            gap: 6,
+            minWidth: 200,
+            zIndex: 1,
+            boxShadow:
+              '0 15px 30px 0 rgba(0, 0, 0, 0.11), 0 5px 15px 0 rgba(0, 0, 0, 0.08)',
+          }}
+        >
+          <Text style={{ fontWeight: 600, fontSize: 13 }}>
+            {monthUtils.format(columns[hoverIndex], 'MMMM yyyy')}
+            {hoverIndex === partialIndex && ' so far'}
+            {focusedGroup && ` · ${focusedGroup.name}`}
+          </Text>
           <View
-            role="tooltip"
             style={{
-              position: 'absolute',
-              top: MARGIN.top,
-              ...(tooltipOnLeft
-                ? { right: width - x(hoverIndex) + slot / 2 + 6 }
-                : { left: x(hoverIndex) + slot / 2 + 6 }),
-              pointerEvents: 'none',
-              backgroundColor: theme.tooltipBackground,
-              color: theme.tooltipText,
-              border: `1px solid ${theme.tooltipBorder}`,
-              borderRadius: 6,
-              padding: '10px 12px',
-              fontSize: 12,
-              gap: 4,
-              minWidth: 160,
-              boxShadow:
-                '0 15px 30px 0 rgba(0, 0, 0, 0.11), 0 5px 15px 0 rgba(0, 0, 0, 0.08)',
+              display: 'grid',
+              gridTemplateColumns: 'auto 1fr auto auto auto',
+              alignItems: 'center',
+              columnGap: 8,
+              rowGap: 6,
             }}
           >
-            <Text style={{ fontWeight: 600, fontSize: 13 }}>
-              {monthUtils.format(hovered.month, 'MMMM yyyy')}
-              {hovered.isPartial && ' so far'}
-            </Text>
-            <FinancialText style={{ fontSize: 14, fontWeight: 600 }}>
-              {format(hovered.amount, 'financial')}
-            </FinancialText>
-            {hovered.isPartial ? (
-              <Text style={{ color: theme.pageTextSubdued }}>
-                Not counted in the average yet
+            {['Spent', 'Budgeted', 'Avg / month'].map((heading, i) => (
+              <Text
+                key={heading}
+                style={{
+                  gridColumn: i + 3,
+                  textAlign: 'right',
+                  paddingLeft: i > 0 ? 8 : 0,
+                  color: theme.pageTextSubdued,
+                }}
+              >
+                {heading}
               </Text>
-            ) : (
-              data.months.length > 1 && (
-                <FinancialText style={{ color: theme.pageTextSubdued }}>
-                  {formatDifference(hovered.amount - total.average, value =>
-                    format(value, 'financial'),
-                  )}
-                </FinancialText>
+            ))}
+            {tooltipRows
+              .filter(
+                row =>
+                  !focusedGroup ||
+                  spentIn(row, hoverIndex) !== 0 ||
+                  budgetIn(row, hoverIndex) != null,
               )
-            )}
-          </View>
-        )}
-      </View>
-
-      <View
-        aria-hidden
-        style={{
-          flexDirection: 'row',
-          flexWrap: 'wrap',
-          gap: '6px 16px',
-          paddingLeft: MARGIN.left,
-          fontSize: 12,
-          color: theme.pageTextSubdued,
-        }}
-      >
-        <View style={LEGEND_ITEM_STYLE}>
-          <View
-            style={{
-              width: 10,
-              height: 10,
-              borderRadius: 2,
-              backgroundColor: theme.chartQual1,
-            }}
-          />
-          <Text>Spent</Text>
-        </View>
-        <View style={LEGEND_ITEM_STYLE}>
-          <LineSwatch color={theme.pageText} isDashed />
-          <Text>Average</Text>
-        </View>
-        {monthToDate && (
-          <View style={LEGEND_ITEM_STYLE}>
+              .map(row => (
+                <Fragment key={row.id}>
+                  {focusedGroup ? (
+                    <View />
+                  ) : (
+                    <ColorSwatch color={colors.get(row.id)} size={8} />
+                  )}
+                  <Text style={{ color: theme.pageTextSubdued }}>
+                    {row.name}
+                  </Text>
+                  {figureCells(row, hoverIndex)}
+                </Fragment>
+              ))}
             <View
               style={{
-                width: 10,
-                height: 10,
-                borderRadius: 2,
-                backgroundColor: theme.chartQual1,
-                opacity: PARTIAL_OPACITY,
+                gridColumn: '1 / -1',
+                borderTop: `1px solid ${theme.tooltipBorder}`,
               }}
             />
-            <Text>This month so far</Text>
+            <Text style={{ gridColumn: '1 / 3', fontWeight: 600 }}>
+              {focusedGroup ? focusedGroup.name : 'Total'}
+            </Text>
+            {figureCells(focusedGroup ?? total, hoverIndex, true)}
           </View>
-        )}
-      </View>
+          {hoverIndex === partialIndex && (
+            <Text style={{ color: theme.pageTextSubdued }}>
+              Not in the average until the month is over
+            </Text>
+          )}
+        </View>
+      )}
     </View>
   );
 }
 
-function formatDifference(
-  difference: number,
-  formatAmount: (value: number) => string,
+type Band = {
+  key: string;
+  groupId: string;
+  /** The side nearest zero */
+  base: number[];
+  /** The side away from zero */
+  edge: number[];
+};
+
+/** A row's spending in a column: a counted month, or the month so far */
+function spentIn(row: ExpenseRow, index: number) {
+  return index < row.history.length ? row.history[index] : row.monthToDate;
+}
+
+function budgetIn(row: ExpenseRow, index: number) {
+  return row.budgetHistory?.[index] ?? null;
+}
+
+/**
+ * Stacks each group's spending up from zero, in the order given. Refunds
+ * that outweigh a month's spending stack down from zero instead, so segments
+ * never cross it.
+ */
+function stackSpending(
+  columns: readonly string[],
+  groups: readonly ExpenseGroup[],
 ) {
-  if (difference === 0) {
-    return 'Exactly the average';
+  const top = columns.map(() => 0);
+  const bottom = columns.map(() => 0);
+  const bands: Band[] = [];
+  for (const group of groups) {
+    const spent = columns.map((_, i) => spentIn(group, i));
+    for (const stack of [top, bottom]) {
+      const isRefund = stack === bottom;
+      const base = [...stack];
+      spent.forEach((value, i) => {
+        stack[i] += isRefund ? Math.min(0, value) : Math.max(0, value);
+      });
+      if (stack.some((value, i) => value !== base[i])) {
+        bands.push({
+          key: `${group.id}-${isRefund ? 'refunds' : 'spending'}`,
+          groupId: group.id,
+          base,
+          edge: [...stack],
+        });
+      }
+    }
   }
-  return `${formatAmount(Math.abs(difference))} ${difference > 0 ? 'above' : 'below'} average`;
+  return { bands, highest: top, lowest: bottom };
+}
+
+/**
+ * A bar segment's outline. Only the end of a stack is rounded, so segments
+ * butt up against each other; a sliver keeps a visible height.
+ */
+function segmentPath({
+  left,
+  width,
+  baseY,
+  edgeY,
+  isOutermost,
+}: {
+  left: number;
+  width: number;
+  baseY: number;
+  edgeY: number;
+  isOutermost: boolean;
+}) {
+  const direction = edgeY < baseY ? -1 : 1;
+  const height = Math.max(1, Math.abs(edgeY - baseY));
+  const end = baseY + direction * height;
+  const right = left + width;
+  const radius = isOutermost ? Math.min(BAR_RADIUS, width / 2, height) : 0;
+  const shoulder = end - direction * radius;
+  return [
+    `M${left},${baseY}`,
+    `V${shoulder}`,
+    `Q${left},${end} ${left + radius},${end}`,
+    `H${right - radius}`,
+    `Q${right},${end} ${right},${shoulder}`,
+    `V${baseY}Z`,
+  ].join('');
 }
