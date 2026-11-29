@@ -3,9 +3,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { extendBudgetMonths, loadBudgetState } from '#server/budget/state';
 import * as db from '#server/db';
+import { undo, withUndo } from '#server/undo';
 
 import {
   coverOverbudgeted,
+  getBudget,
   getSheetBoolean,
   getSheetValue,
   set3MonthAvg,
@@ -68,6 +70,27 @@ describe('set budget average', () => {
     await set3MonthAvg({ month: '2024-04' });
 
     expect(await getSheetValue('budget202404', 'budget-cat1')).toBe(600);
+  });
+});
+
+describe('setBudget', () => {
+  beforeEach(() => global.emptyDatabase()());
+
+  it('takes no undo step when the amount is unchanged', async () => {
+    const month = '2024-02';
+    await withUndo(async () =>
+      setBudget({ category: 'cat1', month, amount: 0 }),
+    );
+    await withUndo(async () =>
+      setBudget({ category: 'cat1', month, amount: 100 }),
+    );
+    await withUndo(async () =>
+      setBudget({ category: 'cat1', month, amount: 100 }),
+    );
+
+    // Undo reverts the last real change, not the no-op
+    await undo();
+    expect(getBudget({ category: 'cat1', month })).toBe(0);
   });
 });
 

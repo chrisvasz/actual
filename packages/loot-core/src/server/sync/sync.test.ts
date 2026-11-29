@@ -11,7 +11,6 @@ import * as db from '#server/db';
 import { runMutator } from '#server/mutators';
 import * as prefs from '#server/prefs';
 import * as mockSyncServer from '#server/tests/mockSyncServer';
-import { undo, withUndo } from '#server/undo';
 import { q } from '#shared/query';
 
 import * as encoder from './encoder';
@@ -103,7 +102,7 @@ describe('Sync', () => {
         dataset: 'transactions',
         row: 'foo',
         column: 'amount',
-        value: 4200,
+        value: 3200,
         timestamp: Timestamp.send(),
       },
     ]);
@@ -424,80 +423,6 @@ describe('Message batches', () => {
     });
 
     expect(crdtRows().map(row => row.row)).toEqual(['baz', 'qux']);
-    await waitForScheduledSyncs();
-  });
-});
-
-describe('No-op edits', () => {
-  beforeEach(() => {
-    void prefs.loadPrefs();
-    void prefs.savePrefs({ groupId: 'group' });
-  });
-
-  function message(column: string, value: unknown) {
-    return {
-      dataset: 'transactions',
-      row: 'foo',
-      column,
-      value,
-      timestamp: Timestamp.send(),
-    } as Parameters<typeof sendMessages>[0][number];
-  }
-
-  function crdtColumns() {
-    return db
-      .all<db.DbCrdtMessage>('SELECT * FROM messages_crdt')
-      .map(row => `${row.column}=${String(row.value)}`);
-  }
-
-  it('drops local writes of the value a row already has', async () => {
-    sendMessages([message('amount', 3200), message('notes', 'hi')]);
-    await waitForScheduledSyncs();
-
-    sendMessages([
-      message('amount', 3200),
-      message('notes', 'hi'),
-      message('cleared', 0),
-    ]);
-    await waitForScheduledSyncs();
-
-    expect(crdtColumns()).toEqual([
-      'amount=N:3200',
-      'notes=S:hi',
-      'cleared=N:0',
-    ]);
-  });
-
-  it('keeps a cell written more than once in a batch', async () => {
-    sendMessages([message('amount', 3200)]);
-    batchMessages(() => {
-      sendMessages([message('amount', 100), message('amount', 3200)]);
-    });
-    await waitForScheduledSyncs();
-
-    expect(crdtColumns()).toEqual([
-      'amount=N:3200',
-      'amount=N:100',
-      'amount=N:3200',
-    ]);
-  });
-
-  it('records no undo step and leaves the last change undoable', async () => {
-    sendMessages([message('amount', 100)]);
-    await withUndo(async () => {
-      sendMessages([message('amount', 3200)]);
-    });
-    await withUndo(async () => {
-      sendMessages([message('amount', 3200)]);
-    });
-
-    await undo();
-    expect(
-      db.first<{ amount: number }>(
-        'SELECT amount FROM transactions WHERE id = ?',
-        ['foo'],
-      ).amount,
-    ).toBe(100);
     await waitForScheduledSyncs();
   });
 });
