@@ -52,6 +52,8 @@ import { useSplitsExpanded } from '#hooks/useSplitsExpanded';
 import { normalizeUrl } from '#notes/linkParser';
 
 import type { TableRef } from './Account';
+import { AccountContributionLimit } from './AccountContributionLimit';
+import { hasContributionLimit } from './accountKinds';
 import { AccountLoanPayoff } from './AccountLoanPayoff';
 import { Balances } from './Balance';
 import { ReconcilingMessage } from './Reconcile';
@@ -286,7 +288,10 @@ export function AccountHeader({
             <UncategorizedChip />
           </View>
         </View>
-        {account && <AccountLoanPayoff account={account} />}
+        {account?.kind === 'loan' && <AccountLoanPayoff account={account} />}
+        {hasContributionLimit(account?.kind) && account && (
+          <AccountContributionLimit account={account} />
+        )}
         <SpaceBetween gap={10} style={{ marginTop: 12 }}>
           {account && !account.closed && (
             <Button variant="bare" onPress={onImport}>
@@ -645,7 +650,7 @@ type AccountMenuProps = {
       | 'toggle-reconciled'
       | 'manage-columns'
       | 'account-group'
-      | 'loan-details',
+      | 'account-details',
   ) => void;
 };
 
@@ -679,8 +684,8 @@ function AccountMenu({
           text: 'Set account group',
         },
         {
-          name: 'loan-details',
-          text: 'Loan details',
+          name: 'account-details',
+          text: 'Account details',
         },
         {
           name: 'toggle-reconciled',

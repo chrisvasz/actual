@@ -36,8 +36,10 @@ export type DbAccount = {
     | 'account-missing'
     | null;
   account_group_id?: DbAccountGroup['id'] | null;
+  kind?: string | null;
   interest_rate?: number | null;
   minimum_payment?: number | null;
+  contribution_limit?: number | null;
 };
 
 export type DbAccountGroup = {

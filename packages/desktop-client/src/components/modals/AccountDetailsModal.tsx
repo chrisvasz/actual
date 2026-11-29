@@ -1,0 +1,193 @@
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+import { Form } from 'react-aria-components';
+
+import { Button } from '@actual-app/components/button';
+import { Select } from '@actual-app/components/select';
+import { Text } from '@actual-app/components/text';
+import { theme } from '@actual-app/components/theme';
+import { View } from '@actual-app/components/view';
+import type { AccountEntity, AccountKind } from '@actual-app/core/types/models';
+
+import { useUpdateAccount } from '#accounts';
+import {
+  ACCOUNT_KIND_OPTIONS,
+  hasContributionLimit,
+} from '#components/accounts/accountKinds';
+import {
+  Modal,
+  ModalButtons,
+  ModalCloseButton,
+  ModalHeader,
+  ModalTitle,
+} from '#components/common/Modal';
+import { ReportField } from '#components/reports/ReportField';
+import { AmountInput } from '#components/util/AmountInput';
+import { PercentInput } from '#components/util/PercentInput';
+import { useAccount } from '#hooks/useAccount';
+import { useFormat } from '#hooks/useFormat';
+
+const MAX_RATE = 30;
+
+const KIND_DESCRIPTIONS: Record<AccountKind | '', string> = {
+  '': "A standard account's page shows its transactions alone.",
+  loan: "The account's page shows when the loan will be paid off. Use the rate interest is charged at, not the APR, and your monthly principal and interest payment, leaving out escrow.",
+  '401k':
+    "The account's page shows this year's contributions against the limit. Every deposit counts except the starting balance and reconciliation adjustments, so bring in investment gains by reconciling. An employer match that lands here counts too, though the IRS limit leaves it out.",
+  hsa: "The account's page shows this year's contributions against the limit, your employer's included. Every deposit counts except the starting balance and reconciliation adjustments, so bring in investment gains by reconciling.",
+};
+
+type AccountDetailsModalProps = {
+  accountId: AccountEntity['id'];
+};
+
+/**
+ * Picks what kind of account it is, which decides the panel its page shows,
+ * and edits that kind's details: a loan's interest rate and payment, or a
+ * 401(k)'s or HSA's yearly contribution limit. Details of other kinds are
+ * cleared on save.
+ */
+export function AccountDetailsModal({ accountId }: AccountDetailsModalProps) {
+  const account = useAccount(accountId);
+  const updateAccount = useUpdateAccount();
+  const format = useFormat();
+
+  const [kind, setKind] = useState<AccountKind | ''>(account?.kind ?? '');
+  // Kept from each keystroke so pressing Enter saves what's typed, before the
+  // inputs commit on blur
+  const [rate, setRate] = useState(account?.interest_rate ?? 0);
+  const [minimum, setMinimum] = useState(account?.minimum_payment ?? 0);
+  const [limit, setLimit] = useState(account?.contribution_limit ?? 0);
+
+  return (
+    <Modal name="account-details" containerProps={{ style: { width: 520 } }}>
+      {({ state }) => {
+        const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+          event.preventDefault();
+          const isLoan = kind === 'loan';
+          const hasLimit = hasContributionLimit(kind);
+          await updateAccount({
+            account: {
+              id: accountId,
+              kind: kind || null,
+              interest_rate:
+                isLoan && rate > 0 ? Math.min(rate, MAX_RATE) : null,
+              minimum_payment: isLoan && minimum > 0 ? minimum : null,
+              contribution_limit: hasLimit && limit > 0 ? limit : null,
+            },
+          });
+          state.close();
+        };
+
+        return (
+          <>
+            <ModalHeader
+              title={
+                <ModalTitle
+                  title={
+                    account
+                      ? `Account details: ${account.name}`
+                      : 'Account details'
+                  }
+                  shrinkOnOverflow
+                />
+              }
+              rightContent={<ModalCloseButton onPress={() => state.close()} />}
+            />
+            <Form
+              onSubmit={onSubmit}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+              }}
+            >
+              <ReportField label="Account type" htmlFor="account-details-kind">
+                <Select
+                  id="account-details-kind"
+                  value={kind}
+                  options={ACCOUNT_KIND_OPTIONS}
+                  onChange={setKind}
+                  style={{ minWidth: 150, alignSelf: 'flex-start' }}
+                />
+              </ReportField>
+              <Text
+                style={{
+                  color: theme.pageTextLight,
+                  lineHeight: 1.5,
+                  marginTop: 12,
+                  marginBottom: 15,
+                }}
+              >
+                {KIND_DESCRIPTIONS[kind]}
+              </Text>
+
+              {kind === 'loan' && (
+                <View style={{ flexDirection: 'row', gap: 12 }}>
+                  <ReportField
+                    label="Interest rate"
+                    htmlFor="account-details-rate"
+                  >
+                    <PercentInput
+                      id="account-details-rate"
+                      value={rate}
+                      max={MAX_RATE}
+                      onChangeValue={value => setRate(Number(value) || 0)}
+                      onUpdatePercent={setRate}
+                      style={{ width: 100 }}
+                    />
+                  </ReportField>
+                  <ReportField
+                    label="Principal & interest"
+                    htmlFor="account-details-minimum"
+                  >
+                    <AmountInput
+                      id="account-details-minimum"
+                      value={minimum}
+                      sign="+"
+                      hideSign
+                      onChangeValue={value =>
+                        setMinimum(Math.abs(format.fromEdit(value, 0) ?? 0))
+                      }
+                      onUpdate={amount => setMinimum(Math.abs(amount))}
+                      style={{ width: 150 }}
+                    />
+                  </ReportField>
+                </View>
+              )}
+
+              {hasContributionLimit(kind) && (
+                <ReportField
+                  label="Yearly limit"
+                  htmlFor="account-details-limit"
+                >
+                  <AmountInput
+                    id="account-details-limit"
+                    value={limit}
+                    sign="+"
+                    hideSign
+                    onChangeValue={value =>
+                      setLimit(Math.abs(format.fromEdit(value, 0) ?? 0))
+                    }
+                    onUpdate={amount => setLimit(Math.abs(amount))}
+                    style={{ width: 150 }}
+                  />
+                </ReportField>
+              )}
+
+              <ModalButtons>
+                <Button onPress={() => state.close()}>Cancel</Button>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  style={{ marginLeft: 10 }}
+                >
+                  Save
+                </Button>
+              </ModalButtons>
+            </Form>
+          </>
+        );
+      }}
+    </Modal>
+  );
+}

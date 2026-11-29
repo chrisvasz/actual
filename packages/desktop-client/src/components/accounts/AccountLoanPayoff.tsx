@@ -1,5 +1,3 @@
-import { useEffect, useState } from 'react';
-
 import { Button } from '@actual-app/components/button';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
@@ -16,13 +14,10 @@ import { LoanPayoffPanel } from '#components/reports/LoanPayoffPanel';
 import { useClearedMonthlySums } from '#components/reports/useClearedMonthlySums';
 import { CollapseChevron } from '#components/sidebar/CollapseChevron';
 import { useLocalPref } from '#hooks/useLocalPref';
-import { useResizeObserver } from '#hooks/useResizeObserver';
 
-import { useRegisterScroll } from './useRegisterScroll';
+import { ScrollAwayPanel } from './ScrollAwayPanel';
 
 const CHART_HEIGHT = 180;
-/** Space between the panel and the name and balances above it */
-const GAP_ABOVE = 16;
 
 type AccountLoanPayoffProps = {
   account: AccountEntity;
@@ -30,10 +25,10 @@ type AccountLoanPayoffProps = {
 
 /**
  * The loan payoff report for one account, over its whole history, shown on
- * its page while it has an interest rate or minimum payment and a cleared
- * balance owing. It can be collapsed to a single line, which every loan
- * account remembers. Scrolling the page slides it away under the name and
- * balances before the transactions scroll (see `RegisterScroll`).
+ * a loan account's page while it has a cleared balance owing. It can be
+ * collapsed to a single line, which every loan account remembers. Scrolling
+ * the page slides it away under the name and balances before the
+ * transactions scroll (see `RegisterScroll`).
  */
 export function AccountLoanPayoff({ account }: AccountLoanPayoffProps) {
   const sums = useClearedMonthlySums(account.id).get(account.id) ?? [];
@@ -47,27 +42,7 @@ export function AccountLoanPayoff({ account }: AccountLoanPayoffProps) {
   );
   const owed = owedAtMonthEnds(sums, [currentMonth])[0];
 
-  const { hidden, setCollapsibleHeight } = useRegisterScroll();
-  const [height, setHeight] = useState(0);
-  const measureRef = useResizeObserver<HTMLDivElement>(
-    rect => {
-      setHeight(rect.height);
-      setCollapsibleHeight(rect.height);
-    },
-    { measureOnAttach: true },
-  );
-
-  const hasTerms =
-    account.interest_rate != null || account.minimum_payment != null;
-  const isShown = !account.closed && hasTerms && owed > 0;
-  useEffect(() => {
-    if (!isShown) {
-      setCollapsibleHeight(0);
-    }
-    return () => setCollapsibleHeight(0);
-  }, [isShown, setCollapsibleHeight]);
-
-  if (!isShown) {
+  if (account.closed || owed <= 0) {
     return null;
   }
 
@@ -92,50 +67,38 @@ export function AccountLoanPayoff({ account }: AccountLoanPayoffProps) {
   );
 
   return (
-    // Clips the panel as it slides up and away
-    <View
-      style={{
-        flexShrink: 0,
-        overflow: 'hidden',
-        height: height > 0 ? Math.max(0, height - hidden) : undefined,
-      }}
-    >
-      <View ref={measureRef} style={{ marginTop: -hidden }}>
-        <View style={{ height: GAP_ABOVE }} />
-        <View
-          data-testid="account-loan-payoff"
-          style={{
-            backgroundColor: theme.tableBackground,
-            border: `1px solid ${theme.tableBorder}`,
-            borderRadius: 6,
-            padding: isCollapsed ? '8px 16px' : '14px 20px 10px',
-          }}
-        >
-          {isCollapsed ? (
-            <View
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
+    <ScrollAwayPanel>
+      <View
+        data-testid="account-loan-payoff"
+        style={{
+          backgroundColor: theme.tableBackground,
+          border: `1px solid ${theme.tableBorder}`,
+          borderRadius: 6,
+          padding: isCollapsed ? '8px 16px' : '14px 20px 10px',
+        }}
+      >
+        {isCollapsed ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            {toggle}
+            <Text
+              data-testid="account-loan-payoff-summary"
+              style={{ fontSize: 13, color: theme.pageTextSubdued }}
             >
-              {toggle}
-              <Text
-                data-testid="account-loan-payoff-summary"
-                style={{ fontSize: 13, color: theme.pageTextSubdued }}
-              >
-                {collapsedSummary(account, sums, currentMonth)}
-              </Text>
-            </View>
-          ) : (
-            <LoanPayoffPanel
-              account={account}
-              sums={sums}
-              start={firstMonth}
-              end={currentMonth}
-              title={toggle}
-              chartHeight={CHART_HEIGHT}
-            />
-          )}
-        </View>
+              {collapsedSummary(account, sums, currentMonth)}
+            </Text>
+          </View>
+        ) : (
+          <LoanPayoffPanel
+            account={account}
+            sums={sums}
+            start={firstMonth}
+            end={currentMonth}
+            title={toggle}
+            chartHeight={CHART_HEIGHT}
+          />
+        )}
       </View>
-    </View>
+    </ScrollAwayPanel>
   );
 }
 

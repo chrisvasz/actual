@@ -73,8 +73,10 @@ export const schema = {
     tombstone: f('boolean'),
     last_reconciled: f('string'),
     account_group_id: f('id', { ref: 'account_groups' }),
+    kind: f('string'),
     interest_rate: f('float'),
     minimum_payment: f('integer'),
+    contribution_limit: f('integer'),
   },
   account_groups: {
     id: f('id'),

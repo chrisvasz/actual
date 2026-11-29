@@ -95,6 +95,8 @@ export type LocalPrefs = Partial<{
   'reports.expenses.runwayAccounts': string[];
   /** Whether the loan payoff panel on loan account pages is collapsed */
   'accounts.loanPayoffCollapsed': boolean;
+  /** Whether the contribution limit panel on account pages is collapsed */
+  'accounts.contributionLimitCollapsed': boolean;
 }>;
 
 export type Theme = 'light' | 'dark' | 'auto' | 'midnight' | string;
