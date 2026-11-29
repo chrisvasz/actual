@@ -102,10 +102,15 @@ export function setBudget({
 }): void {
   amount = safeNumber(typeof amount === 'number' ? amount : 0);
 
-  const existing = db.first<Pick<db.DbZeroBudget, 'id'>>(
-    `SELECT id FROM zero_budgets WHERE month = ? AND category = ?`,
+  const existing = db.first<Pick<db.DbZeroBudget, 'id' | 'amount'>>(
+    `SELECT id, amount FROM zero_budgets WHERE month = ? AND category = ?`,
     [dbMonth(month), category],
   );
+  // Setting the amount it already has changes nothing, so write nothing:
+  // no undo step and no sync. A missing row budgets 0
+  if ((existing?.amount || 0) === amount) {
+    return;
+  }
   if (existing) {
     return db.update('zero_budgets', { id: existing.id, amount });
   }
