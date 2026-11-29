@@ -203,22 +203,3 @@ export function extraForTarget({
   }
   return high;
 }
-
-/**
- * Target dates to pick from: the payoff month moved earlier a year at a time,
- * soonest first, keeping only those after `currentMonth`.
- */
-export function targetMonthOptions(
-  currentMonth: string,
-  payoffMonth: string,
-): string[] {
-  const options: string[] = [];
-  for (
-    let month = monthUtils.subMonths(payoffMonth, 12);
-    month > currentMonth;
-    month = monthUtils.subMonths(month, 12)
-  ) {
-    options.push(month);
-  }
-  return options.reverse();
-}

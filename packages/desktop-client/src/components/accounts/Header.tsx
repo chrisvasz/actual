@@ -260,8 +260,11 @@ export function AccountHeader({
               flexGrow: 1,
               flexShrink: 1,
               minWidth: 0,
-              alignItems: 'flex-start',
-              gap: 10,
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              alignItems: 'flex-end',
+              columnGap: 32,
+              rowGap: 10,
             }}
           >
             <AccountNameField

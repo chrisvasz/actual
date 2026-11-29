@@ -25,6 +25,8 @@ type AmountInputProps = {
   value: IntegerAmount;
   zeroSign?: '-' | '+';
   sign?: '-' | '+';
+  /** Leaves out the button that shows and flips the sign */
+  hideSign?: boolean;
   onChangeValue?: (value: string) => void;
   onFocus?: FocusEventHandler<HTMLInputElement>;
   onBlur?: FocusEventHandler<HTMLInputElement>;
@@ -47,6 +49,7 @@ export function AmountInput({
   value: initialValue,
   zeroSign = '-', // + or -
   sign,
+  hideSign = false,
   onFocus,
   onBlur,
   onChangeValue,
@@ -179,21 +182,23 @@ export function AmountInput({
         }),
       }}
     >
-      <Button
-        variant="bare"
-        isDisabled={disabled || !!sign}
-        aria-label={symbol === '-' ? 'Make positive' : 'Make negative'}
-        style={{ padding: '0 7px' }}
-        onPress={onSwitch}
-        ref={buttonRef}
-      >
-        {symbol === '-' && (
-          <SvgSubtract style={{ width: 8, height: 8, color: 'inherit' }} />
-        )}
-        {symbol === '+' && (
-          <SvgAdd style={{ width: 8, height: 8, color: 'inherit' }} />
-        )}
-      </Button>
+      {!hideSign && (
+        <Button
+          variant="bare"
+          isDisabled={disabled || !!sign}
+          aria-label={symbol === '-' ? 'Make positive' : 'Make negative'}
+          style={{ padding: '0 7px' }}
+          onPress={onSwitch}
+          ref={buttonRef}
+        >
+          {symbol === '-' && (
+            <SvgSubtract style={{ width: 8, height: 8, color: 'inherit' }} />
+          )}
+          {symbol === '+' && (
+            <SvgAdd style={{ width: 8, height: 8, color: 'inherit' }} />
+          )}
+        </Button>
+      )}
 
       <Input
         id={id}

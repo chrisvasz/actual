@@ -3,7 +3,6 @@ import {
   extraForTarget,
   owedAtMonthEnds,
   projectPayoff,
-  targetMonthOptions,
 } from './loanPayoff';
 
 describe('owedAtMonthEnds', () => {
@@ -168,19 +167,5 @@ describe('extraForTarget', () => {
     expect(
       projectPayoff({ ...loan, payment: loan.payment + extra }).payoffMonth,
     ).toBe('2026-12');
-  });
-});
-
-describe('targetMonthOptions', () => {
-  it('steps back from the payoff a year at a time, soonest first', () => {
-    expect(targetMonthOptions('2026-11', '2030-03')).toEqual([
-      '2027-03',
-      '2028-03',
-      '2029-03',
-    ]);
-  });
-
-  it('is empty when the payoff is within a year', () => {
-    expect(targetMonthOptions('2026-11', '2027-08')).toEqual([]);
   });
 });

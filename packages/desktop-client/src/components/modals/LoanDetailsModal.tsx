@@ -106,6 +106,7 @@ export function LoanDetailsModal({ accountId }: LoanDetailsModalProps) {
                       id="loan-details-minimum"
                       value={minimum}
                       sign="+"
+                      hideSign
                       onChangeValue={value =>
                         setMinimum(Math.abs(format.fromEdit(value, 0) ?? 0))
                       }

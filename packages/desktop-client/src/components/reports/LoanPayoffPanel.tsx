@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { Select } from '@actual-app/components/select';
+import { MonthPicker } from '@actual-app/components/month-picker';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
@@ -13,12 +13,9 @@ import { FinancialText } from '#components/FinancialText';
 import { AmountInput } from '#components/util/AmountInput';
 import { PercentInput } from '#components/util/PercentInput';
 import { useFormat } from '#hooks/useFormat';
+import { useLanguage } from '#hooks/useLocale';
 
-import {
-  computeLoanPayoff,
-  extraForTarget,
-  targetMonthOptions,
-} from './loanPayoff';
+import { computeLoanPayoff, extraForTarget } from './loanPayoff';
 import type { LoanProjection, MonthlySum } from './loanPayoff';
 import { LoanPayoffChart } from './LoanPayoffChart';
 import { ReportField } from './ReportField';
@@ -52,6 +49,7 @@ export function LoanPayoffPanel({
   chartHeight,
 }: LoanPayoffPanelProps) {
   const format = useFormat();
+  const language = useLanguage();
   const updateAccount = useUpdateAccount();
   const currentMonth = monthUtils.currentMonth();
   const [extra, setExtra] = useState(0);
@@ -120,90 +118,102 @@ export function LoanPayoffPanel({
             flexDirection: 'row',
             flexWrap: 'wrap',
             alignItems: 'flex-end',
-            gap: 12,
+            columnGap: 32,
+            rowGap: 12,
           }}
         >
-          <ReportField label="Interest rate" htmlFor="loan-rate">
-            <PercentInput
-              key={account.id}
-              id="loan-rate"
-              value={annualRate ?? 0}
-              max={30}
-              onUpdatePercent={percent => {
-                const interest_rate = percent > 0 ? percent : null;
-                if (interest_rate !== account.interest_rate) {
-                  void updateAccount({
-                    account: { id: account.id, interest_rate },
-                  });
-                }
-              }}
-              style={{ width: 80 }}
-            />
-          </ReportField>
-          <ReportField label="Principal & interest" htmlFor="loan-minimum">
-            <AmountInput
-              key={account.id}
-              id="loan-minimum"
-              value={account.minimum_payment ?? 0}
-              sign="+"
-              onUpdate={amount => {
-                const minimum_payment =
-                  Math.abs(amount) > 0 ? Math.abs(amount) : null;
-                if (minimum_payment !== account.minimum_payment) {
-                  void updateAccount({
-                    account: { id: account.id, minimum_payment },
-                  });
-                }
-              }}
-              style={{ width: 120 }}
-            />
-          </ReportField>
-          <ReportField label="Extra each month" htmlFor="loan-extra">
-            <AmountInput
-              id="loan-extra"
-              value={extra}
-              sign="+"
-              onUpdate={amount => setExtra(Math.abs(amount))}
-              style={{ width: 120 }}
-            />
-          </ReportField>
-          {data.base?.payoffMonth && annualRate != null && minimum != null && (
-            <ReportField label="Target date" htmlFor="loan-target">
-              <Select
-                id="loan-target"
-                value={data.withExtra?.payoffMonth ?? ''}
-                defaultLabel={
-                  data.withExtra?.payoffMonth
-                    ? monthUtils.format(data.withExtra.payoffMonth, 'MMM yyyy')
-                    : 'None'
-                }
-                options={[
-                  ['', 'None'],
-                  ...targetMonthOptions(
-                    currentMonth,
-                    data.base.payoffMonth,
-                  ).map(
-                    month =>
-                      [month, monthUtils.format(month, 'MMM yyyy')] as const,
-                  ),
-                ]}
-                onChange={month =>
-                  setExtra(
-                    month
-                      ? extraForTarget({
-                          owed: data.owed,
-                          currentMonth,
-                          annualRate,
-                          payment: minimum,
-                          targetMonth: month,
-                        })
-                      : 0,
-                  )
-                }
-                style={{ minWidth: 110 }}
+          <View
+            style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}
+          >
+            <ReportField label="Interest rate" htmlFor="loan-rate">
+              <PercentInput
+                key={account.id}
+                id="loan-rate"
+                value={annualRate ?? 0}
+                max={30}
+                onUpdatePercent={percent => {
+                  const interest_rate = percent > 0 ? percent : null;
+                  if (interest_rate !== account.interest_rate) {
+                    void updateAccount({
+                      account: { id: account.id, interest_rate },
+                    });
+                  }
+                }}
+                style={{ width: 80 }}
               />
             </ReportField>
-          )}
+            <ReportField label="Principal & interest" htmlFor="loan-minimum">
+              <AmountInput
+                key={account.id}
+                id="loan-minimum"
+                value={account.minimum_payment ?? 0}
+                sign="+"
+                hideSign
+                onUpdate={amount => {
+                  const minimum_payment =
+                    Math.abs(amount) > 0 ? Math.abs(amount) : null;
+                  if (minimum_payment !== account.minimum_payment) {
+                    void updateAccount({
+                      account: { id: account.id, minimum_payment },
+                    });
+                  }
+                }}
+                style={{ width: 120 }}
+              />
+            </ReportField>
+          </View>
+          <View
+            style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}
+          >
+            <ReportField label="Extra each month" htmlFor="loan-extra">
+              <AmountInput
+                id="loan-extra"
+                value={extra}
+                sign="+"
+                hideSign
+                onUpdate={amount => setExtra(Math.abs(amount))}
+                style={{ width: 120 }}
+              />
+            </ReportField>
+            {data.base?.payoffMonth &&
+              annualRate != null &&
+              minimum != null && (
+                <>
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      color: theme.pageTextLight,
+                      paddingBottom: 6,
+                    }}
+                  >
+                    or
+                  </Text>
+                  <ReportField label="Target date" htmlFor="loan-target">
+                    <MonthPicker
+                      id="loan-target"
+                      value={data.withExtra?.payoffMonth ?? ''}
+                      minDate={monthUtils.nextMonth(currentMonth)}
+                      maxDate={data.base.payoffMonth}
+                      locale={language}
+                      placeholder="None"
+                      labels={{ previous: 'Previous year', next: 'Next year' }}
+                      onChange={month =>
+                        setExtra(
+                          extraForTarget({
+                            owed: data.owed,
+                            currentMonth,
+                            annualRate,
+                            payment: minimum,
+                            targetMonth: month,
+                          }),
+                        )
+                      }
+                      style={{ minWidth: 110 }}
+                    />
+                  </ReportField>
+                </>
+              )}
+          </View>
         </View>
       </View>
 

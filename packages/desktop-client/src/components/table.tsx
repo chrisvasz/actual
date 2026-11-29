@@ -885,6 +885,8 @@ export type TableHandleRef<T extends TableItem = TableItem> = {
   anchor(): void;
   unanchor(): void;
   isAnchored(): boolean;
+  /** The element the rows scroll in, once the list has laid out */
+  getScrollContainer(): HTMLDivElement | null;
 };
 
 type TableWithNavigatorProps<T extends TableItem = TableItem> =
@@ -1023,6 +1025,10 @@ export const Table = forwardRef(
 
       isAnchored() {
         return list.current && list.current.isAnchored();
+      },
+
+      getScrollContainer() {
+        return scrollContainer.current;
       },
     }));
 
