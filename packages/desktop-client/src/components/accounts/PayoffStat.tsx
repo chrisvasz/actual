@@ -54,6 +54,8 @@ export function PayoffStat({ account }: PayoffStatProps) {
       ? monthUtils.format(base.payoffMonth, 'MMM yyyy')
       : 'Never';
 
+  const tabBorder = isOpen ? theme.tableBorder : 'transparent';
+
   return (
     <Button
       variant="bare"
@@ -65,20 +67,23 @@ export function PayoffStat({ account }: PayoffStatProps) {
         justifyContent: 'flex-start',
         textAlign: 'left',
         // The border is always there, transparent while closed, so opening
-        // doesn't shift anything
-        border: '1px solid transparent',
-        borderRadius: '6px 6px 0 0',
+        // doesn't shift anything. Each side is set every time: mixing the
+        // shorthand with overrides leaves a stray color once they're removed
+        borderStyle: 'solid',
+        borderWidth: 1,
+        borderTopColor: tabBorder,
+        borderLeftColor: tabBorder,
+        borderRightColor: tabBorder,
+        borderBottomColor: isOpen ? theme.tableBackground : 'transparent',
+        borderRadius: isOpen ? '6px 6px 0 0' : 6,
         padding: `4px 9px ${PAYOFF_TAB_REACH}px`,
         margin: `-5px 0 -${PAYOFF_TAB_REACH + 1}px -10px`,
         color: theme.pageText,
-        ...(isOpen && {
-          backgroundColor: theme.tableBackground,
-          borderColor: theme.tableBorder,
-          borderBottomColor: theme.tableBackground,
-          // Over the panel's top border, so the two join
-          position: 'relative',
-          zIndex: 1,
-        }),
+        // While closed the bare button's own hover background shows
+        ...(isOpen && { backgroundColor: theme.tableBackground }),
+        // Over the panel's top border while open, so the two join
+        position: 'relative',
+        zIndex: isOpen ? 1 : 'auto',
       }}
     >
       <View style={{ alignItems: 'flex-start' }}>
