@@ -30,7 +30,8 @@ jobs:
     # plus an artifact round trip. No Playwright container either: it starts
     # slowly and can't reuse the node_modules cache the runner jobs save
     # (different tar compression), so it reinstalled everything every run.
-    # The runner's preinstalled Chrome stands in for Playwright's Chromium.
+    # Playwright's headless Chromium is cached by Playwright version; the
+    # runner image already has the system libraries it needs.
     name: Functional (shard ${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
     strategy:
@@ -39,13 +40,24 @@ jobs:
         shard: [1, 2, 3, 4]
     env:
       E2E_USE_BUILD: '1'
-      E2E_BROWSER_CHANNEL: chrome
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
       - name: Set up environment
         uses: ./.github/actions/setup
+      - name: Get Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@cdf6c1fa76f9f475f3d7449005a359c84ca0f306 # v5.0.3
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-headless-shell-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: Install Playwright headless Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --only-shell chromium
       - name: Build browser bundle
         # REACT_APP_NETLIFY=true flips isNonProductionEnvironment() on in the
         # bundle so the "Try the demo" button (used by every e2e beforeEach
