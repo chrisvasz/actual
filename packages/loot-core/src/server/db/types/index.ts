@@ -66,6 +66,7 @@ export type DbCategory = {
   goal_amount?: number | null;
   goal_type?: 'budgeted' | 'balance' | null;
   goal_target_month?: string | null;
+  goal_note?: string | null;
   tombstone: 1 | 0;
 };
 

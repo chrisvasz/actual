@@ -10,6 +10,8 @@ export type CategoryEntity = {
   goal_type?: CategoryGoalType | null;
   // For balance goals: the month (YYYY-MM) to reach the goal by
   goal_target_month?: string | null;
+  // A free-text note on the goal, such as what it's saving for
+  goal_note?: string | null;
   sort_order?: number;
   tombstone?: boolean;
   hidden?: boolean;
