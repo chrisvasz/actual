@@ -485,9 +485,27 @@ export function applyMessages(
     // Now that we have all of the data, go through and apply the
     // messages carefully.
     const added = new Set();
+    // A local write of the value its cell already holds changes nothing,
+    // so it's skipped: it takes no undo step and doesn't sync
+    const unchanged = new Set<Message>();
+    const written = new Map<string, unknown>();
 
     for (const msg of messages) {
       const { dataset, row, column, timestamp, value } = msg;
+
+      if (!isReceived) {
+        const key = cellKey(dataset, row, column);
+        const oldRow = getIn(oldData, [dataset, row]);
+        const current = written.has(key) ? written.get(key) : oldRow?.[column];
+        if (
+          (oldRow || written.has(key)) &&
+          (current ?? null) === (value ?? null)
+        ) {
+          unchanged.add(msg);
+          continue;
+        }
+        written.set(key, value);
+      }
 
       if (!msg.old) {
         const applied = apply(
@@ -543,6 +561,7 @@ export function applyMessages(
       ]);
     }
 
+    messages = messages.filter(msg => !unchanged.has(msg));
     newData = fetchData(idsPerTable);
   };
   const applyWithStatements = () => db.withStatements(applyInTransaction);
