@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
@@ -11,6 +13,7 @@ import { useFormat } from '#hooks/useFormat';
 import { useLiveQuery } from '#hooks/useLiveQuery';
 import { useLocalPref } from '#hooks/useLocalPref';
 
+import { ChartLegend } from './ChartLegend';
 import { ChecklistPicker } from './ChecklistPicker';
 import {
   computeExpenses,
@@ -21,10 +24,21 @@ import {
 } from './expenses';
 import type { MonthlyBudget, MonthlyCategorySum } from './expenses';
 import { ExpensesChart } from './ExpensesChart';
-import { ExpensesTable } from './ExpensesTable';
 import { PercentChange } from './PercentChange';
 import { ReportField } from './ReportField';
 import { ReportStat } from './ReportStat';
+
+const GROUP_COLORS = [
+  theme.chartQual1,
+  theme.chartQual2,
+  theme.chartQual3,
+  theme.chartQual4,
+  theme.chartQual5,
+  theme.chartQual6,
+  theme.chartQual7,
+  theme.chartQual8,
+  theme.chartQual9,
+];
 
 const monthsFormat = new Intl.NumberFormat(undefined, {
   maximumFractionDigits: 1,
@@ -52,6 +66,7 @@ export function ExpensesReport({
   const format = useFormat();
   const accounts = useAccounts();
   const { grouped: categoryGroups } = useCategories();
+  const [focusedId, setFocusedId] = useState<string | null>(null);
   const [storedExcluded, setExcluded] = useLocalPref(
     'reports.expenses.excludedGroups',
   );
@@ -174,6 +189,19 @@ export function ExpensesReport({
       .map(({ id, name }) => ({ id, name })),
     { id: UNCATEGORIZED_ID, name: 'Uncategorized' },
   ];
+  // Colors follow the budget's group order, so they don't trade places when
+  // spending does
+  const colors = new Map<string, string>(
+    expenseGroups.map((group, i) => [
+      group.id,
+      GROUP_COLORS[i % GROUP_COLORS.length],
+    ]),
+  );
+  const countedGroups = data.groups.filter(group => !group.isExcluded);
+  const order = expenseGroups.map(group => group.id);
+  const legendGroups = [...countedGroups].sort(
+    (a, b) => order.indexOf(a.id) - order.indexOf(b.id),
+  );
   const countedGroupCount = expenseGroups.filter(
     group => !excluded.has(group.id),
   ).length;
@@ -373,8 +401,22 @@ export function ExpensesReport({
 
       {(data.groups.length > 0 || Boolean(data.monthToDate?.amount)) && (
         <>
-          <ExpensesChart data={data} />
-          {data.groups.length > 0 && <ExpensesTable data={data} />}
+          {legendGroups.length > 0 && (
+            <ChartLegend
+              data-testid="expenses-legend"
+              groups={legendGroups}
+              total={{ id: 'total', name: 'Average' }}
+              colors={colors}
+              isTotalDashed
+              onFocusItem={setFocusedId}
+            />
+          )}
+          <ExpensesChart
+            data={data}
+            groups={countedGroups}
+            colors={colors}
+            focusedId={focusedId}
+          />
         </>
       )}
     </View>

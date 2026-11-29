@@ -1,31 +1,58 @@
+import { useState } from 'react';
+
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import { css } from '@emotion/css';
 
 import { ColorSwatch } from './ColorSwatch';
-import type { NetWorthRow } from './netWorth';
+import { LineSwatch } from './LineSwatch';
 
-type NetWorthLegendProps = {
-  groups: readonly NetWorthRow[];
-  total: NetWorthRow;
+type LegendItem = { id: string; name: string };
+
+type ChartLegendProps = {
+  /** The bars' groups, each in its color */
+  groups: readonly LegendItem[];
+  /** The line drawn over the bars */
+  total: LegendItem;
   colors: ReadonlyMap<string, string>;
-  /** Called with an item's id when it's pointed at, and null once it isn't */
+  /** Whether the line is dashed */
+  isTotalDashed?: boolean;
+  'data-testid'?: string;
+  /**
+   * Called with the id of the item pointed at, or else the one clicked to
+   * pin it, and with null when there's neither
+   */
   onFocusItem: (id: string | null) => void;
 };
 
-/** Names the chart's bars and line, and reports the item being pointed at. */
-export function NetWorthLegend({
+/**
+ * Names a chart's bars and line, and reports the item being pointed at.
+ * Clicking an item pins it, so it stays focused while the pointer moves
+ * over the chart; clicking it again unpins it.
+ */
+export function ChartLegend({
   groups,
   total,
   colors,
+  isTotalDashed = false,
+  'data-testid': testId,
   onFocusItem,
-}: NetWorthLegendProps) {
+}: ChartLegendProps) {
+  const [pointedId, setPointedId] = useState<string | null>(null);
+  const [pinnedId, setPinnedId] = useState<string | null>(null);
+
+  function update(pointed: string | null, pinned: string | null) {
+    setPointedId(pointed);
+    setPinnedId(pinned);
+    onFocusItem(pointed ?? pinned);
+  }
+
   return (
     <View
       role="group"
       aria-label="Chart legend"
-      data-testid="net-worth-legend"
+      data-testid={testId}
       // Two rows, as tall as the header beside it, filling columns left to
       // right as groups are added
       style={{
@@ -41,10 +68,12 @@ export function NetWorthLegend({
         <button
           key={row.id}
           type="button"
-          onMouseEnter={() => onFocusItem(row.id)}
-          onMouseLeave={() => onFocusItem(null)}
-          onFocus={() => onFocusItem(row.id)}
-          onBlur={() => onFocusItem(null)}
+          aria-pressed={pinnedId === row.id}
+          onMouseEnter={() => update(row.id, pinnedId)}
+          onMouseLeave={() => update(null, pinnedId)}
+          onFocus={() => update(row.id, pinnedId)}
+          onBlur={() => update(null, pinnedId)}
+          onClick={() => update(pointedId, pinnedId === row.id ? null : row.id)}
           className={css({
             all: 'unset',
             display: 'flex',
@@ -53,8 +82,8 @@ export function NetWorthLegend({
             padding: '6px 10px',
             borderRadius: 4,
             fontSize: 13,
-            cursor: 'default',
-            ':hover, :focus-visible': {
+            cursor: 'pointer',
+            ':hover, :focus-visible, &[aria-pressed="true"]': {
               backgroundColor: theme.tableRowBackgroundHover,
             },
             ':focus-visible': {
@@ -62,7 +91,9 @@ export function NetWorthLegend({
             },
           })}
         >
-          {row === total ? (
+          {row === total && isTotalDashed ? (
+            <LineSwatch color={theme.pageText} isDashed />
+          ) : row === total ? (
             <View
               aria-hidden
               style={{
