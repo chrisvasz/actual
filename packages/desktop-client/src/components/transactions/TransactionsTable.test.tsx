@@ -1173,12 +1173,15 @@ describe('Transactions', () => {
   });
 
   test('an off budget transaction can be split', async () => {
-    const offBudgetTransactions = generateTransactions(5, [6]).map(t => ({
+    const offBudgetTransactions: TransactionEntity[] = generateTransactions(
+      5,
+      [6],
+    ).map(t => ({
       ...t,
       account: accounts[1].id,
       category: undefined,
     }));
-    let transactions = offBudgetTransactions;
+    let transactions: TransactionEntity[] = offBudgetTransactions;
     const { container } = renderTransactions({
       transactions: offBudgetTransactions,
       currentAccountId: accounts[1].id,
