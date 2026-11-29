@@ -249,6 +249,7 @@ async function readGitHead(): Promise<string> {
 export default defineConfig(async ({ mode, command }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const isVitest = process.env.VITEST === 'true';
+  const isE2eBuild = process.env.E2E_BUILD === 'true';
 
   // The commit this bundle was built from, shown in Settings. CI passes it in
   // (the Docker build has no real .git — see sync-server.Dockerfile); locally
@@ -290,7 +291,10 @@ export default defineConfig(async ({ mode, command }) => {
     build: {
       minify: 'oxc',
       target: 'es2022',
-      sourcemap: true,
+      // E2E CI builds skip sourcemaps and the gzip size report, which only
+      // slow the build down there
+      sourcemap: !isE2eBuild,
+      reportCompressedSize: !isE2eBuild,
       outDir: 'build',
       assetsDir: 'static',
       manifest: true,

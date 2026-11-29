@@ -1,23 +1,17 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './fixtures';
+import { expect, openTestBudget, test } from './fixtures';
 import type { AccountPage } from './page-models/account-page';
-import { ConfigurationPage } from './page-models/configuration-page';
 import { Navigation } from './page-models/navigation';
 
 test.describe('Transactions', () => {
   let page: Page;
   let navigation: Navigation;
   let accountPage: AccountPage;
-  let configurationPage: ConfigurationPage;
 
   test.beforeEach(async ({ browser }) => {
-    page = await browser.newPage();
+    ({ page } = await openTestBudget(browser));
     navigation = new Navigation(page);
-    configurationPage = new ConfigurationPage(page);
-
-    await page.goto('/');
-    await configurationPage.createTestFile();
 
     accountPage = await navigation.goToAccountPage('Ally Savings');
   });

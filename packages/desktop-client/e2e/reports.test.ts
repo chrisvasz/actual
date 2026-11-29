@@ -1,17 +1,13 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './fixtures';
-import { ConfigurationPage } from './page-models/configuration-page';
+import { expect, openTestBudget, test } from './fixtures';
 
 test.describe('Reports', () => {
   let page: Page;
 
   test.beforeEach(async ({ browser }) => {
-    page = await browser.newPage();
-    const configurationPage = new ConfigurationPage(page);
+    ({ page } = await openTestBudget(browser));
 
-    await page.goto('/');
-    await configurationPage.createTestFile();
     await page.getByRole('link', { name: 'Reports' }).click();
     await page.getByTestId('net-worth-report').waitFor();
   });

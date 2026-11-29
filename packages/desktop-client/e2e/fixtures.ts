@@ -1,6 +1,9 @@
 import { test as base, expect as baseExpect } from '@playwright/test';
 import type { Browser, Locator, Page } from '@playwright/test';
 
+import { BudgetPage } from './page-models/budget-page';
+import { testBudgetStatePath } from './test-budget-state';
+
 /**
  * Disable CSS transitions and animations globally in e2e (non-VRT) runs.
  * The Modal component's 100ms opacity transition races with Playwright's
@@ -94,3 +97,22 @@ export const expect = baseExpect.extend({
     };
   },
 });
+
+/**
+ * Opens a new page with its own copy of the demo budget that global setup
+ * built, already loaded on the budget page. Much cheaper than clicking
+ * "Try the demo" in every test.
+ */
+export async function openTestBudget(browser: Browser) {
+  const baseURL = test.info().project.use.baseURL;
+  if (!baseURL) {
+    throw new Error('openTestBudget needs a baseURL');
+  }
+  const page = await browser.newPage({
+    storageState: testBudgetStatePath(baseURL),
+  });
+  await page.goto('/');
+  const budgetPage = new BudgetPage(page);
+  await budgetPage.waitFor();
+  return { page, budgetPage };
+}

@@ -1,24 +1,17 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './fixtures';
-import { ConfigurationPage } from './page-models/configuration-page';
+import { expect, openTestBudget, test } from './fixtures';
 import { Navigation } from './page-models/navigation';
 import type { PayeesPage } from './page-models/payees-page';
 
 test.describe('Payees', () => {
   let page: Page;
-  let configurationPage: ConfigurationPage;
   let navigation: Navigation;
   let payeesPage: PayeesPage;
 
   test.beforeEach(async ({ browser }) => {
-    page = await browser.newPage();
+    ({ page } = await openTestBudget(browser));
     navigation = new Navigation(page);
-    configurationPage = new ConfigurationPage(page);
-
-    // Navigate to the root URL and create a fresh test file
-    await page.goto('/');
-    await configurationPage.createTestFile();
 
     // Navigate to the Payees page before each test
     payeesPage = await navigation.goToPayeesPage();

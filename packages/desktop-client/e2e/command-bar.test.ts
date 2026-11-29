@@ -1,18 +1,12 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './fixtures';
-import { ConfigurationPage } from './page-models/configuration-page';
+import { expect, openTestBudget, test } from './fixtures';
 
 test.describe('Command bar', () => {
   let page: Page;
-  let configurationPage: ConfigurationPage;
 
   test.beforeEach(async ({ browser }) => {
-    page = await browser.newPage();
-    configurationPage = new ConfigurationPage(page);
-
-    await page.goto('/');
-    await configurationPage.createTestFile();
+    ({ page } = await openTestBudget(browser));
 
     // Move mouse to corner of the screen;
     // sometimes the mouse hovers on a budget element thus rendering an input box
