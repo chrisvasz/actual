@@ -26,7 +26,16 @@ export function NetWorthLegend({
       role="group"
       aria-label="Chart legend"
       data-testid="net-worth-legend"
-      style={{ flexDirection: 'row', flexWrap: 'wrap' }}
+      // Two rows, as tall as the header beside it, filling columns left to
+      // right as groups are added
+      style={{
+        display: 'grid',
+        gridTemplateRows: 'repeat(2, auto)',
+        gridAutoFlow: 'column',
+        justifyContent: 'start',
+        columnGap: 4,
+        marginLeft: 'auto',
+      }}
     >
       {[...groups, total].map(row => (
         <button
