@@ -8,6 +8,7 @@ import {
 import { appendWhere } from '#server/aql/compiler';
 import * as db from '#server/db';
 import type { QueryState } from '#shared/query';
+import { uncategorizedCountQuery } from '#shared/uncategorized';
 
 import {
   beginTotalsUpdate,
@@ -16,6 +17,7 @@ import {
   getTotalsGroups,
 } from './transaction-totals';
 import type { TotalsGroup } from './transaction-totals';
+import { countUncategorizedTransactions } from './uncategorized-count';
 
 // Cells the client binds to an AQL query, like an account's balance. Each one
 // keeps its last result and runs again whenever an applied change touches a
@@ -183,15 +185,28 @@ function findTotals(cell: QueryCell): CellTotals | null {
   return shape && groups ? { ...shape, groups } : null;
 }
 
+// Queries counted in full some faster way than running them, by query key.
+// The changed rows are still counted with the query.
+const FULL_RUNS = new Map<string, () => unknown>([
+  [
+    JSON.stringify(uncategorizedCountQuery().serialize()),
+    countUncategorizedTransactions,
+  ],
+]);
+
+/** How a cell bound to `query` is computed in full, if not by running it. */
+export function getFullRun(query: QueryState): (() => unknown) | undefined {
+  return FULL_RUNS.get(JSON.stringify(query));
+}
+
 // Runs the cell's query and returns whether it succeeded. A failing query
 // keeps its last value.
 function run(cell: QueryCell): boolean {
   try {
-    cell.value = aqlCompiledQuery(
-      cell.query,
-      cell.sql.sqlPieces,
-      cell.sql.state,
-    );
+    const fullRun = getFullRun(cell.query);
+    cell.value = fullRun
+      ? fullRun()
+      : aqlCompiledQuery(cell.query, cell.sql.sqlPieces, cell.sql.state);
     cell.isCurrent = true;
     return true;
   } catch (e) {
