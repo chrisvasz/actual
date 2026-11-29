@@ -200,3 +200,34 @@ describe('PayeeAutocomplete.getPayeeSuggestions', () => {
     ).toStrictEqual(['Google', 'AAA Google']);
   });
 });
+
+describe('PayeeAutocomplete escape', () => {
+  test('keeps showing the chosen payee after escaping a search and leaving', async () => {
+    const onSelect = vi.fn();
+    render(
+      <TestProviders>
+        <button type="button">Elsewhere</button>
+        <PayeeAutocomplete
+          {...defaultProps}
+          type="single"
+          value="bob-id"
+          embedded={false}
+          onSelect={onSelect}
+        />
+      </TestProviders>,
+    );
+    const input = screen.getByRole<HTMLInputElement>('textbox');
+    expect(input.value).toBe('Bob');
+
+    await userEvent.click(input);
+    await userEvent.clear(input);
+    await userEvent.type(input, 'Ali');
+    await userEvent.keyboard('{Escape}');
+    expect(input.value).toBe('Bob');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Elsewhere' }));
+    await waitForAutocomplete();
+    expect(input.value).toBe('Bob');
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+});

@@ -601,7 +601,11 @@ function SingleAutocomplete<T extends AutocompleteItem>({
 
                         setValue(getItemName(originalItem));
                         setSelectedItem(
-                          findItem(strict, suggestions, originalItem),
+                          findItem(
+                            strict,
+                            suggestions,
+                            originalItem && getItemId(originalItem),
+                          ),
                         );
                         setHighlightedIndex(null);
                         if (embedded) {
