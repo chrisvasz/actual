@@ -19,8 +19,8 @@ export const RegisterScrollContext = createContext<RegisterScrollState>({
 
 /**
  * The account page's shared scroll: wheel scrolling anywhere on the page
- * first slides the collapsible part of the header (the loan payoff panel)
- * away, then scrolls the transactions.
+ * first slides the collapsible part of the header (the account's panel, see
+ * `ScrollAwayPanel`) away, then scrolls the transactions.
  */
 export function useRegisterScroll() {
   return useContext(RegisterScrollContext);
