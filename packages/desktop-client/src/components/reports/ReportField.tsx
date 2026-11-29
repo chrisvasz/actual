@@ -16,7 +16,7 @@ export function ReportField({ label, htmlFor, children }: ReportFieldProps) {
     <View style={{ gap: 4 }}>
       <label
         htmlFor={htmlFor}
-        style={{ fontSize: 12, color: theme.pageTextSubdued }}
+        style={{ fontSize: 12, color: theme.pageTextLight }}
       >
         {label}
       </label>

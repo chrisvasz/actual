@@ -250,29 +250,6 @@ export function LoanPayoffChart({
           </View>
         )}
       </View>
-
-      <View
-        role="group"
-        aria-label="Chart legend"
-        style={{
-          flexDirection: 'row',
-          flexWrap: 'wrap',
-          columnGap: 20,
-          rowGap: 6,
-          paddingLeft: MARGIN.left,
-          fontSize: 13,
-        }}
-      >
-        {series.map(s => (
-          <View
-            key={s.id}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
-          >
-            <LineSwatch color={s.color} isDashed={s.isProjection} />
-            <Text>{s.name}</Text>
-          </View>
-        ))}
-      </View>
     </View>
   );
 }
