@@ -1,5 +1,5 @@
 import { q } from '@actual-app/core/shared/query';
-import type { AccountEntity } from '@actual-app/core/types/models';
+import type { AccountEntity, PayeeEntity } from '@actual-app/core/types/models';
 
 import { useLiveQuery } from '#hooks/useLiveQuery';
 
@@ -9,11 +9,12 @@ import { RECONCILIATION_NOTES } from './contributionLimit';
  * The total of an account's deposits dated in `year`, as contributions
  * toward its yearly limit. The starting balance and the adjustments
  * reconciling makes, which is how investment gains usually come in, are left
- * out.
+ * out. Given a `payee`, only its deposits count.
  */
 export function useYearContributions(
   accountId: AccountEntity['id'],
   year: string,
+  payee?: PayeeEntity['id'] | null,
 ): number {
   const { data } = useLiveQuery<{ amount: number | null }>(
     () =>
@@ -24,9 +25,10 @@ export function useYearContributions(
           amount: { $gt: 0 },
           starting_balance_flag: false,
           notes: { $ne: RECONCILIATION_NOTES },
+          ...(payee && { payee }),
         })
         .select([{ amount: { $sum: '$amount' } }]),
-    [accountId, year],
+    [accountId, year, payee],
   );
   return data?.[0]?.amount ?? 0;
 }
