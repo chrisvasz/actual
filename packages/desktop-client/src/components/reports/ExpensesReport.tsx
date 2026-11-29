@@ -266,7 +266,7 @@ export function ExpensesReport({
               <Text style={{ fontSize: 13, color: theme.pageTextLight }}>
                 {runway.months === 0
                   ? 'Your cash is used up'
-                  : `Lasts until about ${monthUtils.format(runway.untilMonth, 'MMMM yyyy')}`}
+                  : `until ${monthUtils.format(runway.untilMonth, 'MMM yyyy')}`}
               </Text>
             )}
           </View>
