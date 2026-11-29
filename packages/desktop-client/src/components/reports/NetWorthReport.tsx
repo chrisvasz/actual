@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
@@ -22,6 +24,7 @@ import {
 } from './netWorth';
 import type { MonthlyAccountSum } from './netWorth';
 import { NetWorthChart } from './NetWorthChart';
+import { NetWorthLegend } from './NetWorthLegend';
 import { PercentChange } from './PercentChange';
 
 const GROUP_COLORS = [
@@ -46,6 +49,7 @@ export function NetWorthReport({ start, end }: NetWorthReportProps) {
   const format = useFormat();
   const accounts = useAccounts();
   const accountGroups = useAccountGroups();
+  const [focusedId, setFocusedId] = useState<string | null>(null);
 
   const { data: sums } = useLiveQuery<MonthlyAccountSum>(
     () =>
@@ -77,7 +81,7 @@ export function NetWorthReport({ start, end }: NetWorthReportProps) {
     (a, b) => order.indexOf(a.id) - order.indexOf(b.id),
   );
 
-  const baselineLabel = monthUtils.format(data.baselineMonth, 'MMMM yyyy');
+  const baselineLabel = monthUtils.format(data.baselineMonth, 'MMM yyyy');
 
   return (
     <View
@@ -90,50 +94,68 @@ export function NetWorthReport({ start, end }: NetWorthReportProps) {
         gap: 24,
       }}
     >
-      <View style={{ gap: 2 }}>
-        <Text
-          style={{
-            fontSize: 13,
-            fontWeight: 500,
-            color: theme.tableHeaderText,
-          }}
-        >
-          Net worth
-        </Text>
-        <View
-          style={{
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            alignItems: 'baseline',
-            columnGap: 12,
-          }}
-        >
-          <FinancialText
-            data-testid="net-worth-total"
-            style={{ fontSize: 30, fontWeight: 600, lineHeight: 1.3 }}
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          justifyContent: 'space-between',
+          alignItems: 'flex-start',
+          gap: 16,
+        }}
+      >
+        <View style={{ gap: 2 }}>
+          <Text
+            style={{
+              fontSize: 13,
+              fontWeight: 500,
+              color: theme.tableHeaderText,
+            }}
           >
-            {format(data.total.balance, 'financial')}
-          </FinancialText>
+            Net worth
+          </Text>
           <View
             style={{
               flexDirection: 'row',
+              flexWrap: 'wrap',
               alignItems: 'baseline',
-              gap: 6,
-              fontSize: 13,
+              columnGap: 12,
             }}
           >
-            <PercentChange
-              change={data.total.change}
-              isGood={data.total.changeAmount > 0}
-              style={{ fontWeight: 600 }}
-            />
-            <Text style={{ color: theme.pageTextSubdued }}>
-              {data.total.change == null
-                ? `No percentage: net worth was at or below zero in ${baselineLabel}`
-                : `since ${baselineLabel}`}
-            </Text>
+            <FinancialText
+              data-testid="net-worth-total"
+              style={{ fontSize: 30, fontWeight: 600, lineHeight: 1.3 }}
+            >
+              {format(data.total.balance, 'financial')}
+            </FinancialText>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'baseline',
+                gap: 6,
+                fontSize: 13,
+              }}
+            >
+              <PercentChange
+                change={data.total.change}
+                isGood={data.total.changeAmount > 0}
+                style={{ fontWeight: 600 }}
+              />
+              <Text style={{ color: theme.pageTextSubdued }}>
+                {data.total.change == null
+                  ? `No percentage: net worth was at or below zero in ${baselineLabel}`
+                  : `since ${baselineLabel}`}
+              </Text>
+            </View>
           </View>
         </View>
+        {data.groups.length > 0 && (
+          <NetWorthLegend
+            groups={legendGroups}
+            total={data.total}
+            colors={colors}
+            onFocusItem={setFocusedId}
+          />
+        )}
       </View>
 
       {data.groups.length === 0 ? (
@@ -141,11 +163,7 @@ export function NetWorthReport({ start, end }: NetWorthReportProps) {
           Add accounts and transactions to see your net worth over time.
         </Text>
       ) : (
-        <NetWorthChart
-          data={data}
-          colors={colors}
-          legendGroups={legendGroups}
-        />
+        <NetWorthChart data={data} colors={colors} focusedId={focusedId} />
       )}
     </View>
   );
