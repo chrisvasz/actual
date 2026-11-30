@@ -110,15 +110,6 @@ export function BackupRestore() {
     setError(null);
   }
 
-  function onClose() {
-    setIsOpen(false);
-    setBackups(null);
-    setSelected(null);
-    setBudgets(null);
-    setRestored(null);
-    setError(null);
-  }
-
   if (!isOpen) {
     return (
       <Button onPress={() => setIsOpen(true)}>Restore from a backup…</Button>
