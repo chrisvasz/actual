@@ -166,6 +166,7 @@ describe('employer match', () => {
     id: 'k',
     kind: '401k',
     contribution_payee: 'payroll',
+    match_payee: 'employer',
     employer_match: null,
   } as AccountEntity;
   const deposits = [
@@ -175,8 +176,8 @@ describe('employer match', () => {
     { account: 'other', payee: 'employer', amount: 900_000 },
   ];
 
-  it("counts other payees' deposits over the last 12 months", () => {
-    expect(yearlyMatchOf(k401, deposits)).toBe(600_000);
+  it("counts the match payee's deposits over the last 12 months", () => {
+    expect(yearlyMatchOf(k401, deposits)).toBe(500_000);
   });
 
   it('uses the set match over the deposits', () => {
@@ -185,10 +186,8 @@ describe('employer match', () => {
     );
   });
 
-  it("can't tell the match apart without a contribution payee", () => {
-    expect(yearlyMatchOf({ ...k401, contribution_payee: null }, deposits)).toBe(
-      0,
-    );
+  it("can't tell the match apart without a match payee", () => {
+    expect(yearlyMatchOf({ ...k401, match_payee: null }, deposits)).toBe(0);
   });
 
   it('is 0 for accounts other than a 401(k)', () => {
@@ -205,6 +204,13 @@ describe('employer match', () => {
       withdrawal_tax_rate: null,
     } as AccountEntity;
     expect(fiAccountOf(account, 0, 600_000).monthlyDeposit).toBe(250_000);
+  });
+});
+
+describe('fees', () => {
+  it('come off the return', () => {
+    const account = { kind: '401k', expected_return: 6 } as AccountEntity;
+    expect(fiAccountOf(account, 0, 0, 0.25).annualReturn).toBe(5.75);
   });
 });
 

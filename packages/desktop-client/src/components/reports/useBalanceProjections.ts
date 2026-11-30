@@ -6,7 +6,8 @@ import { useLiveQuery } from '#hooks/useLiveQuery';
 
 import { projectBalance } from './balanceProjection';
 import type { BalanceProjection } from './balanceProjection';
-import { useMatchBetween } from './useYearContributions';
+import { feeRateFrom, feeRateOf } from './fees';
+import { useFeesBetween, useMatchBetween } from './useYearContributions';
 
 type BalanceProjections = {
   /** The account's balance today, in integer cents */
@@ -21,6 +22,13 @@ type BalanceProjections = {
   /** A 401(k)'s match deposited over the last 12 months, counting this one */
   recentMatch: number;
   /**
+   * The yearly fee rate taken off the return, a percentage: its set rate, or
+   * the last 12 months' when it's not set
+   */
+  feeRate: number;
+  /** The fee rate charged over the last 12 months, counting this one */
+  recentFeeRate: number;
+  /**
    * With `yearlyContribution` and `yearlyMatch` going in each year, null
    * until a return and year are set
    */
@@ -30,8 +38,8 @@ type BalanceProjections = {
 /**
  * Where a 401(k) or investment account gets to by the end of its target year at its
  * expected return with its planned yearly contribution, and a 401(k)'s
- * employer match on top of it, going in. The return
- * is after inflation, so it reads in today's dollars.
+ * employer match on top of it, going in, at its return less its fees. The
+ * return is after inflation, so it reads in today's dollars.
  */
 export function useBalanceProjections(
   account: AccountEntity,
@@ -55,6 +63,20 @@ export function useBalanceProjections(
   const recentMatch = useMatchBetween(account, yearAgo, today);
   const yearlyMatch =
     account.kind === '401k' ? (account.employer_match ?? recentMatch) : 0;
+  const { data: startData } = useLiveQuery<{ amount: number | null }>(
+    () =>
+      q('transactions')
+        .filter({ account: accountId, date: { $lt: yearAgo } })
+        .options({ splits: 'none' })
+        .select([{ amount: { $sum: '$amount' } }]),
+    [accountId, yearAgo],
+  );
+  const recentFeeRate = feeRateFrom({
+    fees: useFeesBetween(account, yearAgo, today),
+    startBalance: startData?.[0]?.amount ?? 0,
+    endBalance: balance,
+  });
+  const feeRate = feeRateOf(account, recentFeeRate);
   const annualReturn = account.expected_return;
   const targetYear = account.target_year;
 
@@ -64,6 +86,8 @@ export function useBalanceProjections(
       yearlyContribution,
       yearlyMatch,
       recentMatch,
+      feeRate,
+      recentFeeRate,
       withContributions: null,
     };
   }
@@ -73,10 +97,12 @@ export function useBalanceProjections(
     yearlyContribution,
     yearlyMatch,
     recentMatch,
+    feeRate,
+    recentFeeRate,
     withContributions: projectBalance({
       balance,
       yearlyDeposits: yearlyContribution + yearlyMatch,
-      annualReturn,
+      annualReturn: annualReturn - feeRate,
       targetYear,
       today,
     }),

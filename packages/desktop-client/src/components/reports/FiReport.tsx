@@ -16,6 +16,7 @@ import { useLocalPref } from '#hooks/useLocalPref';
 
 import { ChecklistPicker } from './ChecklistPicker';
 import { computeExpenses, countedMonths } from './expenses';
+import { feeRateOf, recentFeeRateOf } from './fees';
 import { FiChart } from './FiChart';
 import type { FiSeries } from './FiChart';
 import {
@@ -31,7 +32,7 @@ import {
 import { ReportField } from './ReportField';
 import { ReportStat } from './ReportStat';
 import { useMonthlyExpenseSums } from './useMonthlyExpenseSums';
-import { useDepositsByPayee } from './useYearContributions';
+import { useChargesByPayee, useDepositsByPayee } from './useYearContributions';
 import { DEFAULT_WITHDRAWAL_RATE } from './withdrawal';
 
 /** Spending defaults to the nearest this, in cents a year */
@@ -123,16 +124,43 @@ export function FiReport({ earliestMonth }: FiReportProps) {
   const invested = choices.filter(account => pickedIds.has(account.id));
   // A 401(k)'s match follows the last 12 months when it isn't set, as on
   // its Projected item
-  const recentDeposits = useDepositsByPayee(
-    monthUtils.firstDayOfMonth(monthUtils.subMonths(currentMonth, 11)),
-    monthUtils.currentDay(),
+  const yearAgo = monthUtils.firstDayOfMonth(
+    monthUtils.subMonths(currentMonth, 11),
   );
+  const recentDeposits = useDepositsByPayee(yearAgo, monthUtils.currentDay());
   const matches = invested.map(account =>
     yearlyMatchOf(account, recentDeposits),
   );
-  const own = invested.map((account, i) =>
-    fiAccountOf(account, balances.get(account.id) ?? 0, matches[i]),
+  // Fees come off each account's return, the last 12 months' rate when it
+  // isn't set, as on its Projected item
+  const recentCharges = useChargesByPayee(yearAgo, monthUtils.currentDay());
+  const { data: yearAgoRows } = useLiveQuery<{
+    account: string;
+    amount: number;
+  }>(
+    () =>
+      q('transactions')
+        .filter({ date: { $lt: yearAgo } })
+        .groupBy('account')
+        .select(['account', { amount: { $sum: '$amount' } }]),
+    [yearAgo],
   );
+  const yearAgoBalances = new Map(
+    (yearAgoRows ?? []).map(row => [row.account, row.amount]),
+  );
+  const own = invested.map((account, i) => {
+    const balance = balances.get(account.id) ?? 0;
+    const feeRate = feeRateOf(
+      account,
+      recentFeeRateOf(
+        account,
+        recentCharges,
+        yearAgoBalances.get(account.id) ?? 0,
+        balance,
+      ),
+    );
+    return fiAccountOf(account, balance, matches[i], feeRate);
+  });
   const hasMatch = matches.some(match => match > 0);
 
   const defaults: Assumptions = {

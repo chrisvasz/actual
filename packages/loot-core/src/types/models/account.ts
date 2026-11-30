@@ -66,4 +66,11 @@ export type AccountEntity = {
    * not set, leaving no match to find
    */
   match_payee: PayeeEntity['id'] | null;
+  /** The payee an account's fees are charged under; null when not set */
+  fee_payee: PayeeEntity['id'] | null;
+  /**
+   * The yearly fee rate a projection takes off the return, as a percentage
+   * like 0.25; null follows the fees charged over the last 12 months
+   */
+  fee_rate: number | null;
 };

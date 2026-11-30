@@ -38,10 +38,10 @@ const KIND_DESCRIPTIONS: Record<AccountKind | '', string> = {
     "The account's page shows when the mortgage will be paid off, and its balances read as equity, what's owed and the home's value. Keep the loan's payments cleared and the home's value uncleared. Use the rate interest is charged at, not the APR, and your monthly principal and interest payment, leaving out escrow.",
   loan: "The account's page shows when the loan will be paid off. Use the rate interest is charged at, not the APR, and your monthly principal and interest payment, leaving out escrow.",
   '401k':
-    "The account's page shows this year's contributions against the limit, and where the balance could get to by a target year. Pick the payer your own contributions come from, like your employer's payroll; without one, every deposit counts. Pick the match payer your employer's match comes from, so the projection starts from the match deposited over the last 12 months.",
+    "The account's page shows this year's contributions against the limit, and where the balance could get to by a target year. Pick the payer your own contributions come from, like your employer's payroll; without one, every deposit counts. Pick the match payer your employer's match comes from, so the projection starts from the match deposited over the last 12 months. Pick the fee payee its fees are charged under, so the projection starts from the fees charged over the last 12 months.",
   hsa: "The account's page shows this year's contributions against the limit, your employer's included. Every deposit counts except the starting balance.",
   investment:
-    "The account's page shows where the balance could get to by a target year.",
+    "The account's page shows where the balance could get to by a target year. Pick the fee payee its fees are charged under, so the projection starts from the fees charged over the last 12 months.",
 };
 
 type AccountDetailsModalProps = {
@@ -50,8 +50,9 @@ type AccountDetailsModalProps = {
 
 /**
  * Picks what kind of account it is, which decides the panels its page shows,
- * and edits what those panels can't: a loan's interest rate and payment, and
- * the payees a 401(k)'s contributions and match come from. The yearly limit
+ * and edits what those panels can't: a loan's interest rate and payment, the
+ * payees a 401(k)'s contributions and match come from, and the payee a
+ * projected account's fees are charged under. The yearly limit
  * and projection are set on the panels themselves. Details of other kinds are
  * cleared on save.
  */
@@ -70,6 +71,7 @@ export function AccountDetailsModal({ accountId }: AccountDetailsModalProps) {
   const typedMinimum = useRef<number | null>(null);
   const [payee, setPayee] = useState(account?.contribution_payee ?? null);
   const [matchPayee, setMatchPayee] = useState(account?.match_payee ?? null);
+  const [feePayee, setFeePayee] = useState(account?.fee_payee ?? null);
 
   return (
     <Modal name="account-details" containerProps={{ style: { width: 520 } }}>
@@ -95,6 +97,8 @@ export function AccountDetailsModal({ accountId }: AccountDetailsModalProps) {
               contribution_limit: hasLimit ? undefined : null,
               contribution_payee: kind === '401k' ? payee : null,
               match_payee: kind === '401k' ? matchPayee : null,
+              fee_payee: isProjected ? feePayee : null,
+              fee_rate: unlessProjected,
               roth_share: kind === '401k' ? undefined : null,
               expected_return: unlessProjected,
               target_year: unlessProjected,
@@ -219,6 +223,34 @@ export function AccountDetailsModal({ accountId }: AccountDetailsModalProps) {
                         inputProps={{
                           id: 'account-details-match-payer',
                           placeholder: 'No match',
+                        }}
+                      />
+                    </View>
+                  </ReportField>
+                </View>
+              )}
+
+              {hasProjection(kind) && (
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    gap: 12,
+                    marginTop: kind === '401k' ? 12 : 0,
+                  }}
+                >
+                  <ReportField
+                    label="Fee payee"
+                    htmlFor="account-details-fee-payee"
+                  >
+                    <View style={{ width: 230 }}>
+                      <PayeeAutocomplete
+                        value={feePayee}
+                        showMakeTransfer={false}
+                        openOnFocus
+                        onSelect={id => setFeePayee(id || null)}
+                        inputProps={{
+                          id: 'account-details-fee-payee',
+                          placeholder: 'No fees',
                         }}
                       />
                     </View>

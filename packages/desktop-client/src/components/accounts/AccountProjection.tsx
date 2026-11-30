@@ -25,6 +25,7 @@ import { WithdrawalsStat } from './WithdrawalsStat';
 const MAX_RETURN = 20;
 const MAX_WITHDRAWAL_RATE = 10;
 const MAX_TAX_RATE = 60;
+const MAX_FEE_RATE = 5;
 
 type AccountProjectionProps = {
   account: AccountEntity;
@@ -47,6 +48,8 @@ export function AccountProjection({ account }: AccountProjectionProps) {
     yearlyContribution,
     yearlyMatch,
     recentMatch,
+    feeRate,
+    recentFeeRate,
     withContributions,
   } = useBalanceProjections(account);
   const [openPanel] = useOpenPanel(account.id);
@@ -190,7 +193,27 @@ export function AccountProjection({ account }: AccountProjectionProps) {
                 }}
               />
             </SentenceField>{' '}
-            return after inflation until{' '}
+            return after inflation, less{' '}
+            <SentenceField label="Yearly fees" htmlFor="projection-fees">
+              <GrowingNumberInput
+                key={account.id}
+                id="projection-fees"
+                type="number"
+                suffix="%"
+                value={feeRate}
+                onUpdate={percent => {
+                  const rate = Math.min(percent ?? 0, MAX_FEE_RATE);
+                  // Left at the last 12 months', it keeps following them
+                  save(
+                    'fee_rate',
+                    account.fee_rate == null && rate === recentFeeRate
+                      ? null
+                      : rate,
+                  );
+                }}
+              />
+            </SentenceField>{' '}
+            in fees, until{' '}
             <SentenceField label="Target year" htmlFor="projection-year">
               <GrowingNumberInput
                 key={account.id}
