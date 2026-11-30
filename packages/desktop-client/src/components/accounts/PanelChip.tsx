@@ -64,7 +64,9 @@ export function PanelChip({
         borderBottomColor: isJoined ? theme.tableBackground : tabBorder,
         borderRadius: isJoined ? '6px 6px 0 0' : 6,
         padding: `4px 9px ${PANEL_TAB_REACH}px`,
-        margin: `-5px 0 -${PANEL_TAB_REACH + 1}px -10px`,
+        // Pulled out by its padding and border on each side, so the gap to
+        // its neighbors matches the one between the plain balances
+        margin: `-5px -10px -${PANEL_TAB_REACH + 1}px -10px`,
         color: theme.pageText,
         // While closed the bare button's own hover background shows
         ...(isOpen && { backgroundColor: theme.tableBackground }),

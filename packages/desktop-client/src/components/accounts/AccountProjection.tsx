@@ -7,7 +7,10 @@ import type { AccountEntity } from '@actual-app/core/types/models';
 
 import { useUpdateAccount } from '#accounts';
 import { FinancialText } from '#components/FinancialText';
-import { parseTargetYear } from '#components/reports/balanceProjection';
+import {
+  formatEstimate,
+  parseTargetYear,
+} from '#components/reports/balanceProjection';
 import type { BalanceProjection } from '#components/reports/balanceProjection';
 import { ReportField } from '#components/reports/ReportField';
 import { ReportStat } from '#components/reports/ReportStat';
@@ -58,7 +61,7 @@ export function AccountProjection({ account }: AccountProjectionProps) {
   const money = (amount: number) => format(amount, 'financial');
   const hasTerms = account.expected_return != null && account.target_year;
   const growthNote = (projection: BalanceProjection) =>
-    `${money(projection.growth)} of it growth`;
+    `${formatEstimate(projection.growth)} of it growth`;
 
   return (
     // Right under the Projected item, whose tab reaches down to it
@@ -167,7 +170,7 @@ export function AccountProjection({ account }: AccountProjectionProps) {
               note={growthNote(withoutContributions)}
             >
               <FinancialText data-testid="projection-without-contributions">
-                {money(withoutContributions.projected)}
+                {formatEstimate(withoutContributions.projected)}
               </FinancialText>
             </ReportStat>
             <ReportStat
@@ -175,7 +178,7 @@ export function AccountProjection({ account }: AccountProjectionProps) {
               note={growthNote(withContributions)}
             >
               <FinancialText data-testid="projection-with-contributions">
-                {money(withContributions.projected)}
+                {formatEstimate(withContributions.projected)}
               </FinancialText>
             </ReportStat>
           </View>

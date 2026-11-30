@@ -1,6 +1,7 @@
 import type { AccountEntity } from '@actual-app/core/types/models';
 
 import { FinancialText } from '#components/FinancialText';
+import { formatEstimate } from '#components/reports/balanceProjection';
 import { useBalanceProjections } from '#components/reports/useBalanceProjections';
 import { useFormat } from '#hooks/useFormat';
 import { useLocalPref } from '#hooks/useLocalPref';
@@ -33,7 +34,7 @@ export function ProjectionStat({ account }: ProjectionStatProps) {
   const value = !hasTerms
     ? 'Add a return'
     : withContributions
-      ? format(withContributions.projected, 'financial')
+      ? formatEstimate(withContributions.projected)
       : 'Year is past';
 
   return (
