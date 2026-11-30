@@ -12,10 +12,8 @@ import { ReportField } from '#components/reports/ReportField';
 import { ReportStat } from '#components/reports/ReportStat';
 import { useYearContributions } from '#components/reports/useYearContributions';
 import { AmountInput } from '#components/util/AmountInput';
-import { useAccount } from '#hooks/useAccount';
 import { useFormat } from '#hooks/useFormat';
 import { useLocalPref } from '#hooks/useLocalPref';
-import { usePayee } from '#hooks/usePayee';
 
 import { PANEL_TAB_REACH } from './panelTab';
 import { ScrollAwayPanel } from './ScrollAwayPanel';
@@ -38,15 +36,6 @@ export function AccountContributionLimit({
   const today = monthUtils.currentDay();
   const year = monthUtils.getYear(today);
   const contributed = useYearContributions(account, year);
-  const payee = usePayee(
-    account.kind === '401k' ? account.contribution_payee : null,
-  );
-  const transferAccount = useAccount(payee?.transfer_acct ?? '');
-  const counted = payee?.transfer_acct
-    ? `Transfers from ${transferAccount?.name ?? 'another account'}`
-    : payee
-      ? `Deposits from ${payee.name}`
-      : 'Deposits';
   const [isOpen = false] = useLocalPref('accounts.contributionsOpen');
 
   if (!isOpen || account.closed) {
@@ -144,11 +133,11 @@ export function AccountContributionLimit({
 
         {hasLimit && <ContributionProgressBar progress={progress} />}
 
-        <Text style={{ fontSize: 13, color: theme.pageTextLight }}>
-          {hasLimit
-            ? `${counted} dated ${year} count, leaving out the starting balance and reconciliation adjustments.`
-            : 'Set a yearly limit to see how much is left to contribute.'}
-        </Text>
+        {!hasLimit && (
+          <Text style={{ fontSize: 13, color: theme.pageTextLight }}>
+            Set a yearly limit to see how much is left to contribute.
+          </Text>
+        )}
       </View>
     </ScrollAwayPanel>
   );

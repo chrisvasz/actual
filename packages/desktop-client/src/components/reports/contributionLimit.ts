@@ -1,8 +1,5 @@
 import * as monthUtils from '@actual-app/core/shared/months';
 
-/** Notes the reconcile flow puts on the transaction that fixes the balance */
-export const RECONCILIATION_NOTES = 'Reconciliation balance adjustment';
-
 export type ContributionProgress = {
   contributed: number;
   limit: number;

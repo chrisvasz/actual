@@ -3,13 +3,9 @@ import type { AccountEntity } from '@actual-app/core/types/models';
 
 import { useLiveQuery } from '#hooks/useLiveQuery';
 
-import { RECONCILIATION_NOTES } from './contributionLimit';
-
 /**
  * The total of an account's deposits dated in `year`, as contributions
- * toward its yearly limit. The starting balance and the adjustments
- * reconciling makes, which is how investment gains usually come in, are left
- * out. A 401(k) with a payer set counts only that payer's deposits, which
+ * toward its yearly limit, leaving out the starting balance. A 401(k) with a payer set counts only that payer's deposits, which
  * leaves out a match paid by another payee.
  */
 export function useYearContributions(
@@ -26,7 +22,6 @@ export function useYearContributions(
           date: { $gte: `${year}-01-01`, $lte: `${year}-12-31` },
           amount: { $gt: 0 },
           starting_balance_flag: false,
-          notes: { $ne: RECONCILIATION_NOTES },
           ...(payee && { payee }),
         })
         .select([{ amount: { $sum: '$amount' } }]),
