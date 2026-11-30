@@ -143,9 +143,18 @@ test.describe('Categories', () => {
       expect(await scroller.evaluate(el => el.scrollLeft)).toBe(scrollLeft);
     };
 
-    await categoryNames
+    // Clicked where it shows: a locator click would first scroll it into view
+    // the same way, before the rename starts
+    const box = await categoryNames
       .getByText('Food', { exact: true })
-      .click({ button: 'right' });
+      .boundingBox();
+    if (!box) {
+      throw new Error('The Food category name is not shown.');
+    }
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, {
+      button: 'right',
+    });
+    await expectNotScrolled();
     await page
       .getByRole('menu')
       .getByRole('button', { name: 'Rename' })
