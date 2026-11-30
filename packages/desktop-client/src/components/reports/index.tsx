@@ -1,63 +1,50 @@
+import { useResponsive } from '@actual-app/components/hooks/useResponsive';
+import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import * as monthUtils from '@actual-app/core/shared/months';
 import { q } from '@actual-app/core/shared/query';
 
-import { Page, PageHeader } from '#components/Page';
+import { Page } from '#components/Page';
 import { useLiveQuery } from '#hooks/useLiveQuery';
-import { useLocalPref } from '#hooks/useLocalPref';
 
 import { ExpensesReport } from './ExpensesReport';
 import { NetWorthReport } from './NetWorthReport';
-import { parseReportRange, resolveReportRange } from './reportRange';
-import { ReportRangePicker } from './ReportRangePicker';
 
 export function Reports() {
-  const [storedRange, setStoredRange] = useLocalPref('reports.range');
-  const range = parseReportRange(storedRange);
-
+  const { isNarrowWidth } = useResponsive();
   const earliestMonth = useEarliestMonth();
-  const currentMonth = monthUtils.currentMonth();
-  const { start, end } = resolveReportRange(range, currentMonth, earliestMonth);
 
+  const reports = (
+    <View data-testid="reports-page" style={{ gap: 20, flexShrink: 0 }}>
+      <NetWorthReport earliestMonth={earliestMonth} />
+      <ExpensesReport earliestMonth={earliestMonth} />
+    </View>
+  );
+
+  if (isNarrowWidth) {
+    return (
+      <Page header="Reports">
+        <View style={{ paddingTop: 10, paddingBottom: 10 }}>{reports}</View>
+      </Page>
+    );
+  }
+
+  // The scroll area fills the page out to its edges, so the scrollbar sits
+  // at the right edge and the wheel scrolls anywhere over the page
   return (
-    <Page
-      header={
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: 10,
-            paddingRight: 20,
-          }}
-        >
-          <PageHeader title="Reports" />
-          <ReportRangePicker
-            range={range}
-            start={start}
-            end={end}
-            minMonth={earliestMonth ?? currentMonth}
-            maxMonth={currentMonth}
-            onChange={setStoredRange}
-          />
-        </View>
-      }
+    <View
+      role="main"
+      style={{
+        flex: 1,
+        minHeight: 0,
+        overflowY: 'auto',
+        backgroundColor: theme.pageBackground,
+        padding: '0 20px 20px',
+        paddingTop: 'var(--page-top-inset, 12px)',
+      }}
     >
-      <View
-        data-testid="reports-page"
-        style={{
-          gap: 20,
-          paddingTop: 20,
-          paddingBottom: 20,
-          overflowY: 'auto',
-          flex: 1,
-        }}
-      >
-        <NetWorthReport start={start} end={end} />
-        <ExpensesReport start={start} end={end} earliestMonth={earliestMonth} />
-      </View>
-    </Page>
+      {reports}
+    </View>
   );
 }
 

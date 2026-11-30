@@ -79,7 +79,7 @@ export function ChartLegend({
             display: 'flex',
             alignItems: 'center',
             gap: 8,
-            padding: '6px 10px',
+            padding: '3px 10px',
             borderRadius: 4,
             fontSize: 13,
             cursor: 'pointer',

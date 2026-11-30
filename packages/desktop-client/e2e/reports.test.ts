@@ -28,18 +28,25 @@ test.describe('Reports', () => {
   });
 
   test('changes the time range of the net worth chart', async () => {
-    const rangeButton = page.getByTestId('date-range-picker-trigger');
-    const yearRange = await rangeButton.innerText();
+    const rangeButton = page.getByRole('button', { name: /^Time range:/ });
+    await expect(rangeButton).toHaveText('1Y');
 
+    await rangeButton.click();
     await page
-      .getByRole('group', { name: 'Time range' })
+      .getByRole('dialog', { name: 'Time range' })
       .getByRole('button', { name: '3M', exact: true })
       .click();
 
-    await expect(rangeButton).not.toHaveText(yearRange);
+    await expect(rangeButton).toHaveText('3M');
     await expect(
       page.getByTestId('net-worth-chart').getByRole('img'),
     ).toHaveAttribute('aria-label', /^Monthly change in net worth/);
+  });
+
+  test("shows each account group's share of assets", async () => {
+    await expect(
+      page.getByTestId('net-worth-share').getByRole('img'),
+    ).toHaveAttribute('aria-label', /^Share of assets by account group/);
   });
 
   test('shows how long the cash lasts at average spending', async () => {

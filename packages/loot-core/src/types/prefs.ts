@@ -95,6 +95,8 @@ export type LocalPrefs = Partial<{
   'mobile.showSpentColumn': boolean;
   /** A preset key like `1Y`, or a custom range of `yyyy-MM` months */
   'reports.range': { preset: string } | { start: string; end: string };
+  /** The months the runway report averages spending over, like `reports.range` */
+  'reports.expenses.range': { preset: string } | { start: string; end: string };
   /** Category groups the expenses report leaves out of its average */
   'reports.expenses.excludedGroups': string[];
   /** Off-budget accounts whose balance counts toward the runway */
