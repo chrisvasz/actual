@@ -38,6 +38,7 @@
     "#components/reports/useClearedMonthlySums": "./src/components/reports/useClearedMonthlySums.ts",
     "#components/reports/useBalanceProjections": "./src/components/reports/useBalanceProjections.ts",
     "#components/reports/useYearContributions": "./src/components/reports/useYearContributions.ts",
+    "#components/reports/withdrawal": "./src/components/reports/withdrawal.ts",
     "#components/schedules": "./src/components/schedules/index.tsx",
     "#components/schedules/schedule-edit-utils": "./src/components/schedules/schedule-edit-utils.ts",
     "#components/select/getFirstDayOfWeek": "./src/components/select/getFirstDayOfWeek.ts",

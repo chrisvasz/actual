@@ -12,17 +12,17 @@ type BalanceProjections = {
   balance: number;
   /** What's planned to go in each year, the limit when it's not set */
   yearlyContribution: number;
-  /** Today's balance growing alone, null until a return and year are set */
-  withoutContributions: BalanceProjection | null;
-  /** With `yearlyContribution` going in each year */
+  /**
+   * With `yearlyContribution` going in each year, null until a return and
+   * year are set
+   */
   withContributions: BalanceProjection | null;
 };
 
 /**
  * Where a 401(k) or investment account gets to by the end of its target year at its
- * expected return, both if nothing more goes in and if its planned yearly
- * contribution does. The return is after inflation, so both read in today's
- * dollars.
+ * expected return with its planned yearly contribution going in. The return
+ * is after inflation, so it reads in today's dollars.
  */
 export function useBalanceProjections(
   account: AccountEntity,
@@ -46,24 +46,20 @@ export function useBalanceProjections(
     return {
       balance,
       yearlyContribution,
-      withoutContributions: null,
       withContributions: null,
     };
   }
 
   const today = monthUtils.currentDay();
-  const project = (yearlyDeposits: number) =>
-    projectBalance({
-      balance,
-      yearlyDeposits,
-      annualReturn,
-      targetYear,
-      today,
-    });
   return {
     balance,
     yearlyContribution,
-    withoutContributions: project(0),
-    withContributions: project(yearlyContribution),
+    withContributions: projectBalance({
+      balance,
+      yearlyDeposits: yearlyContribution,
+      annualReturn,
+      targetYear,
+      today,
+    }),
   };
 }
