@@ -11,7 +11,9 @@ export type ContributionProgress = {
   fraction: number;
   /**
    * Share of the year's months already finished, 0 to 1, in steps of 1/12.
-   * The current month doesn't count until it ends.
+   * The current month doesn't count until it ends, except December, which
+   * counts from its first day so a missed contribution shows before the year
+   * is over.
    */
   paceFraction: number;
   /**
@@ -40,7 +42,9 @@ export function computeContributionProgress({
   today: string;
 }): ContributionProgress {
   const monthsDone = monthUtils.getMonthIndex(today);
-  const paceFraction = monthsDone / 12;
+  // December counts in full from Dec 1: it's the last chance to reach the
+  // limit, so the pace is the whole limit for all of it
+  const paceFraction = monthsDone === 11 ? 1 : monthsDone / 12;
 
   const remaining = Math.max(limit - contributed, 0);
   const monthsLeft = 12 - monthsDone;
