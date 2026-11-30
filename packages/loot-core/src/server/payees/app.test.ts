@@ -105,6 +105,27 @@ describe('payees app', () => {
       expect(counts[completedPayeeId]).toBeUndefined();
     });
 
+    it("moves an account's payee settings to the merge target", async () => {
+      const mergedId = db.insertPayee({ name: 'Vanguard Fee' });
+      const targetId = db.insertPayee({ name: 'Vanguard' });
+      const otherId = db.insertPayee({ name: 'Payroll' });
+      db.insertAccount({ id: 'k', name: '401(k)' });
+      db.update('accounts', {
+        id: 'k',
+        contribution_payee: otherId,
+        match_payee: mergedId,
+        fee_payee: mergedId,
+      });
+
+      await app.handlers['payees-merge']({ targetId, mergeIds: [mergedId] });
+
+      expect(db.getAccount('k')).toMatchObject({
+        contribution_payee: otherId,
+        match_payee: targetId,
+        fee_payee: targetId,
+      });
+    });
+
     it('reports a merge as a change to a table the counts read', async () => {
       const mergedId = db.insertPayee({ name: 'Merged' });
       const targetId = db.insertPayee({ name: 'Target' });

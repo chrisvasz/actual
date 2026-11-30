@@ -18,6 +18,7 @@ const pooled: FiAccount = {
   annualReturn: 6,
   withdrawalRate: 4,
   afterTax: 1,
+  feeRate: 0,
 };
 
 const base = {
@@ -138,6 +139,7 @@ describe('fiAccountOf', () => {
       annualReturn: 7,
       withdrawalRate: 3.5,
       afterTax: 0.85,
+      feeRate: 0,
     });
   });
 
@@ -157,6 +159,7 @@ describe('fiAccountOf', () => {
       annualReturn: DEFAULT_RETURN,
       withdrawalRate: 4,
       afterTax: 1,
+      feeRate: 0,
     });
   });
 });
@@ -208,9 +211,23 @@ describe('employer match', () => {
 });
 
 describe('fees', () => {
-  it('come off the return', () => {
+  it('are kept apart from the return', () => {
     const account = { kind: '401k', expected_return: 6 } as AccountEntity;
-    expect(fiAccountOf(account, 0, 0, 0.25).annualReturn).toBe(5.75);
+    expect(fiAccountOf(account, 0, 0, 0.25)).toMatchObject({
+      annualReturn: 6,
+      feeRate: 0.25,
+    });
+  });
+
+  it('still come off a typed return', () => {
+    const withFees = { ...pooled, feeRate: 1 };
+    const [overridden] = withOverrides([withFees], { annualReturn: 6 });
+    const net = projectFi({ ...base, accounts: [overridden] });
+    const gross = projectFi({
+      ...base,
+      accounts: [{ ...overridden, feeRate: 0 }],
+    });
+    expect(net.path[12]).toBeLessThan(gross.path[12]);
   });
 });
 

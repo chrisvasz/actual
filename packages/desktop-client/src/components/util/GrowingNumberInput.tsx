@@ -42,7 +42,7 @@ const boxStyle: CSSProperties = {
 };
 
 /**
- * A whole-number input exactly as wide as its text (but never narrower than
+ * A number input exactly as wide as its text, amounts in whole dollars, (but never narrower than
  * `minWidthText`): hidden copies of the text size a grid cell the input
  * fills, as the reconciliation's amount does.
  */
@@ -70,7 +70,8 @@ export function GrowingNumberInput({
   const isCancelled = useRef(false);
 
   const commit = () => {
-    if (typed == null || isCancelled.current) {
+    // Focusing and leaving without a change writes nothing
+    if (typed == null || isCancelled.current || typed === shown) {
       isCancelled.current = false;
       setTyped(null);
       return;
@@ -89,7 +90,9 @@ export function GrowingNumberInput({
       }
       return;
     }
-    const number = parseFloat(trimmed.replace(/[^\d.]/g, ''));
+    // A comma reads as a decimal point, for number formats that use one;
+    // a minus sign is dropped, since none of these can be negative
+    const number = parseFloat(trimmed.replace(',', '.').replace(/[^\d.]/g, ''));
     if (!isNaN(number)) {
       onUpdate(number);
     }
@@ -115,7 +118,8 @@ export function GrowingNumberInput({
         <Input
           id={id}
           value={text}
-          inputMode={type === 'amount' ? 'decimal' : 'numeric'}
+          // Both take a decimal point, like a 0.25% fee
+          inputMode="decimal"
           placeholder={placeholder}
           // Drop the browser's default ~20 character width so the sizers
           // alone decide how wide the input is

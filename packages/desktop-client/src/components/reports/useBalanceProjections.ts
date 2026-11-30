@@ -6,7 +6,7 @@ import { useLiveQuery } from '#hooks/useLiveQuery';
 
 import { projectBalance } from './balanceProjection';
 import type { BalanceProjection } from './balanceProjection';
-import { feeRateFrom, feeRateOf } from './fees';
+import { feeRateFrom, feeRateOf, feeWindowStart } from './fees';
 import { useFeesBetween, useMatchBetween } from './useYearContributions';
 
 type BalanceProjections = {
@@ -63,16 +63,20 @@ export function useBalanceProjections(
   const recentMatch = useMatchBetween(account, yearAgo, today);
   const yearlyMatch =
     account.kind === '401k' ? (account.employer_match ?? recentMatch) : 0;
+  // Fees are measured over the 365 days ending today, so a quarterly or
+  // yearly fee is counted once whatever the day
+  const feeStart = feeWindowStart(today);
+  const recentFees = useFeesBetween(account, feeStart, today);
   const { data: startData } = useLiveQuery<{ amount: number | null }>(
     () =>
       q('transactions')
-        .filter({ account: accountId, date: { $lt: yearAgo } })
+        .filter({ account: accountId, date: { $lt: feeStart } })
         .options({ splits: 'none' })
         .select([{ amount: { $sum: '$amount' } }]),
-    [accountId, yearAgo],
+    [accountId, feeStart],
   );
   const recentFeeRate = feeRateFrom({
-    fees: useFeesBetween(account, yearAgo, today),
+    fees: recentFees,
     startBalance: startData?.[0]?.amount ?? 0,
     endBalance: balance,
   });

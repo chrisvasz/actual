@@ -98,7 +98,11 @@ export function AccountDetailsModal({ accountId }: AccountDetailsModalProps) {
               contribution_payee: kind === '401k' ? payee : null,
               match_payee: kind === '401k' ? matchPayee : null,
               fee_payee: isProjected ? feePayee : null,
-              fee_rate: unlessProjected,
+              // A rate set for the old fee payee doesn't carry over
+              fee_rate:
+                isProjected && feePayee === account?.fee_payee
+                  ? undefined
+                  : null,
               roth_share: kind === '401k' ? undefined : null,
               expected_return: unlessProjected,
               target_year: unlessProjected,

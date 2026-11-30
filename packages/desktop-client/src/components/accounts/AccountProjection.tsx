@@ -6,6 +6,7 @@ import type { AccountEntity } from '@actual-app/core/types/models';
 import { useUpdateAccount } from '#accounts';
 import { FinancialText } from '#components/FinancialText';
 import { parseTargetYear } from '#components/reports/balanceProjection';
+import { MAX_FEE_RATE } from '#components/reports/fees';
 import { formatEstimate } from '#components/reports/formatEstimate';
 import { ReportStat } from '#components/reports/ReportStat';
 import { useBalanceProjections } from '#components/reports/useBalanceProjections';
@@ -25,7 +26,6 @@ import { WithdrawalsStat } from './WithdrawalsStat';
 const MAX_RETURN = 20;
 const MAX_WITHDRAWAL_RATE = 10;
 const MAX_TAX_RATE = 60;
-const MAX_FEE_RATE = 5;
 
 type AccountProjectionProps = {
   account: AccountEntity;
@@ -160,13 +160,13 @@ export function AccountProjection({ account }: AccountProjectionProps) {
                     type="amount"
                     value={yearlyMatch}
                     onUpdate={yearly => {
-                      // Left at the last 12 months', it keeps following them
-                      const employer_match =
-                        account.employer_match == null &&
-                        (yearly ?? 0) === recentMatch
+                      // Cleared or set to the last 12 months', it follows them
+                      save(
+                        'employer_match',
+                        yearly == null || yearly === recentMatch
                           ? null
-                          : (yearly ?? 0);
-                      save('employer_match', employer_match);
+                          : yearly,
+                      );
                     }}
                   />
                 </SentenceField>{' '}
@@ -202,14 +202,10 @@ export function AccountProjection({ account }: AccountProjectionProps) {
                 suffix="%"
                 value={feeRate}
                 onUpdate={percent => {
-                  const rate = Math.min(percent ?? 0, MAX_FEE_RATE);
-                  // Left at the last 12 months', it keeps following them
-                  save(
-                    'fee_rate',
-                    account.fee_rate == null && rate === recentFeeRate
-                      ? null
-                      : rate,
-                  );
+                  // Cleared or set to the last year's, it follows them
+                  const rate =
+                    percent == null ? null : Math.min(percent, MAX_FEE_RATE);
+                  save('fee_rate', rate === recentFeeRate ? null : rate);
                 }}
               />
             </SentenceField>{' '}

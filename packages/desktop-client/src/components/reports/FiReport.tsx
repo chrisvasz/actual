@@ -16,7 +16,7 @@ import { useLocalPref } from '#hooks/useLocalPref';
 
 import { ChecklistPicker } from './ChecklistPicker';
 import { computeExpenses, countedMonths } from './expenses';
-import { feeRateOf, recentFeeRateOf } from './fees';
+import { feeRateOf, feeWindowStart, recentFeeRateOf } from './fees';
 import { FiChart } from './FiChart';
 import type { FiSeries } from './FiChart';
 import {
@@ -32,7 +32,7 @@ import {
 import { ReportField } from './ReportField';
 import { ReportStat } from './ReportStat';
 import { useMonthlyExpenseSums } from './useMonthlyExpenseSums';
-import { useChargesByPayee, useDepositsByPayee } from './useYearContributions';
+import { useDepositsByPayee, useFeesByAccount } from './useYearContributions';
 import { DEFAULT_WITHDRAWAL_RATE } from './withdrawal';
 
 /** Spending defaults to the nearest this, in cents a year */
@@ -131,19 +131,24 @@ export function FiReport({ earliestMonth }: FiReportProps) {
   const matches = invested.map(account =>
     yearlyMatchOf(account, recentDeposits),
   );
-  // Fees come off each account's return, the last 12 months' rate when it
-  // isn't set, as on its Projected item
-  const recentCharges = useChargesByPayee(yearAgo, monthUtils.currentDay());
+  // Fees come off each account's return, the last year's rate when it isn't
+  // set, as on its Projected item
+  const feeStart = feeWindowStart(monthUtils.currentDay());
+  const recentFees = useFeesByAccount(
+    invested,
+    feeStart,
+    monthUtils.currentDay(),
+  );
   const { data: yearAgoRows } = useLiveQuery<{
     account: string;
     amount: number;
   }>(
     () =>
       q('transactions')
-        .filter({ date: { $lt: yearAgo } })
+        .filter({ date: { $lt: feeStart } })
         .groupBy('account')
         .select(['account', { amount: { $sum: '$amount' } }]),
-    [yearAgo],
+    [feeStart],
   );
   const yearAgoBalances = new Map(
     (yearAgoRows ?? []).map(row => [row.account, row.amount]),
@@ -154,7 +159,7 @@ export function FiReport({ earliestMonth }: FiReportProps) {
       account,
       recentFeeRateOf(
         account,
-        recentCharges,
+        recentFees,
         yearAgoBalances.get(account.id) ?? 0,
         balance,
       ),
