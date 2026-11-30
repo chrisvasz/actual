@@ -49,6 +49,7 @@ async function updateAccount({
   expected_return,
   target_year,
   planned_contribution,
+  withdrawal_rate,
 }: Pick<AccountEntity, 'id'> &
   Partial<
     Pick<
@@ -64,6 +65,7 @@ async function updateAccount({
       | 'expected_return'
       | 'target_year'
       | 'planned_contribution'
+      | 'withdrawal_rate'
     >
   >) {
   db.update('accounts', {
@@ -79,6 +81,7 @@ async function updateAccount({
     ...(expected_return !== undefined && { expected_return }),
     ...(target_year !== undefined && { target_year }),
     ...(planned_contribution !== undefined && { planned_contribution }),
+    ...(withdrawal_rate !== undefined && { withdrawal_rate }),
   });
   return {};
 }
@@ -112,6 +115,7 @@ function readAccounts(): AccountEntity[] {
         expected_return: dbAccount.expected_return ?? null,
         target_year: dbAccount.target_year ?? null,
         planned_contribution: dbAccount.planned_contribution ?? null,
+        withdrawal_rate: dbAccount.withdrawal_rate ?? null,
       }) satisfies AccountEntity,
   );
 }

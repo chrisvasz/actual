@@ -23,6 +23,9 @@ import { PANEL_TAB_REACH } from './panelTab';
 import { ScrollAwayPanel } from './ScrollAwayPanel';
 
 const MAX_RETURN = 20;
+// The 4% rule, used until the account has its own withdrawal rate
+const DEFAULT_WITHDRAWAL_RATE = 4;
+const MAX_WITHDRAWAL_RATE = 10;
 
 type AccountProjectionProps = {
   account: AccountEntity;
@@ -60,6 +63,11 @@ export function AccountProjection({ account }: AccountProjectionProps) {
   const hasTerms = account.expected_return != null && account.target_year;
   const growthNote = (projection: BalanceProjection) =>
     `${formatEstimate(projection.growth)} of it growth`;
+  const withdrawalRate = account.withdrawal_rate ?? DEFAULT_WITHDRAWAL_RATE;
+  // What the projected balance supports drawing in the first year, at the
+  // withdrawal rate
+  const withdrawal = (projection: BalanceProjection) =>
+    Math.round((projection.projected * withdrawalRate) / 100);
 
   return (
     // Right under the Projected item, whose tab reaches down to it
@@ -148,6 +156,27 @@ export function AccountProjection({ account }: AccountProjectionProps) {
               style={{ width: 64 }}
             />
           </ReportField>
+          <ReportField label="Withdrawal rate" htmlFor="projection-withdrawal">
+            <PercentInput
+              key={account.id}
+              id="projection-withdrawal"
+              value={withdrawalRate}
+              max={MAX_WITHDRAWAL_RATE}
+              onUpdatePercent={percent => {
+                // Back at the default, or cleared, it follows the 4% rule
+                const withdrawal_rate =
+                  percent > 0 && percent !== DEFAULT_WITHDRAWAL_RATE
+                    ? percent
+                    : null;
+                if (withdrawal_rate !== account.withdrawal_rate) {
+                  void updateAccount({
+                    account: { id: account.id, withdrawal_rate },
+                  });
+                }
+              }}
+              style={{ width: 64 }}
+            />
+          </ReportField>
         </View>
 
         {hasTerms && withoutContributions && withContributions && (
@@ -177,6 +206,14 @@ export function AccountProjection({ account }: AccountProjectionProps) {
             >
               <FinancialText data-testid="projection-with-contributions">
                 {formatEstimate(withContributions.projected)}
+              </FinancialText>
+            </ReportStat>
+            <ReportStat
+              label={`Drawing ${format(withdrawalRate, 'percentage')} a year`}
+              note={`About ${formatEstimate(withdrawal(withContributions) / 12)} a month`}
+            >
+              <FinancialText data-testid="projection-withdrawal">
+                {`${formatEstimate(withdrawal(withContributions))} a year`}
               </FinancialText>
             </ReportStat>
           </View>
