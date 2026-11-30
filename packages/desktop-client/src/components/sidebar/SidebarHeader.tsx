@@ -5,6 +5,7 @@ import { theme } from '@actual-app/components/theme';
 import { spacing } from '@actual-app/components/tokens';
 import { View } from '@actual-app/components/view';
 
+import { BackupStatusLine } from './BackupStatusLine';
 import { SidebarBudgetName } from './SidebarBudgetName';
 import { hasMacOSWindowButtons } from './SidebarShell';
 import { SyncStatusLine } from './SyncStatusLine';
@@ -39,6 +40,7 @@ export function SidebarHeader({ children }: SidebarHeaderProps) {
       <View style={{ minWidth: 0, flex: 1 }}>
         <SidebarBudgetName />
         <SyncStatusLine />
+        <BackupStatusLine />
       </View>
       {children}
     </View>
