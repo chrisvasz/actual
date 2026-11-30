@@ -1,3 +1,7 @@
+import { useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+
+import { Button } from '@actual-app/components/button';
 import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
@@ -12,25 +16,73 @@ import { FiReport } from './FiReport';
 import { IncomeSplitReport } from './IncomeSplitReport';
 import { NetWorthReport } from './NetWorthReport';
 
+type ReportId = (typeof REPORT_SECTIONS)[number]['id'];
+
 export function Reports() {
   const { isNarrowWidth } = useResponsive();
   const earliestMonth = useEarliestMonth();
-
-  const reports = (
-    <View data-testid="reports-page" style={{ gap: 20, flexShrink: 0 }}>
-      <NetWorthReport earliestMonth={earliestMonth} />
-      <ExpensesReport earliestMonth={earliestMonth} />
-      <FiReport earliestMonth={earliestMonth} />
-      <IncomeSplitReport earliestMonth={earliestMonth} />
-    </View>
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const sectionRefs = useRef<Partial<Record<ReportId, HTMLDivElement | null>>>(
+    {},
   );
+  const [activeId, setActiveId] = useState<ReportId>(REPORT_SECTIONS[0].id);
+
+  const reportsById: Record<ReportId, ReactNode> = {
+    'net-worth': <NetWorthReport earliestMonth={earliestMonth} />,
+    expenses: <ExpensesReport earliestMonth={earliestMonth} />,
+    fi: <FiReport earliestMonth={earliestMonth} />,
+    'income-split': <IncomeSplitReport earliestMonth={earliestMonth} />,
+  };
 
   if (isNarrowWidth) {
     return (
       <Page header="Reports">
-        <View style={{ paddingTop: 10, paddingBottom: 10 }}>{reports}</View>
+        <View
+          data-testid="reports-page"
+          style={{ gap: 20, flexShrink: 0, paddingTop: 10, paddingBottom: 10 }}
+        >
+          {REPORT_SECTIONS.map(({ id }) => (
+            <View key={id} style={{ flexShrink: 0 }}>
+              {reportsById[id]}
+            </View>
+          ))}
+        </View>
       </Page>
     );
+  }
+
+  // The report a reader is on: the last one whose top has passed a line a
+  // third of the way down the scroll area, or the last report at the bottom
+  function updateActive() {
+    const container = scrollRef.current;
+    if (!container) {
+      return;
+    }
+    const atBottom =
+      container.scrollTop + container.clientHeight >=
+      container.scrollHeight - 2;
+    if (atBottom) {
+      setActiveId(REPORT_SECTIONS[REPORT_SECTIONS.length - 1].id);
+      return;
+    }
+    const line =
+      container.getBoundingClientRect().top + container.clientHeight / 3;
+    let next: ReportId = REPORT_SECTIONS[0].id;
+    for (const { id } of REPORT_SECTIONS) {
+      const el = sectionRefs.current[id];
+      if (el && el.getBoundingClientRect().top <= line) {
+        next = id;
+      }
+    }
+    setActiveId(next);
+  }
+
+  function scrollToReport(id: ReportId) {
+    setActiveId(id);
+    sectionRefs.current[id]?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    });
   }
 
   // The scroll area fills the page out to its edges, so the scrollbar sits
@@ -38,6 +90,8 @@ export function Reports() {
   return (
     <View
       role="main"
+      innerRef={scrollRef}
+      onScroll={updateActive}
       style={{
         flex: 1,
         minHeight: 0,
@@ -47,7 +101,71 @@ export function Reports() {
         paddingTop: 'var(--page-top-inset, 12px)',
       }}
     >
-      {reports}
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'flex-start',
+          gap: 20,
+          flexShrink: 0,
+        }}
+      >
+        <View
+          role="navigation"
+          aria-label="Reports"
+          data-testid="reports-nav"
+          style={{
+            position: 'sticky',
+            top: 'var(--page-top-inset, 12px)',
+            width: 170,
+            flexShrink: 0,
+            gap: 2,
+          }}
+        >
+          {REPORT_SECTIONS.map(({ id, label }) => {
+            const isActive = id === activeId;
+            return (
+              <Button
+                key={id}
+                variant="bare"
+                aria-current={isActive ? 'location' : undefined}
+                onPress={() => scrollToReport(id)}
+                style={{
+                  justifyContent: 'flex-start',
+                  textAlign: 'left',
+                  padding: '6px 10px',
+                  fontSize: 13,
+                  fontWeight: isActive ? 600 : 400,
+                  color: isActive ? theme.pageText : theme.pageTextLight,
+                  backgroundColor: isActive
+                    ? theme.buttonBareBackgroundHover
+                    : undefined,
+                }}
+              >
+                {label}
+              </Button>
+            );
+          })}
+        </View>
+        <View
+          data-testid="reports-page"
+          style={{ flex: 1, minWidth: 0, gap: 20, flexShrink: 0 }}
+        >
+          {REPORT_SECTIONS.map(({ id }) => (
+            <View
+              key={id}
+              innerRef={el => {
+                sectionRefs.current[id] = el;
+              }}
+              style={{
+                flexShrink: 0,
+                scrollMarginTop: 'var(--page-top-inset, 12px)',
+              }}
+            >
+              {reportsById[id]}
+            </View>
+          ))}
+        </View>
+      </View>
     </View>
   );
 }
@@ -66,3 +184,10 @@ function useEarliestMonth(): string | null {
   const date = data?.[0]?.date;
   return date ? monthUtils.monthFromDate(date) : null;
 }
+
+const REPORT_SECTIONS = [
+  { id: 'net-worth', label: 'Net worth' },
+  { id: 'expenses', label: 'Runway' },
+  { id: 'fi', label: 'Financial independence' },
+  { id: 'income-split', label: 'Income split' },
+] as const;
