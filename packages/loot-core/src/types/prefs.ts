@@ -101,6 +101,12 @@ export type LocalPrefs = Partial<{
   'reports.expenses.excludedGroups': string[];
   /** Off-budget accounts whose balance counts toward the runway */
   'reports.expenses.runwayAccounts': string[];
+  /** The months the income split report covers, like `reports.range` */
+  'reports.split.range': { preset: string } | { start: string; end: string };
+  /** Expense groups the income split report counts as giving */
+  'reports.split.givingGroups': string[];
+  /** Expense groups the income split report counts as saving */
+  'reports.split.savingGroups': string[];
   /** The panel open on each account's page, by account id */
   'accounts.openPanels': Record<string, AccountPanel>;
   /** Accounts the FI report counts as invested; unset counts 401(k), HSA and investment accounts */
