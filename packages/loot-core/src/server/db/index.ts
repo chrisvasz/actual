@@ -744,6 +744,14 @@ const orphanedPayeesQuery = `
           AND json_extract(cond.value, '$.field') = 'description'
           AND v.atom IS NOT NULL
       )
+    )
+    -- An insurance policy's premiums are paid to its payee
+    AND p.id NOT IN (
+      SELECT COALESCE(ppm.targetId, po.payee)
+      FROM policies po
+        LEFT JOIN payee_mapping ppm ON ppm.id = po.payee
+      WHERE po.tombstone = 0
+        AND po.payee IS NOT NULL
     );
 `;
 
