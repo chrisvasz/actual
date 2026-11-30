@@ -45,7 +45,7 @@ export type DbAccount = {
   target_year?: number | null;
   planned_contribution?: number | null;
   withdrawal_rate?: number | null;
-  roth?: 0 | 1 | null;
+  roth_share?: number | null;
   withdrawal_tax_rate?: number | null;
 };
 

@@ -35,21 +35,13 @@ import { useFormat } from '#hooks/useFormat';
 const MAX_RATE = 30;
 const MAX_RETURN = 20;
 
-type TaxTreatment = 'traditional' | 'roth';
-
-/** Whether a 401(k)'s withdrawals are taxed, or tax-free as a Roth's are */
-const TAX_TREATMENT_OPTIONS: Array<readonly [TaxTreatment, string]> = [
-  ['traditional', 'Traditional'],
-  ['roth', 'Roth'],
-];
-
 const KIND_DESCRIPTIONS: Record<AccountKind | '', string> = {
   '': "A standard account's page shows its transactions alone.",
   mortgage:
     "The account's page shows when the mortgage will be paid off, and its balances read as equity, what's owed and the home's value. Keep the loan's payments cleared and the home's value uncleared. Use the rate interest is charged at, not the APR, and your monthly principal and interest payment, leaving out escrow.",
   loan: "The account's page shows when the loan will be paid off. Use the rate interest is charged at, not the APR, and your monthly principal and interest payment, leaving out escrow.",
   '401k':
-    "The account's page shows this year's contributions against the limit, and where the balance could get to by a target year at a return after inflation. Pick the payer your own contributions come from, like your employer's payroll, so a match from another payer is left out. Without one, every deposit counts. The starting balance never counts. A traditional 401(k)'s withdrawals are taxed as income, a Roth's aren't.",
+    "The account's page shows this year's contributions against the limit, and where the balance could get to by a target year at a return after inflation. Pick the payer your own contributions come from, like your employer's payroll, so a match from another payer is left out. Without one, every deposit counts. The starting balance never counts. Set the Roth share to how much of the balance is Roth money, which comes out tax-free; the rest, an employer's match usually included, is taxed as income when it comes out.",
   hsa: "The account's page shows this year's contributions against the limit, your employer's included. Every deposit counts except the starting balance.",
   investment:
     "The account's page shows where the balance could get to by a target year at a return after inflation, with what you plan to put in each year.",
@@ -89,9 +81,7 @@ export function AccountDetailsModal({ accountId }: AccountDetailsModalProps) {
     account?.target_year?.toString() ?? '',
   );
   const [planned, setPlanned] = useState(account?.planned_contribution ?? 0);
-  const [taxTreatment, setTaxTreatment] = useState<TaxTreatment>(
-    account?.roth ? 'roth' : 'traditional',
-  );
+  const [rothShare, setRothShare] = useState(account?.roth_share ?? 0);
   const typedPlanned = useRef<number | null>(null);
 
   return (
@@ -116,7 +106,10 @@ export function AccountDetailsModal({ accountId }: AccountDetailsModalProps) {
               contribution_limit:
                 hasLimit && limitAmount > 0 ? limitAmount : null,
               contribution_payee: kind === '401k' ? payee : null,
-              roth: kind === '401k' && taxTreatment === 'roth' ? 1 : 0,
+              roth_share:
+                kind === '401k' && rothShare > 0
+                  ? Math.min(rothShare, 100)
+                  : null,
               expected_return:
                 isProjected && expectedReturn > 0
                   ? Math.min(expectedReturn, MAX_RETURN)
@@ -165,13 +158,17 @@ export function AccountDetailsModal({ accountId }: AccountDetailsModalProps) {
                   />
                 </ReportField>
                 {kind === '401k' && (
-                  <ReportField label="Tax" htmlFor="account-details-tax">
-                    <Select
-                      id="account-details-tax"
-                      value={taxTreatment}
-                      options={TAX_TREATMENT_OPTIONS}
-                      onChange={setTaxTreatment}
-                      style={{ minWidth: 130, alignSelf: 'flex-start' }}
+                  <ReportField
+                    label="Roth share"
+                    htmlFor="account-details-roth-share"
+                  >
+                    <PercentInput
+                      id="account-details-roth-share"
+                      value={rothShare}
+                      max={100}
+                      onChangeValue={value => setRothShare(Number(value) || 0)}
+                      onUpdatePercent={setRothShare}
+                      style={{ width: 100 }}
                     />
                   </ReportField>
                 )}

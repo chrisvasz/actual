@@ -50,7 +50,7 @@ async function updateAccount({
   target_year,
   planned_contribution,
   withdrawal_rate,
-  roth,
+  roth_share,
   withdrawal_tax_rate,
 }: Pick<AccountEntity, 'id'> &
   Partial<
@@ -68,7 +68,7 @@ async function updateAccount({
       | 'target_year'
       | 'planned_contribution'
       | 'withdrawal_rate'
-      | 'roth'
+      | 'roth_share'
       | 'withdrawal_tax_rate'
     >
   >) {
@@ -86,7 +86,7 @@ async function updateAccount({
     ...(target_year !== undefined && { target_year }),
     ...(planned_contribution !== undefined && { planned_contribution }),
     ...(withdrawal_rate !== undefined && { withdrawal_rate }),
-    ...(roth !== undefined && { roth }),
+    ...(roth_share !== undefined && { roth_share }),
     ...(withdrawal_tax_rate !== undefined && { withdrawal_tax_rate }),
   });
   return {};
@@ -122,7 +122,7 @@ function readAccounts(): AccountEntity[] {
         target_year: dbAccount.target_year ?? null,
         planned_contribution: dbAccount.planned_contribution ?? null,
         withdrawal_rate: dbAccount.withdrawal_rate ?? null,
-        roth: dbAccount.roth ? 1 : 0,
+        roth_share: dbAccount.roth_share ?? null,
         withdrawal_tax_rate: dbAccount.withdrawal_tax_rate ?? null,
       }) satisfies AccountEntity,
   );

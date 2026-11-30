@@ -28,9 +28,12 @@ const DEFAULT_WITHDRAWAL_RATE = 4;
 const MAX_WITHDRAWAL_RATE = 10;
 const MAX_TAX_RATE = 60;
 
-/** What's left of a yearly withdrawal, in integer cents, after a tax rate */
-function afterTax(yearly: number, taxRate: number) {
-  return Math.round(yearly * (1 - taxRate / 100));
+/**
+ * What's left of a yearly withdrawal, in integer cents, once the tax rate is
+ * taken from its taxed share, both percentages
+ */
+function afterTax(yearly: number, taxRate: number, taxedShare: number) {
+  return Math.round(yearly * (1 - (taxRate / 100) * (taxedShare / 100)));
 }
 
 type AccountProjectionProps = {
@@ -74,17 +77,28 @@ export function AccountProjection({ account }: AccountProjectionProps) {
   // withdrawal rate
   const withdrawal = (projection: BalanceProjection) =>
     Math.round((projection.projected * withdrawalRate) / 100);
-  // A traditional 401(k)'s withdrawals are taxed as income; a Roth's aren't
-  const isTaxed = account.kind === '401k' && !account.roth;
+  // A 401(k)'s traditional money is taxed as income when it comes out; its
+  // Roth money isn't
+  const is401k = account.kind === '401k';
+  const rothShare = is401k ? Math.min(account.roth_share ?? 0, 100) : 0;
+  const taxedShare = 100 - rothShare;
+  const isTaxed = is401k && taxedShare > 0;
   const taxRate = isTaxed ? account.withdrawal_tax_rate : null;
+  const percent = (value: number) => format(value, 'percentage');
   const monthly = (yearly: number) =>
     `About ${formatEstimate(yearly / 12)} a month`;
   const withdrawalNote = (yearly: number) =>
-    account.kind !== '401k'
+    !is401k
       ? monthly(yearly)
-      : account.roth
-        ? `${monthly(yearly)}, tax-free`
-        : `${monthly(yearly)} before tax`;
+      : rothShare === 0
+        ? `${monthly(yearly)} before tax`
+        : rothShare === 100
+          ? `${monthly(yearly)}, tax-free`
+          : `${monthly(yearly)}, ${percent(rothShare)} of it tax-free`;
+  const afterTaxLabel = (rate: number) =>
+    taxedShare === 100
+      ? `After ${percent(rate)} tax`
+      : `After ${percent(rate)} tax on ${percent(taxedShare)}`;
 
   return (
     // Right under the Projected item, whose tab reaches down to it
@@ -254,11 +268,13 @@ export function AccountProjection({ account }: AccountProjectionProps) {
             </ReportStat>
             {taxRate != null && (
               <ReportStat
-                label={`After ${format(taxRate, 'percentage')} tax`}
-                note={monthly(afterTax(withdrawal(withContributions), taxRate))}
+                label={afterTaxLabel(taxRate)}
+                note={monthly(
+                  afterTax(withdrawal(withContributions), taxRate, taxedShare),
+                )}
               >
                 <FinancialText data-testid="projection-after-tax">
-                  {`${formatEstimate(afterTax(withdrawal(withContributions), taxRate))} a year`}
+                  {`${formatEstimate(afterTax(withdrawal(withContributions), taxRate, taxedShare))} a year`}
                 </FinancialText>
               </ReportStat>
             )}

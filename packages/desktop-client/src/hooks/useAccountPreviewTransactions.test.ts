@@ -30,7 +30,7 @@ function makeAccount(id: string): AccountEntity {
     target_year: null,
     planned_contribution: null,
     withdrawal_rate: null,
-    roth: 0,
+    roth_share: null,
     withdrawal_tax_rate: null,
   };
 }
