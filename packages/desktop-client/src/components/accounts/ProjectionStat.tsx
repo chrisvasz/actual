@@ -7,9 +7,9 @@ import { formatEstimate } from '#components/reports/formatEstimate';
 import { useBalanceProjections } from '#components/reports/useBalanceProjections';
 import { projectedWithdrawal } from '#components/reports/withdrawal';
 import { useFormat } from '#hooks/useFormat';
-import { useLocalPref } from '#hooks/useLocalPref';
 
 import { PanelChip } from './PanelChip';
+import { useOpenPanel } from './useOpenPanel';
 
 type ProjectionStatProps = {
   account: AccountEntity;
@@ -24,8 +24,8 @@ type ProjectionStatProps = {
 export function ProjectionStat({ account }: ProjectionStatProps) {
   const format = useFormat();
   const { withContributions } = useBalanceProjections(account);
-  const [isOpen = false, setIsOpen] = useLocalPref('accounts.projectionOpen');
-  const [, setContributionsOpen] = useLocalPref('accounts.contributionsOpen');
+  const [openPanel, setOpenPanel] = useOpenPanel(account.id);
+  const isOpen = openPanel === 'projection';
 
   if (account.closed) {
     return null;
@@ -55,13 +55,8 @@ export function ProjectionStat({ account }: ProjectionStatProps) {
       label={label}
       ariaLabel={`${label} ${value}`}
       isOpen={isOpen}
-      onToggle={() => {
-        // One tab open at a time, so the open one meets its panel
-        if (!isOpen) {
-          setContributionsOpen(false);
-        }
-        setIsOpen(!isOpen);
-      }}
+      // One tab open at a time, so the open one meets its panel
+      onToggle={() => setOpenPanel(isOpen ? null : 'projection')}
       testId="account-projection"
     >
       {hasTerms && total ? (

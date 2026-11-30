@@ -95,17 +95,18 @@ export type LocalPrefs = Partial<{
   'mobile.showSpentColumn': boolean;
   /** A preset key like `1Y`, or a custom range of `yyyy-MM` months */
   'reports.range': { preset: string } | { start: string; end: string };
+  /** The months the runway report averages spending over, like `reports.range` */
+  'reports.expenses.range': { preset: string } | { start: string; end: string };
   /** Category groups the expenses report leaves out of its average */
   'reports.expenses.excludedGroups': string[];
   /** Off-budget accounts whose balance counts toward the runway */
   'reports.expenses.runwayAccounts': string[];
-  /** Whether the loan payoff panel on loan account pages is open */
-  'accounts.loanPayoffOpen': boolean;
-  /** Whether the contributions panel on 401(k) and HSA account pages is open */
-  'accounts.contributionsOpen': boolean;
-  /** Whether the projection panel on 401(k) and HSA account pages is open */
-  'accounts.projectionOpen': boolean;
+  /** The panel open on each account's page, by account id */
+  'accounts.openPanels': Record<string, AccountPanel>;
 }>;
+
+/** A panel under an account's name and balances */
+export type AccountPanel = 'loanPayoff' | 'contributions' | 'projection';
 
 export type Theme = 'light' | 'dark' | 'auto' | 'midnight' | string;
 export type DarkTheme = 'dark' | 'midnight';

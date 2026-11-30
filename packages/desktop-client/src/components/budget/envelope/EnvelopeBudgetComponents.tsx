@@ -498,6 +498,7 @@ export const ExpenseCategoryMonth = memo(function ExpenseCategoryMonth({
           {carryover && (
             <CarryoverIndicator
               label="Overspending rolls over to next month"
+              hasTooltip={false}
               style={makeBalanceAmountStyle(balance ?? 0)}
             />
           )}

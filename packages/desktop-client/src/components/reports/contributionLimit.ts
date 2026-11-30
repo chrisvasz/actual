@@ -9,9 +9,15 @@ export type ContributionProgress = {
   over: number;
   /** Share of the limit contributed, 0 to 1 */
   fraction: number;
-  /** Share of the year gone by the end of today, 0 to 1 */
-  yearFraction: number;
-  /** Contributed beyond (positive) or short of (negative) an even pace */
+  /**
+   * Share of the year's months already finished, 0 to 1, in steps of 1/12.
+   * The current month doesn't count until it ends.
+   */
+  paceFraction: number;
+  /**
+   * Contributed beyond (positive) or short of (negative) an even monthly
+   * pace: a twelfth of the limit for each finished month
+   */
   aheadOfPace: number;
   /** Months left in the year, counting the current one */
   monthsLeft: number;
@@ -33,17 +39,11 @@ export function computeContributionProgress({
   /** `yyyy-MM-dd` */
   today: string;
 }): ContributionProgress {
-  const year = monthUtils.getYear(today);
-  const daysInYear = monthUtils.differenceInCalendarDays(
-    `${Number(year) + 1}-01-01`,
-    `${year}-01-01`,
-  );
-  const daysGone =
-    monthUtils.differenceInCalendarDays(today, `${year}-01-01`) + 1;
-  const yearFraction = Math.min(Math.max(daysGone / daysInYear, 0), 1);
+  const monthsDone = monthUtils.getMonthIndex(today);
+  const paceFraction = monthsDone / 12;
 
   const remaining = Math.max(limit - contributed, 0);
-  const monthsLeft = 12 - monthUtils.getMonthIndex(today);
+  const monthsLeft = 12 - monthsDone;
 
   return {
     contributed,
@@ -51,8 +51,8 @@ export function computeContributionProgress({
     remaining,
     over: Math.max(contributed - limit, 0),
     fraction: limit > 0 ? Math.min(Math.max(contributed / limit, 0), 1) : 0,
-    yearFraction,
-    aheadOfPace: contributed - Math.round(limit * yearFraction),
+    paceFraction,
+    aheadOfPace: contributed - Math.round(limit * paceFraction),
     monthsLeft,
     perMonthToLimit: Math.ceil(remaining / monthsLeft),
   };
