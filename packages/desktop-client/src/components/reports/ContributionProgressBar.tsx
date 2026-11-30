@@ -37,12 +37,12 @@ export function ContributionProgressBar({
       {progress.remaining > 0 && (
         <View
           aria-hidden
-          title="Even pace for today"
+          title="Even pace through last month"
           style={{
             position: 'absolute',
             top: -3,
             bottom: -3,
-            left: `${progress.yearFraction * 100}%`,
+            left: `${progress.paceFraction * 100}%`,
             width: 2,
             marginLeft: -1,
             backgroundColor: theme.pageText,
