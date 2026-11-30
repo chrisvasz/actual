@@ -61,9 +61,9 @@ export function SidebarGroup({
   const canSortCategories =
     !!onSortCategories && (group.categories?.length ?? 0) > 1;
   const [showHiddenCategories] = useLocalPref('budget.showHiddenCategories');
-  const hiddenCount = showHiddenCategories
-    ? 0
-    : (group.categories?.filter(cat => cat.hidden).length ?? 0);
+  const hiddenCategoryNames = showHiddenCategories
+    ? []
+    : (group.categories ?? []).filter(cat => cat.hidden).map(cat => cat.name);
   const triggerRef = useRef(null);
   const { handleContextMenu } = useContextMenu({
     triggerRef,
@@ -147,9 +147,9 @@ export function SidebarGroup({
       </Text>
       {!dragPreview && (
         <>
-          {hiddenCount > 0 && (
+          {hiddenCategoryNames.length > 0 && (
             <View style={{ marginLeft: 5, flexShrink: 0 }}>
-              <HiddenCategoriesButton count={hiddenCount} />
+              <HiddenCategoriesButton names={hiddenCategoryNames} />
             </View>
           )}
           <View style={{ marginLeft: 5, flexShrink: 0 }}>
