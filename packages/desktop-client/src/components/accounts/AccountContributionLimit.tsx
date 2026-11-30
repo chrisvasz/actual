@@ -122,7 +122,11 @@ export function AccountContributionLimit({
               label={
                 progress.aheadOfPace >= 0 ? 'Ahead of pace' : 'Behind pace'
               }
-              note={`An even pace is ${money(Math.round(progress.limit * progress.paceFraction))} by the start of ${monthUtils.format(today, 'MMMM')}`}
+              note={
+                progress.paceFraction === 1
+                  ? `The full ${money(progress.limit)} is due by the end of December`
+                  : `An even pace is ${money(Math.round(progress.limit * progress.paceFraction))} by the start of ${monthUtils.format(today, 'MMMM')}`
+              }
             >
               <FinancialText>
                 {money(Math.abs(progress.aheadOfPace))}

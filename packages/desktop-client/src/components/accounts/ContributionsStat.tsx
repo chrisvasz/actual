@@ -20,7 +20,7 @@ type ContributionsStatProps = {
  * share of it they make, as estimates like "2k of 25k • 9%", beside the
  * account's balances. The share is red while
  * behind an even monthly pace (a twelfth of the limit for each finished
- * month) and green once on it or ahead. Clicking
+ * month, and the whole limit all of December) and green once on it or ahead. Clicking
  * it opens or closes the contributions panel below.
  */
 export function ContributionsStat({ account }: ContributionsStatProps) {
