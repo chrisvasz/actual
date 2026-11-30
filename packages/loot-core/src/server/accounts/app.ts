@@ -45,6 +45,7 @@ async function updateAccount({
   interest_rate,
   minimum_payment,
   contribution_limit,
+  contribution_payee,
 }: Pick<AccountEntity, 'id'> &
   Partial<
     Pick<
@@ -56,6 +57,7 @@ async function updateAccount({
       | 'interest_rate'
       | 'minimum_payment'
       | 'contribution_limit'
+      | 'contribution_payee'
     >
   >) {
   db.update('accounts', {
@@ -67,6 +69,7 @@ async function updateAccount({
     ...(interest_rate !== undefined && { interest_rate }),
     ...(minimum_payment !== undefined && { minimum_payment }),
     ...(contribution_limit !== undefined && { contribution_limit }),
+    ...(contribution_payee !== undefined && { contribution_payee }),
   });
   return {};
 }
@@ -96,6 +99,7 @@ function readAccounts(): AccountEntity[] {
         interest_rate: dbAccount.interest_rate ?? null,
         minimum_payment: dbAccount.minimum_payment ?? null,
         contribution_limit: dbAccount.contribution_limit ?? null,
+        contribution_payee: dbAccount.contribution_payee ?? null,
       }) satisfies AccountEntity,
   );
 }

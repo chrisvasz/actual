@@ -101,8 +101,8 @@ export type LocalPrefs = Partial<{
   'reports.expenses.runwayAccounts': string[];
   /** Whether the loan payoff panel on loan account pages is open */
   'accounts.loanPayoffOpen': boolean;
-  /** Whether the contribution limit panel on account pages is collapsed */
-  'accounts.contributionLimitCollapsed': boolean;
+  /** Whether the contributions panel on 401(k) and HSA account pages is open */
+  'accounts.contributionsOpen': boolean;
 }>;
 
 export type Theme = 'light' | 'dark' | 'auto' | 'midnight' | string;
