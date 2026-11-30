@@ -15,7 +15,8 @@ import { useFormat } from '#hooks/useFormat';
 import { useSelectedItems } from '#hooks/useSelected';
 import { useSheetValue } from '#hooks/useSheetValue';
 
-import { hasLoanTerms } from './accountKinds';
+import { hasContributionLimit, hasLoanTerms } from './accountKinds';
+import { ContributionsStat } from './ContributionsStat';
 import { PayoffStat } from './PayoffStat';
 
 type SelectedBalanceProps = {
@@ -248,6 +249,11 @@ export function Balances({
         <SelectedBalance selectedItems={selectedItems} account={account} />
       )}
       {isFiltered && <FilteredBalance filteredAmount={filteredAmount} />}
+
+      {/* Last, after what the register's selection and filters add up to */}
+      {hasContributionLimit(account?.kind) && account && (
+        <ContributionsStat account={account} />
+      )}
     </View>
   );
 }
