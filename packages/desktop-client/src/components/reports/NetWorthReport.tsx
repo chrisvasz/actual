@@ -32,6 +32,7 @@ import type { MonthlyAccountSum } from './netWorth';
 import {
   NET_WORTH_CHART_HEIGHT,
   NET_WORTH_PLOT_CENTER,
+  NET_WORTH_PLOT_RIGHT_INSET,
   NetWorthChart,
 } from './NetWorthChart';
 import { NetWorthShareChart } from './NetWorthShareChart';
@@ -198,7 +199,7 @@ export function NetWorthReport({ earliestMonth }: NetWorthReportProps) {
             flexDirection: 'row',
             flexWrap: 'wrap',
             alignItems: 'flex-start',
-            columnGap: 24,
+            columnGap: 48,
             rowGap: 40,
           }}
         >
@@ -254,7 +255,7 @@ export function NetWorthReport({ earliestMonth }: NetWorthReportProps) {
                   </View>
                 </View>
               </View>
-              <View style={{ gap: 4 }}>
+              <View style={{ gap: 4, marginRight: NET_WORTH_PLOT_RIGHT_INSET }}>
                 <View
                   style={{
                     flexDirection: 'row',

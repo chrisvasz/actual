@@ -15,7 +15,7 @@ const THICKNESS = 30;
 const GAP_ANGLE = 0.012;
 const FADED_OPACITY = 0.2;
 /** Room around the ring for the slices' percentages */
-const LABEL_PAD = 30;
+const LABEL_PAD = 40;
 const LABEL_OFFSET = 8;
 /** Slices thinner than this go unlabeled, so labels don't collide */
 const MIN_LABELED_SHARE = 0.03;
@@ -92,7 +92,8 @@ export function NetWorthShareChart({
         <Text
           style={{
             position: 'absolute',
-            top: -12,
+            // Just above the ring, clear of a label at 12 o'clock
+            top: LABEL_PAD - 42,
             left: 0,
             right: 0,
             textAlign: 'center',

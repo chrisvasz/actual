@@ -21,6 +21,8 @@ import { PercentChange } from './PercentChange';
 export const NET_WORTH_CHART_HEIGHT = 276;
 const HEIGHT = NET_WORTH_CHART_HEIGHT;
 const MARGIN = { top: 12, right: 16, bottom: 44, left: 52 };
+/** Space between the plot's right edge and the chart's */
+export const NET_WORTH_PLOT_RIGHT_INSET = MARGIN.right;
 /** Where the plot's middle sits, below the chart's top */
 export const NET_WORTH_PLOT_CENTER =
   MARGIN.top + (HEIGHT - MARGIN.top - MARGIN.bottom) / 2;
