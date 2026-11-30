@@ -27,6 +27,7 @@ export function generateAccount(
     interest_rate: null,
     minimum_payment: null,
     contribution_limit: null,
+    contribution_payee: null,
   };
 }
 

@@ -40,6 +40,7 @@ export type DbAccount = {
   interest_rate?: number | null;
   minimum_payment?: number | null;
   contribution_limit?: number | null;
+  contribution_payee?: DbPayee['id'] | null;
 };
 
 export type DbAccountGroup = {
