@@ -12,6 +12,7 @@ import {
   migrationsDir,
   sqliteWasmPath,
 } from '@actual-app/core/default-filesystem';
+import { dateFnsBundle } from '@actual-app/core/vitest-date-fns';
 import inject from '@rollup/plugin-inject';
 import basicSsl from '@vitejs/plugin-basic-ssl';
 import react from '@vitejs/plugin-react';
@@ -392,6 +393,8 @@ export default defineConfig(async ({ mode, command }) => {
       }),
       injectShims(),
       isVitest ? undefined : lootCoreBackend(),
+      // Tests load date-fns from one bundled file instead of ~250 modules
+      isVitest ? await dateFnsBundle() : undefined,
       pluginsServiceAssets(),
       react({ include: reactCompilerInclude, compiler: true }),
       visualizer({
