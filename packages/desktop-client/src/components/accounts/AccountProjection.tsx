@@ -75,16 +75,6 @@ export function AccountProjection({ account }: AccountProjectionProps) {
   // A withdrawal rate of 0 leaves withdrawals out, with what's taxed on them
   const isDrawing = withdrawalRate > 0;
 
-  const withdrawalLabel = !is401k
-    ? 'Withdrawals'
-    : rothShare === 100
-      ? 'Withdrawals: tax-free'
-      : taxRate == null
-        ? 'Withdrawals: before tax'
-        : rothShare === 0
-          ? `Withdrawals: ${percent(taxRate)} tax`
-          : `Withdrawals: ${percent(taxRate)} tax on ${percent(taxedShare)} traditional`;
-
   const withdrawalNote = (projected: number) => {
     const first = `${percent(withdrawalRate)} of the projected ${formatEstimate(projected)} in the first year, then the same amount each year after, adjusted for inflation.`;
     if (!is401k) {
@@ -331,7 +321,6 @@ export function AccountProjection({ account }: AccountProjectionProps) {
             </ReportStat>
             {isDrawing && (
               <WithdrawalsStat
-                label={withdrawalLabel}
                 yearly={
                   projectedWithdrawal(account, withContributions.projected)
                     .yearly
