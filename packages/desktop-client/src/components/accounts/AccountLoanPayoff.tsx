@@ -6,10 +6,10 @@ import type { AccountEntity } from '@actual-app/core/types/models';
 import { asOfMonth, owedAtMonthEnds } from '#components/reports/loanPayoff';
 import { LoanPayoffPanel } from '#components/reports/LoanPayoffPanel';
 import { useClearedMonthlySums } from '#components/reports/useClearedMonthlySums';
-import { useLocalPref } from '#hooks/useLocalPref';
 
 import { PANEL_TAB_REACH } from './panelTab';
 import { ScrollAwayPanel } from './ScrollAwayPanel';
+import { useOpenPanel } from './useOpenPanel';
 
 const CHART_HEIGHT = 150;
 
@@ -26,7 +26,8 @@ type AccountLoanPayoffProps = {
  */
 export function AccountLoanPayoff({ account }: AccountLoanPayoffProps) {
   const sums = useClearedMonthlySums(account.id).get(account.id) ?? [];
-  const [isOpen = false] = useLocalPref('accounts.loanPayoffOpen');
+  const [openPanel] = useOpenPanel(account.id);
+  const isOpen = openPanel === 'loanPayoff';
   // Past now when future transactions are entered to try out a plan
   const currentMonth = asOfMonth(sums, monthUtils.currentMonth());
   const firstMonth = sums.reduce(

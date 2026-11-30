@@ -13,10 +13,10 @@ import { ReportStat } from '#components/reports/ReportStat';
 import { useYearContributions } from '#components/reports/useYearContributions';
 import { AmountInput } from '#components/util/AmountInput';
 import { useFormat } from '#hooks/useFormat';
-import { useLocalPref } from '#hooks/useLocalPref';
 
 import { PANEL_TAB_REACH } from './panelTab';
 import { ScrollAwayPanel } from './ScrollAwayPanel';
+import { useOpenPanel } from './useOpenPanel';
 
 type AccountContributionLimitProps = {
   account: AccountEntity;
@@ -36,7 +36,8 @@ export function AccountContributionLimit({
   const today = monthUtils.currentDay();
   const year = monthUtils.getYear(today);
   const contributed = useYearContributions(account, year);
-  const [isOpen = false] = useLocalPref('accounts.contributionsOpen');
+  const [openPanel] = useOpenPanel(account.id);
+  const isOpen = openPanel === 'contributions';
 
   if (!isOpen || account.closed) {
     return null;

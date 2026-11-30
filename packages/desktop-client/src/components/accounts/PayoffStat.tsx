@@ -7,9 +7,9 @@ import {
   owedAtMonthEnds,
 } from '#components/reports/loanPayoff';
 import { useClearedMonthlySums } from '#components/reports/useClearedMonthlySums';
-import { useLocalPref } from '#hooks/useLocalPref';
 
 import { PanelChip } from './PanelChip';
+import { useOpenPanel } from './useOpenPanel';
 
 type PayoffStatProps = {
   account: AccountEntity;
@@ -22,7 +22,8 @@ type PayoffStatProps = {
  */
 export function PayoffStat({ account }: PayoffStatProps) {
   const sums = useClearedMonthlySums(account.id).get(account.id) ?? [];
-  const [isOpen = false, setIsOpen] = useLocalPref('accounts.loanPayoffOpen');
+  const [openPanel, setOpenPanel] = useOpenPanel(account.id);
+  const isOpen = openPanel === 'loanPayoff';
   // Past now when future transactions are entered to try out a plan
   const currentMonth = asOfMonth(sums, monthUtils.currentMonth());
 
@@ -51,7 +52,7 @@ export function PayoffStat({ account }: PayoffStatProps) {
       label="Payoff"
       ariaLabel={`Payoff ${value}`}
       isOpen={isOpen}
-      onToggle={() => setIsOpen(!isOpen)}
+      onToggle={() => setOpenPanel(isOpen ? null : 'loanPayoff')}
       testId="account-payoff"
     >
       {value}
