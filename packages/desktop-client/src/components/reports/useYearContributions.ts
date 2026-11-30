@@ -42,3 +42,63 @@ export function useContributionsBetween(
   );
   return data?.[0]?.amount ?? 0;
 }
+
+/**
+ * The total of a 401(k)'s employer match deposited from `start` to `end`,
+ * both `yyyy-MM-dd` and included: its deposits from the match payee. Without
+ * a match payee the match can't be told apart from other deposits, like
+ * market gains, so it's 0.
+ */
+export function useMatchBetween(
+  account: AccountEntity,
+  start: string,
+  end: string,
+): number {
+  const accountId = account.id;
+  const payee = account.kind === '401k' ? account.match_payee : null;
+  const { data } = useLiveQuery<{ amount: number | null }>(
+    () =>
+      q('transactions')
+        .filter({
+          account: accountId,
+          date: { $gte: start, $lte: end },
+          amount: { $gt: 0 },
+          payee,
+        })
+        .select([{ amount: { $sum: '$amount' } }]),
+    [accountId, start, end, payee],
+  );
+  return payee ? (data?.[0]?.amount ?? 0) : 0;
+}
+
+/** Deposits into one account from one payee, summed */
+export type PayeeDeposits = {
+  account: string;
+  payee: string;
+  amount: number;
+};
+
+/**
+ * Every account's deposits from `start` to `end`, both `yyyy-MM-dd` and
+ * included, summed by payee. Deposits with no payee, like reconciliation
+ * adjustments, and starting balances are left out.
+ */
+export function useDepositsByPayee(
+  start: string,
+  end: string,
+): readonly PayeeDeposits[] {
+  const { data } = useLiveQuery<PayeeDeposits>(
+    () =>
+      q('transactions')
+        .filter({
+          date: { $gte: start, $lte: end },
+          amount: { $gt: 0 },
+          starting_balance_flag: false,
+          payee: { $ne: null },
+        })
+        .groupBy(['account', 'payee'])
+        .select(['account', 'payee', { amount: { $sum: '$amount' } }]),
+    [start, end],
+  );
+  return data ?? [];
+}

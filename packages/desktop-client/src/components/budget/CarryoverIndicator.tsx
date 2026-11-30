@@ -7,13 +7,18 @@ import { View } from '@actual-app/components/view';
 
 export type CarryoverIndicatorProps = {
   style?: CSSProperties;
-  /** Explains what rolls forward; shown as a tooltip when set. */
+  /** Explains what rolls forward; also shown as a tooltip unless `hasTooltip` is false. */
   label?: string;
+  hasTooltip?: boolean;
 };
 
 // By default the arrow hangs just past the right edge of its positioned
 // parent, so the balance it sits beside stays aligned with the column.
-export function CarryoverIndicator({ style, label }: CarryoverIndicatorProps) {
+export function CarryoverIndicator({
+  style,
+  label,
+  hasTooltip = true,
+}: CarryoverIndicatorProps) {
   const icon = (
     <SvgArrowThinRight
       width={style?.width || 8}
@@ -37,7 +42,7 @@ export function CarryoverIndicator({ style, label }: CarryoverIndicatorProps) {
         ...style,
       }}
     >
-      {label ? (
+      {label && hasTooltip ? (
         <Tooltip content={label} placement="top" triggerProps={{ delay: 0 }}>
           {icon}
         </Tooltip>

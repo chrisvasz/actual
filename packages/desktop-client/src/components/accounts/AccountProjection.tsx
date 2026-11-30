@@ -1,4 +1,3 @@
-import { Input } from '@actual-app/components/input';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
@@ -8,20 +7,19 @@ import { useUpdateAccount } from '#accounts';
 import { FinancialText } from '#components/FinancialText';
 import { parseTargetYear } from '#components/reports/balanceProjection';
 import { formatEstimate } from '#components/reports/formatEstimate';
-import { ReportField } from '#components/reports/ReportField';
 import { ReportStat } from '#components/reports/ReportStat';
 import { useBalanceProjections } from '#components/reports/useBalanceProjections';
 import {
   DEFAULT_WITHDRAWAL_RATE,
   projectedWithdrawal,
 } from '#components/reports/withdrawal';
-import { AmountInput } from '#components/util/AmountInput';
-import { PercentInput } from '#components/util/PercentInput';
+import { GrowingNumberInput } from '#components/util/GrowingNumberInput';
 import { useFormat } from '#hooks/useFormat';
-import { useLocalPref } from '#hooks/useLocalPref';
 
 import { PANEL_TAB_REACH } from './panelTab';
 import { ScrollAwayPanel } from './ScrollAwayPanel';
+import { SentenceField } from './SentenceField';
+import { useOpenPanel } from './useOpenPanel';
 import { WithdrawalsStat } from './WithdrawalsStat';
 
 const MAX_RETURN = 20;
@@ -34,9 +32,9 @@ type AccountProjectionProps = {
 
 /**
  * Where a 401(k) or investment account gets to by its target year at its
- * expected return after inflation with its planned yearly contribution going
- * in, and what it could pay out each year from then, after tax on a 401(k)'s
- * traditional money. Shown on the account's page while the Projected item
+ * expected return after inflation with its planned yearly contribution, and a
+ * 401(k)'s yearly employer match on top of it, going in, and what it could
+ * pay out each year from then, after tax on a 401(k)'s traditional money. Shown on the account's page while the Projected item
  * beside its balances is open, which every such account remembers. Scrolling
  * the page slides it away before the transactions scroll (see
  * `RegisterScroll`).
@@ -44,15 +42,30 @@ type AccountProjectionProps = {
 export function AccountProjection({ account }: AccountProjectionProps) {
   const format = useFormat();
   const updateAccount = useUpdateAccount();
-  const { balance, yearlyContribution, withContributions } =
-    useBalanceProjections(account);
-  const [isOpen = false] = useLocalPref('accounts.projectionOpen');
+  const {
+    balance,
+    yearlyContribution,
+    yearlyMatch,
+    recentMatch,
+    withContributions,
+  } = useBalanceProjections(account);
+  const [openPanel] = useOpenPanel(account.id);
+  const isOpen = openPanel === 'projection';
 
   if (!isOpen || account.closed) {
     return null;
   }
 
   const money = (amount: number) => format(amount, 'financial');
+  // Saves a field only when it changed, so an untouched input writes nothing
+  const save = <Field extends keyof AccountEntity>(
+    field: Field,
+    value: AccountEntity[Field],
+  ) => {
+    if (account[field] !== value) {
+      void updateAccount({ account: { id: account.id, [field]: value } });
+    }
+  };
   const percent = (value: number) => format(value, 'percentage');
   const hasTerms = account.expected_return != null && account.target_year;
   // The rates and shares don't depend on the balance, so any will do here
@@ -62,6 +75,8 @@ export function AccountProjection({ account }: AccountProjectionProps) {
   // Roth money isn't
   const is401k = account.kind === '401k';
   const isTaxed = taxedShare > 0;
+  // A withdrawal rate of 0 leaves withdrawals out, with what's taxed on them
+  const isDrawing = withdrawalRate > 0;
 
   const withdrawalNote = (projected: number) => {
     const first = `${percent(withdrawalRate)} of the projected ${formatEstimate(projected)} in the first year, then the same amount each year after, adjusted for inflation.`;
@@ -92,140 +107,181 @@ export function AccountProjection({ account }: AccountProjectionProps) {
           gap: 12,
         }}
       >
-        <View
+        <div
           style={{
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            alignItems: 'flex-start',
-            columnGap: 32,
-            rowGap: 12,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 4,
+            fontSize: 14,
+            lineHeight: '22px',
+            color: theme.pageText,
           }}
         >
-          <ReportField label="Target year" htmlFor="projection-year">
-            <Input
-              key={`${account.id}-${account.target_year}`}
-              id="projection-year"
-              inputMode="numeric"
-              defaultValue={account.target_year?.toString() ?? ''}
-              placeholder="2055"
-              onUpdate={text => {
-                const target_year = parseTargetYear(text);
-                if (target_year !== account.target_year) {
-                  void updateAccount({
-                    account: { id: account.id, target_year },
-                  });
-                }
-              }}
-              style={{ width: 64 }}
-            />
-          </ReportField>
-          <ReportField label="Yearly contribution" htmlFor="projection-yearly">
-            <AmountInput
-              key={account.id}
-              id="projection-yearly"
-              value={yearlyContribution}
-              sign="+"
-              hideSign
-              onUpdate={amount => {
-                const yearly = Math.abs(amount);
-                // Left at the limit, it keeps following the limit
-                const planned_contribution =
-                  yearly > 0 &&
-                  !(
-                    account.planned_contribution == null &&
-                    yearly === account.contribution_limit
-                  )
-                    ? yearly
-                    : null;
-                if (planned_contribution !== account.planned_contribution) {
-                  void updateAccount({
-                    account: { id: account.id, planned_contribution },
-                  });
-                }
-              }}
-              style={{ width: 120 }}
-            />
-          </ReportField>
-          <ReportField
-            label="Return after inflation"
-            htmlFor="projection-return"
-          >
-            <PercentInput
-              key={account.id}
-              id="projection-return"
-              value={account.expected_return ?? 0}
-              max={MAX_RETURN}
-              onUpdatePercent={percent => {
-                const expected_return = percent > 0 ? percent : null;
-                if (expected_return !== account.expected_return) {
-                  void updateAccount({
-                    account: { id: account.id, expected_return },
-                  });
-                }
-              }}
-              style={{ width: 64 }}
-            />
-          </ReportField>
-          <ReportField label="Withdrawal rate" htmlFor="projection-withdrawal">
-            <PercentInput
-              key={account.id}
-              id="projection-withdrawal"
-              value={withdrawalRate}
-              max={MAX_WITHDRAWAL_RATE}
-              onUpdatePercent={percent => {
-                // Back at the default, or cleared, it follows the 4% rule
-                const withdrawal_rate =
-                  percent > 0 && percent !== DEFAULT_WITHDRAWAL_RATE
-                    ? percent
-                    : null;
-                if (withdrawal_rate !== account.withdrawal_rate) {
-                  void updateAccount({
-                    account: { id: account.id, withdrawal_rate },
-                  });
-                }
-              }}
-              style={{ width: 64 }}
-            />
-          </ReportField>
-          {is401k && (
-            <ReportField label="Roth share" htmlFor="projection-roth-share">
-              <PercentInput
+          <div>
+            Contributing{' '}
+            <SentenceField
+              label="Yearly contribution"
+              htmlFor="projection-yearly"
+            >
+              <GrowingNumberInput
                 key={account.id}
-                id="projection-roth-share"
-                value={rothShare}
-                max={100}
-                onUpdatePercent={percent => {
-                  const roth_share = percent > 0 ? percent : null;
-                  if (roth_share !== account.roth_share) {
-                    void updateAccount({
-                      account: { id: account.id, roth_share },
-                    });
-                  }
+                id="projection-yearly"
+                type="amount"
+                value={yearlyContribution}
+                onUpdate={yearly => {
+                  // Left at the limit, it keeps following the limit
+                  const planned_contribution =
+                    yearly &&
+                    !(
+                      account.planned_contribution == null &&
+                      yearly === account.contribution_limit
+                    )
+                      ? yearly
+                      : null;
+                  save('planned_contribution', planned_contribution);
                 }}
-                style={{ width: 64 }}
               />
-            </ReportField>
-          )}
-          {isTaxed && (
-            <ReportField label="Tax on withdrawals" htmlFor="projection-tax">
-              <PercentInput
+            </SentenceField>{' '}
+            a year
+            {is401k && (
+              <>
+                {' '}
+                plus a{' '}
+                <SentenceField
+                  label="Yearly employer match"
+                  htmlFor="projection-match"
+                >
+                  <GrowingNumberInput
+                    key={account.id}
+                    id="projection-match"
+                    type="amount"
+                    value={yearlyMatch}
+                    onUpdate={yearly => {
+                      // Left at the last 12 months', it keeps following them
+                      const employer_match =
+                        account.employer_match == null &&
+                        (yearly ?? 0) === recentMatch
+                          ? null
+                          : (yearly ?? 0);
+                      save('employer_match', employer_match);
+                    }}
+                  />
+                </SentenceField>{' '}
+                employer match
+              </>
+            )}
+            , at a{' '}
+            <SentenceField
+              label="Return after inflation"
+              htmlFor="projection-return"
+            >
+              <GrowingNumberInput
                 key={account.id}
-                id="projection-tax"
-                value={account.withdrawal_tax_rate ?? 0}
-                max={MAX_TAX_RATE}
-                onUpdatePercent={percent => {
-                  const withdrawal_tax_rate = percent > 0 ? percent : null;
-                  if (withdrawal_tax_rate !== account.withdrawal_tax_rate) {
-                    void updateAccount({
-                      account: { id: account.id, withdrawal_tax_rate },
-                    });
-                  }
+                id="projection-return"
+                type="number"
+                suffix="%"
+                value={account.expected_return}
+                placeholder="6"
+                onUpdate={percent => {
+                  const expected_return = percent
+                    ? Math.min(percent, MAX_RETURN)
+                    : null;
+                  save('expected_return', expected_return);
                 }}
-                style={{ width: 64 }}
               />
-            </ReportField>
-          )}
-        </View>
+            </SentenceField>{' '}
+            return after inflation until{' '}
+            <SentenceField label="Target year" htmlFor="projection-year">
+              <GrowingNumberInput
+                key={account.id}
+                id="projection-year"
+                type="number"
+                value={account.target_year}
+                placeholder="2055"
+                onUpdate={year => {
+                  save('target_year', parseTargetYear(year?.toString() ?? ''));
+                }}
+              />
+            </SentenceField>
+            .
+          </div>
+          <div>
+            Then withdrawing{' '}
+            <SentenceField
+              label="Withdrawal rate"
+              htmlFor="projection-withdrawal"
+            >
+              <GrowingNumberInput
+                key={account.id}
+                id="projection-withdrawal"
+                type="number"
+                suffix="%"
+                value={withdrawalRate}
+                onUpdate={percent => {
+                  const rate = Math.min(
+                    percent ?? DEFAULT_WITHDRAWAL_RATE,
+                    MAX_WITHDRAWAL_RATE,
+                  );
+                  // Back at the default it follows the 4% rule; 0 draws nothing
+                  save(
+                    'withdrawal_rate',
+                    rate === DEFAULT_WITHDRAWAL_RATE ? null : rate,
+                  );
+                }}
+              />
+            </SentenceField>{' '}
+            a year
+            {is401k && isDrawing && (
+              <>
+                ,{' '}
+                <SentenceField
+                  label="Roth share"
+                  htmlFor="projection-roth-share"
+                >
+                  <GrowingNumberInput
+                    key={account.id}
+                    id="projection-roth-share"
+                    type="number"
+                    suffix="%"
+                    value={rothShare}
+                    onUpdate={percent => {
+                      save(
+                        'roth_share',
+                        percent ? Math.min(percent, 100) : null,
+                      );
+                    }}
+                  />
+                </SentenceField>{' '}
+                of it Roth
+              </>
+            )}
+            {isTaxed && isDrawing && (
+              <>
+                , with{' '}
+                <SentenceField
+                  label="Tax on withdrawals"
+                  htmlFor="projection-tax"
+                >
+                  <GrowingNumberInput
+                    key={account.id}
+                    id="projection-tax"
+                    type="number"
+                    suffix="%"
+                    value={account.withdrawal_tax_rate ?? 0}
+                    onUpdate={percent => {
+                      save(
+                        'withdrawal_tax_rate',
+                        percent ? Math.min(percent, MAX_TAX_RATE) : null,
+                      );
+                    }}
+                  />
+                </SentenceField>{' '}
+                tax on the rest
+              </>
+            )}
+            .
+          </div>
+        </div>
 
         {hasTerms && withContributions && (
           <View
@@ -241,19 +297,22 @@ export function AccountProjection({ account }: AccountProjectionProps) {
               <FinancialText>{money(balance)}</FinancialText>
             </ReportStat>
             <ReportStat
-              label={`Contributing ${money(yearlyContribution)} a year`}
+              label={`By ${account.target_year}`}
               note={`${formatEstimate(withContributions.growth)} of it growth`}
             >
               <FinancialText data-testid="projection-with-contributions">
                 {formatEstimate(withContributions.projected)}
               </FinancialText>
             </ReportStat>
-            <WithdrawalsStat
-              yearly={
-                projectedWithdrawal(account, withContributions.projected).yearly
-              }
-              description={withdrawalNote(withContributions.projected)}
-            />
+            {isDrawing && (
+              <WithdrawalsStat
+                yearly={
+                  projectedWithdrawal(account, withContributions.projected)
+                    .yearly
+                }
+                description={withdrawalNote(withContributions.projected)}
+              />
+            )}
           </View>
         )}
 

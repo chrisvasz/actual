@@ -47,6 +47,8 @@ export type DbAccount = {
   withdrawal_rate?: number | null;
   roth_share?: number | null;
   withdrawal_tax_rate?: number | null;
+  employer_match?: number | null;
+  match_payee?: string | null;
 };
 
 export type DbAccountGroup = {

@@ -34,6 +34,8 @@ export function generateAccount(
     withdrawal_rate: null,
     roth_share: null,
     withdrawal_tax_rate: null,
+    employer_match: null,
+    match_payee: null,
   };
 }
 

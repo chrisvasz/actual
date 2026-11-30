@@ -18,10 +18,17 @@ import { balanceChange, netWorthChange, startingBalance } from './netWorth';
 import type { NetWorthData, NetWorthRow } from './netWorth';
 import { PercentChange } from './PercentChange';
 
-const HEIGHT = 276;
+export const NET_WORTH_CHART_HEIGHT = 276;
+const HEIGHT = NET_WORTH_CHART_HEIGHT;
 const MARGIN = { top: 12, right: 16, bottom: 44, left: 52 };
+/** Space between the plot's right edge and the chart's */
+export const NET_WORTH_PLOT_RIGHT_INSET = MARGIN.right;
+/** Where the plot's middle sits, below the chart's top */
+export const NET_WORTH_PLOT_CENTER =
+  MARGIN.top + (HEIGHT - MARGIN.top - MARGIN.bottom) / 2;
 const MAX_BAR_WIDTH = 80;
 const BAR_WIDTH_RATIO = 0.9;
+const MIN_BAR_GAP = 20;
 const BAR_RADIUS = 4;
 const TOOLTIP_GAP = 14;
 const FADED_OPACITY = 0.2;
@@ -76,7 +83,14 @@ export function NetWorthChart({ data, colors, focusedId }: NetWorthChartProps) {
   const plotWidth = Math.max(0, width - MARGIN.left - MARGIN.right);
   const plotHeight = HEIGHT - MARGIN.top - MARGIN.bottom;
   const slotWidth = plotWidth / months.length;
-  const barWidth = Math.min(MAX_BAR_WIDTH, slotWidth * BAR_WIDTH_RATIO);
+  const barWidth = Math.max(
+    1,
+    Math.min(
+      MAX_BAR_WIDTH,
+      slotWidth * BAR_WIDTH_RATIO,
+      slotWidth - MIN_BAR_GAP,
+    ),
+  );
   const x = (i: number) => MARGIN.left + (i + 0.5) * slotWidth;
   const y = (value: number) =>
     MARGIN.top + ((yMax - value) / (yMax - yMin || 1)) * plotHeight;
@@ -313,7 +327,7 @@ export function NetWorthChart({ data, colors, focusedId }: NetWorthChartProps) {
               style={{
                 gridColumn: 3,
                 textAlign: 'right',
-                color: theme.pageTextSubdued,
+                color: theme.pageTextLight,
               }}
             >
               vs.{' '}
@@ -326,7 +340,7 @@ export function NetWorthChart({ data, colors, focusedId }: NetWorthChartProps) {
               style={{
                 textAlign: 'right',
                 paddingLeft: 8,
-                color: theme.pageTextSubdued,
+                color: theme.pageTextLight,
               }}
             >
               Balance
@@ -335,7 +349,7 @@ export function NetWorthChart({ data, colors, focusedId }: NetWorthChartProps) {
               style={{
                 textAlign: 'right',
                 paddingLeft: 8,
-                color: theme.pageTextSubdued,
+                color: theme.pageTextLight,
               }}
             >
               Change
@@ -343,9 +357,7 @@ export function NetWorthChart({ data, colors, focusedId }: NetWorthChartProps) {
             {groups.map(group => (
               <Fragment key={group.id}>
                 <ColorSwatch color={colors.get(group.id)} size={8} />
-                <Text style={{ color: theme.pageTextSubdued }}>
-                  {group.name}
-                </Text>
+                <Text style={{ color: theme.pageTextLight }}>{group.name}</Text>
                 <FinancialText style={{ textAlign: 'right' }}>
                   {formatChange(changes(group)[hoverIndex])}
                 </FinancialText>

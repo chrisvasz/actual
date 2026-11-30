@@ -95,17 +95,33 @@ export type LocalPrefs = Partial<{
   'mobile.showSpentColumn': boolean;
   /** A preset key like `1Y`, or a custom range of `yyyy-MM` months */
   'reports.range': { preset: string } | { start: string; end: string };
+  /** The months the runway report averages spending over, like `reports.range` */
+  'reports.expenses.range': { preset: string } | { start: string; end: string };
   /** Category groups the expenses report leaves out of its average */
   'reports.expenses.excludedGroups': string[];
   /** Off-budget accounts whose balance counts toward the runway */
   'reports.expenses.runwayAccounts': string[];
-  /** Whether the loan payoff panel on loan account pages is open */
-  'accounts.loanPayoffOpen': boolean;
-  /** Whether the contributions panel on 401(k) and HSA account pages is open */
-  'accounts.contributionsOpen': boolean;
-  /** Whether the projection panel on 401(k) and HSA account pages is open */
-  'accounts.projectionOpen': boolean;
+  /** The months the income split report covers, like `reports.range` */
+  'reports.split.range': { preset: string } | { start: string; end: string };
+  /** Expense groups the income split report counts as giving */
+  'reports.split.givingGroups': string[];
+  /** Expense groups the income split report counts as saving */
+  'reports.split.savingGroups': string[];
+  /** The panel open on each account's page, by account id */
+  'accounts.openPanels': Record<string, AccountPanel>;
+  /** Accounts the FI report counts as invested; unset counts 401(k), HSA and investment accounts */
+  'reports.fi.accounts': string[];
+  /** Numbers typed over the FI report's defaults, in cents and percentages */
+  'reports.fi.overrides': {
+    yearlySpending?: number;
+    monthlySaving?: number;
+    annualReturn?: number;
+    withdrawalRate?: number;
+  };
 }>;
+
+/** A panel under an account's name and balances */
+export type AccountPanel = 'loanPayoff' | 'contributions' | 'projection';
 
 export type Theme = 'light' | 'dark' | 'auto' | 'midnight' | string;
 export type DarkTheme = 'dark' | 'midnight';

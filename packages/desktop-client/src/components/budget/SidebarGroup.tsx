@@ -14,9 +14,11 @@ import { css, cx } from '@emotion/css';
 import { NotesButton } from '#components/NotesButton';
 import { InputCell } from '#components/table';
 import { useContextMenu } from '#hooks/useContextMenu';
+import { useLocalPref } from '#hooks/useLocalPref';
 import { usePendingValue } from '#hooks/usePendingValue';
 
 import { CATEGORY_COLUMN_CLASS } from './categoryColumnStyles';
+import { HiddenCategoriesButton } from './HiddenCategoriesButton';
 
 type SidebarGroupProps = {
   group: CategoryGroupEntity;
@@ -58,6 +60,10 @@ export function SidebarGroup({
   const name = pendingNameOr(group.name);
   const canSortCategories =
     !!onSortCategories && (group.categories?.length ?? 0) > 1;
+  const [showHiddenCategories] = useLocalPref('budget.showHiddenCategories');
+  const hiddenCategoryNames = showHiddenCategories
+    ? []
+    : (group.categories ?? []).filter(cat => cat.hidden).map(cat => cat.name);
   const triggerRef = useRef(null);
   const { handleContextMenu } = useContextMenu({
     triggerRef,
@@ -141,6 +147,11 @@ export function SidebarGroup({
       </Text>
       {!dragPreview && (
         <>
+          {hiddenCategoryNames.length > 0 && (
+            <View style={{ marginLeft: 5, flexShrink: 0 }}>
+              <HiddenCategoriesButton names={hiddenCategoryNames} />
+            </View>
+          )}
           <View style={{ marginLeft: 5, flexShrink: 0 }}>
             <NotesButton id={group.id} defaultColor={theme.pageTextLight} />
           </View>

@@ -18,6 +18,7 @@ import { useAccountGroups } from '#hooks/useAccountGroups';
 import { useAccounts } from '#hooks/useAccounts';
 import { useFormat } from '#hooks/useFormat';
 import { useLiveQuery } from '#hooks/useLiveQuery';
+import { useLocalPref } from '#hooks/useLocalPref';
 import { usePayees } from '#hooks/usePayees';
 import { useSyncedPref } from '#hooks/useSyncedPref';
 
@@ -28,8 +29,20 @@ import {
   UNGROUPED_ON_BUDGET_ID,
 } from './netWorth';
 import type { MonthlyAccountSum } from './netWorth';
-import { NetWorthChart } from './NetWorthChart';
+import {
+  NET_WORTH_CHART_HEIGHT,
+  NET_WORTH_PLOT_CENTER,
+  NET_WORTH_PLOT_RIGHT_INSET,
+  NetWorthChart,
+} from './NetWorthChart';
+import { NetWorthShareChart } from './NetWorthShareChart';
 import { PercentChange } from './PercentChange';
+import {
+  formatReportRange,
+  parseReportRange,
+  resolveReportRange,
+} from './reportRange';
+import { ReportRangePicker } from './ReportRangePicker';
 
 const GROUP_COLORS = [
   theme.chartQual1,
@@ -44,16 +57,24 @@ const GROUP_COLORS = [
 ];
 
 type NetWorthReportProps = {
-  /** First and last month shown, `yyyy-MM` */
-  start: string;
-  end: string;
+  /** The month of the budget's first transaction, or null without any */
+  earliestMonth: string | null;
 };
 
-export function NetWorthReport({ start, end }: NetWorthReportProps) {
+/**
+ * Net worth today and each account group's share of it, then its change
+ * over a time range the report picks.
+ */
+export function NetWorthReport({ earliestMonth }: NetWorthReportProps) {
   const format = useFormat();
   const accounts = useAccounts();
   const accountGroups = useAccountGroups();
   const [focusedId, setFocusedId] = useState<string | null>(null);
+
+  const [storedRange, setStoredRange] = useLocalPref('reports.range');
+  const range = parseReportRange(storedRange);
+  const currentMonth = monthUtils.currentMonth();
+  const { start, end } = resolveReportRange(range, currentMonth, earliestMonth);
 
   const payees = usePayees();
   const [storedMarketPayeeId, setMarketPayeeId] = useSyncedPref(
@@ -71,9 +92,10 @@ export function NetWorthReport({ start, end }: NetWorthReportProps) {
   const excludedPayeeId =
     marketPayeeId && excludeMarketChanges !== 'false' ? marketPayeeId : null;
 
+  // Through the current month whatever the range, for today's balances
   const { data: sums } = useLiveQuery<MonthlyAccountSum>(
-    () => monthlySumsQuery(end),
-    [end],
+    () => monthlySumsQuery(currentMonth),
+    [currentMonth],
   );
   // Split lines are summed on their own, so a split's market line counts
   // even when its other lines don't
@@ -92,6 +114,13 @@ export function NetWorthReport({ start, end }: NetWorthReportProps) {
     accounts,
     groups: accountGroups,
   });
+  // The headline and the shares are today's, whatever the range
+  const today = computeNetWorth({
+    months: [currentMonth],
+    sums: sums ?? [],
+    accounts,
+    groups: accountGroups,
+  });
 
   // The legend and colors follow the sidebar, so neither trades places when
   // balances do
@@ -99,11 +128,14 @@ export function NetWorthReport({ start, end }: NetWorthReportProps) {
   const colors = new Map<string, string>(
     order.map((id, i) => [id, GROUP_COLORS[i % GROUP_COLORS.length]]),
   );
-  const legendGroups = [...data.groups].sort(
-    (a, b) => order.indexOf(a.id) - order.indexOf(b.id),
-  );
+  const legendGroups = [
+    ...new Map(
+      [...data.groups, ...today.groups].map(group => [group.id, group]),
+    ).values(),
+  ].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
 
   const baselineLabel = monthUtils.format(data.baselineMonth, 'MMM yyyy');
+  const hasGroups = legendGroups.length > 0;
 
   return (
     <View
@@ -112,9 +144,9 @@ export function NetWorthReport({ start, end }: NetWorthReportProps) {
         backgroundColor: theme.tableBackground,
         border: `1px solid ${theme.tableBorder}`,
         borderRadius: 6,
-        padding: '20px 24px 24px',
+        padding: '14px 16px 16px',
         flexShrink: 0,
-        gap: 24,
+        gap: 14,
       }}
     >
       <View
@@ -127,113 +159,167 @@ export function NetWorthReport({ start, end }: NetWorthReportProps) {
         }}
       >
         <View style={{ gap: 2 }}>
-          <View
+          <Text
             style={{
-              flexDirection: 'row',
-              flexWrap: 'wrap',
-              alignItems: 'baseline',
-              columnGap: 16,
-              rowGap: 2,
               fontSize: 13,
+              fontWeight: 500,
+              color: theme.tableHeaderText,
             }}
           >
-            <Text style={{ fontWeight: 500, color: theme.tableHeaderText }}>
-              Net worth
-            </Text>
-            <View
-              style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}
-            >
-              <PercentChange
-                change={data.total.change}
-                isGood={data.total.changeAmount > 0}
-                style={{ fontWeight: 600 }}
-              />
-              <Text style={{ color: theme.pageTextLight }}>
-                {data.total.change == null
-                  ? `No percentage: net worth was at or below zero in ${baselineLabel}`
-                  : `since ${baselineLabel}`}
-              </Text>
-            </View>
-          </View>
+            Net worth
+          </Text>
           <FinancialText
             data-testid="net-worth-total"
             style={{ fontSize: 30, fontWeight: 600, lineHeight: 1.3 }}
           >
-            {format(data.total.balance, 'financial')}
+            {format(today.total.balance, 'financial')}
           </FinancialText>
         </View>
+        {hasGroups && (
+          // Its items' hover padding would push their text below the label
+          <View style={{ marginTop: -3 }}>
+            <ChartLegend
+              data-testid="net-worth-legend"
+              groups={legendGroups}
+              total={data.total}
+              colors={colors}
+              onFocusItem={setFocusedId}
+            />
+          </View>
+        )}
+      </View>
+
+      {!hasGroups ? (
+        <Text style={{ color: theme.pageTextLight }}>
+          Add accounts and transactions to see your net worth over time.
+        </Text>
+      ) : (
         <View
           style={{
             flexDirection: 'row',
             flexWrap: 'wrap',
             alignItems: 'flex-start',
-            gap: 24,
+            columnGap: 48,
+            rowGap: 40,
           }}
         >
-          <View style={{ gap: 4 }}>
+          <View style={{ flex: '1 1 420px', minWidth: 0, gap: 8 }}>
             <View
               style={{
                 flexDirection: 'row',
-                alignItems: 'center',
-                gap: 8,
-                whiteSpace: 'nowrap',
+                flexWrap: 'wrap',
+                justifyContent: 'space-between',
+                alignItems: 'flex-end',
+                gap: 12,
               }}
             >
-              <label
-                htmlFor="net-worth-exclude-market"
-                style={{ fontSize: 12, color: theme.pageTextLight }}
-              >
-                Exclude market changes
-              </label>
-              <Checkbox
-                id="net-worth-exclude-market"
-                checked={excludedPayeeId != null}
-                disabled={!marketPayeeId}
-                onChange={e =>
-                  setExcludeMarketChanges(String(e.target.checked))
-                }
-                style={{ marginRight: 0 }}
-              />
+              <View style={{ gap: 4, alignItems: 'flex-start' }}>
+                <Text
+                  style={{
+                    fontSize: 13,
+                    fontWeight: 500,
+                    color: theme.tableHeaderText,
+                  }}
+                >
+                  Changes over time
+                </Text>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 10,
+                  }}
+                >
+                  <ReportRangePicker
+                    label={formatReportRange(range, start, end)}
+                    ariaLabel="Time range"
+                    range={range}
+                    start={start}
+                    end={end}
+                    minMonth={earliestMonth ?? currentMonth}
+                    maxMonth={currentMonth}
+                    onChange={setStoredRange}
+                  />
+                  <View
+                    title={
+                      data.total.change == null
+                        ? `No percentage: net worth was at or below zero in ${baselineLabel}`
+                        : `Since ${baselineLabel}`
+                    }
+                  >
+                    <PercentChange
+                      change={data.total.change}
+                      isGood={data.total.changeAmount > 0}
+                      style={{ fontSize: 13, fontWeight: 600 }}
+                    />
+                  </View>
+                </View>
+              </View>
+              <View style={{ gap: 4, marginRight: NET_WORTH_PLOT_RIGHT_INSET }}>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 8,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  <label
+                    htmlFor="net-worth-exclude-market"
+                    style={{ fontSize: 12, color: theme.pageTextLight }}
+                  >
+                    Exclude market changes
+                  </label>
+                  <Checkbox
+                    id="net-worth-exclude-market"
+                    checked={excludedPayeeId != null}
+                    disabled={!marketPayeeId}
+                    onChange={e =>
+                      setExcludeMarketChanges(String(e.target.checked))
+                    }
+                    style={{ marginRight: 0 }}
+                  />
+                </View>
+                {/* As wide as the label row above, without widening it */}
+                <View style={{ width: 0, minWidth: '100%' }}>
+                  <PayeeAutocomplete
+                    value={marketPayeeId ?? null}
+                    payees={marketPayees}
+                    showMakeTransfer={false}
+                    showCreatePayee={false}
+                    openOnFocus
+                    inputProps={{
+                      placeholder: 'Choose a payee',
+                      'aria-label': 'Market changes payee',
+                    }}
+                    onSelect={id => {
+                      setMarketPayeeId(id ?? '');
+                      if (id) {
+                        setExcludeMarketChanges('true');
+                      }
+                    }}
+                  />
+                </View>
+              </View>
             </View>
-            {/* As wide as the label row above, without widening it */}
-            <View style={{ width: 0, minWidth: '100%' }}>
-              <PayeeAutocomplete
-                value={marketPayeeId ?? null}
-                payees={marketPayees}
-                showMakeTransfer={false}
-                showCreatePayee={false}
-                openOnFocus
-                inputProps={{ placeholder: 'Choose a payee' }}
-                onSelect={id => {
-                  setMarketPayeeId(id ?? '');
-                  if (id) {
-                    setExcludeMarketChanges('true');
-                  }
-                }}
-              />
-            </View>
+            <NetWorthChart data={data} colors={colors} focusedId={focusedId} />
           </View>
-          {data.groups.length > 0 && (
-            // Its items' hover padding would push their text below the label
-            <View style={{ marginTop: -6 }}>
-              <ChartLegend
-                data-testid="net-worth-legend"
-                groups={legendGroups}
-                total={data.total}
-                colors={colors}
-                onFocusItem={setFocusedId}
-              />
-            </View>
-          )}
+          <View
+            style={{
+              flex: '0 0 auto',
+              alignSelf: 'flex-end',
+              margin: '0 auto',
+            }}
+          >
+            <NetWorthShareChart
+              groups={today.groups}
+              colors={colors}
+              focusedId={focusedId}
+              height={NET_WORTH_CHART_HEIGHT}
+              centerY={NET_WORTH_PLOT_CENTER}
+            />
+          </View>
         </View>
-      </View>
-
-      {data.groups.length === 0 ? (
-        <Text style={{ color: theme.pageTextSubdued }}>
-          Add accounts and transactions to see your net worth over time.
-        </Text>
-      ) : (
-        <NetWorthChart data={data} colors={colors} focusedId={focusedId} />
       )}
     </View>
   );

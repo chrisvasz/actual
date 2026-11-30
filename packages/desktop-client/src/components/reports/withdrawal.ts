@@ -31,12 +31,25 @@ export function projectedWithdrawal(
   const taxedShare = is401k ? 100 - rothShare : 0;
   const taxRate = taxedShare > 0 ? account.withdrawal_tax_rate : null;
   const beforeTax = (projected * withdrawalRate) / 100;
-  const taxed = ((taxRate ?? 0) / 100) * (taxedShare / 100);
   return {
-    yearly: Math.round(beforeTax * (1 - taxed)),
+    yearly: Math.round(beforeTax * afterTaxShare(account)),
     withdrawalRate,
     rothShare,
     taxedShare,
     taxRate,
   };
+}
+
+/**
+ * The share of a withdrawal left after tax, from 0 to 1: a 401(k)'s
+ * traditional money is taxed at its withdrawal tax rate, and everything else
+ * comes out whole.
+ */
+export function afterTaxShare(account: AccountEntity): number {
+  if (account.kind !== '401k') {
+    return 1;
+  }
+  const rothShare = Math.min(account.roth_share ?? 0, 100);
+  const taxRate = account.withdrawal_tax_rate ?? 0;
+  return 1 - (taxRate / 100) * ((100 - rothShare) / 100);
 }

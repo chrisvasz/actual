@@ -1,3 +1,5 @@
+import { Text } from '@actual-app/components/text';
+import { theme } from '@actual-app/components/theme';
 import type { AccountEntity } from '@actual-app/core/types/models';
 
 import { FinancialText } from '#components/FinancialText';
@@ -5,9 +7,9 @@ import { formatEstimate } from '#components/reports/formatEstimate';
 import { useBalanceProjections } from '#components/reports/useBalanceProjections';
 import { projectedWithdrawal } from '#components/reports/withdrawal';
 import { useFormat } from '#hooks/useFormat';
-import { useLocalPref } from '#hooks/useLocalPref';
 
 import { PanelChip } from './PanelChip';
+import { useOpenPanel } from './useOpenPanel';
 
 type ProjectionStatProps = {
   account: AccountEntity;
@@ -22,8 +24,8 @@ type ProjectionStatProps = {
 export function ProjectionStat({ account }: ProjectionStatProps) {
   const format = useFormat();
   const { withContributions } = useBalanceProjections(account);
-  const [isOpen = false, setIsOpen] = useLocalPref('accounts.projectionOpen');
-  const [, setContributionsOpen] = useLocalPref('accounts.contributionsOpen');
+  const [openPanel, setOpenPanel] = useOpenPanel(account.id);
+  const isOpen = openPanel === 'projection';
 
   if (account.closed) {
     return null;
@@ -33,30 +35,41 @@ export function ProjectionStat({ account }: ProjectionStatProps) {
   const label = hasTerms
     ? `Projected • ${account.target_year} • ${format(account.expected_return ?? 0, 'percentage')}`
     : 'Projected';
+  const total =
+    withContributions && formatEstimate(withContributions.projected);
+  // What it could pay out each month, none at a withdrawal rate of 0
+  const yearly =
+    withContributions &&
+    projectedWithdrawal(account, withContributions.projected).yearly;
+  const monthly = yearly ? formatEstimate(yearly / 12) : null;
   const value = !hasTerms
     ? 'Add a return'
-    : withContributions
-      ? `${formatEstimate(withContributions.projected)} • ${formatEstimate(
-          projectedWithdrawal(account, withContributions.projected).yearly / 12,
-        )} / mo`
-      : 'Year is past';
+    : !total
+      ? 'Year is past'
+      : monthly
+        ? `${total}, ${monthly} a month`
+        : total;
 
   return (
     <PanelChip
       label={label}
       ariaLabel={`${label} ${value}`}
       isOpen={isOpen}
-      onToggle={() => {
-        // One tab open at a time, so the open one meets its panel
-        if (!isOpen) {
-          setContributionsOpen(false);
-        }
-        setIsOpen(!isOpen);
-      }}
+      // One tab open at a time, so the open one meets its panel
+      onToggle={() => setOpenPanel(isOpen ? null : 'projection')}
       testId="account-projection"
     >
-      {withContributions && hasTerms ? (
-        <FinancialText>{value}</FinancialText>
+      {hasTerms && total ? (
+        <>
+          <FinancialText>{total}</FinancialText>
+          {monthly && (
+            <>
+              <Text style={{ color: theme.pageTextLight }}> • </Text>
+              <FinancialText>{monthly}</FinancialText>
+              <Text style={{ color: theme.pageTextLight }}>/mo</Text>
+            </>
+          )}
+        </>
       ) : (
         value
       )}

@@ -7,9 +7,9 @@ import { FinancialText } from '#components/FinancialText';
 import { computeContributionProgress } from '#components/reports/contributionLimit';
 import { formatEstimate } from '#components/reports/formatEstimate';
 import { useYearContributions } from '#components/reports/useYearContributions';
-import { useLocalPref } from '#hooks/useLocalPref';
 
 import { PanelChip } from './PanelChip';
+import { useOpenPanel } from './useOpenPanel';
 
 type ContributionsStatProps = {
   account: AccountEntity;
@@ -19,16 +19,15 @@ type ContributionsStatProps = {
  * This year's contributions to a 401(k) or HSA, its yearly limit and the
  * share of it they make, as estimates like "2k of 25k • 9%", beside the
  * account's balances. The share is red while
- * behind an even pace for the year and green once on it or ahead. Clicking
+ * behind an even monthly pace (a twelfth of the limit for each finished
+ * month, and the whole limit all of December) and green once on it or ahead. Clicking
  * it opens or closes the contributions panel below.
  */
 export function ContributionsStat({ account }: ContributionsStatProps) {
   const today = monthUtils.currentDay();
   const contributed = useYearContributions(account, monthUtils.getYear(today));
-  const [isOpen = false, setIsOpen] = useLocalPref(
-    'accounts.contributionsOpen',
-  );
-  const [, setProjectionOpen] = useLocalPref('accounts.projectionOpen');
+  const [openPanel, setOpenPanel] = useOpenPanel(account.id);
+  const isOpen = openPanel === 'contributions';
 
   if (account.closed) {
     return null;
@@ -47,13 +46,8 @@ export function ContributionsStat({ account }: ContributionsStatProps) {
       label="Contributions"
       ariaLabel={`Contributions ${amount}${progress ? ` of ${formatEstimate(limit)}, ${percent}` : ''}`}
       isOpen={isOpen}
-      onToggle={() => {
-        // One tab open at a time, so the open one meets its panel
-        if (!isOpen) {
-          setProjectionOpen(false);
-        }
-        setIsOpen(!isOpen);
-      }}
+      // One tab open at a time, so the open one meets its panel
+      onToggle={() => setOpenPanel(isOpen ? null : 'contributions')}
       testId="account-contributions"
     >
       <FinancialText>{amount}</FinancialText>

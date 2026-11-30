@@ -37,6 +37,8 @@ function account(
     withdrawal_rate: null,
     roth_share: null,
     withdrawal_tax_rate: null,
+    employer_match: null,
+    match_payee: null,
     ...extra,
   };
 }
@@ -118,7 +120,7 @@ describe('computeNetWorth', () => {
     expect(
       data.groups.map(group => [group.id, group.name, group.balance]),
     ).toEqual([
-      [UNGROUPED_ON_BUDGET_ID, 'On budget', 30],
+      [UNGROUPED_ON_BUDGET_ID, 'Cash', 30],
       [UNGROUPED_OFF_BUDGET_ID, 'Off budget', 5],
     ]);
     expect(data.total.balance).toBe(35);

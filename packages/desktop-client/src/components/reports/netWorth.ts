@@ -128,7 +128,7 @@ export function computeNetWorth({
         makeRow(
           id,
           groupNames.get(id) ??
-            (id === UNGROUPED_OFF_BUDGET_ID ? 'Off budget' : 'On budget'),
+            (id === UNGROUPED_OFF_BUDGET_ID ? 'Off budget' : 'Cash'),
           sumSeries(series, months.length),
         ),
       )

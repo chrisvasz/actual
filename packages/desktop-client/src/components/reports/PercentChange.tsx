@@ -24,7 +24,7 @@ export function PercentChange({ change, isGood, style }: PercentChangeProps) {
     return (
       <FinancialText
         aria-label="No change to show"
-        style={{ color: theme.pageTextSubdued, ...style }}
+        style={{ color: theme.pageTextLight, ...style }}
       >
         —
       </FinancialText>
@@ -32,7 +32,7 @@ export function PercentChange({ change, isGood, style }: PercentChangeProps) {
   }
   const color =
     Math.abs(change) < 0.0005
-      ? theme.pageTextSubdued
+      ? theme.pageTextLight
       : isGood
         ? theme.numberPositive
         : theme.numberNegative;

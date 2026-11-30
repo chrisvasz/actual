@@ -11,12 +11,12 @@ import { ContributionProgressBar } from '#components/reports/ContributionProgres
 import { ReportField } from '#components/reports/ReportField';
 import { ReportStat } from '#components/reports/ReportStat';
 import { useYearContributions } from '#components/reports/useYearContributions';
-import { AmountInput } from '#components/util/AmountInput';
+import { GrowingNumberInput } from '#components/util/GrowingNumberInput';
 import { useFormat } from '#hooks/useFormat';
-import { useLocalPref } from '#hooks/useLocalPref';
 
 import { PANEL_TAB_REACH } from './panelTab';
 import { ScrollAwayPanel } from './ScrollAwayPanel';
+import { useOpenPanel } from './useOpenPanel';
 
 type AccountContributionLimitProps = {
   account: AccountEntity;
@@ -36,7 +36,8 @@ export function AccountContributionLimit({
   const today = monthUtils.currentDay();
   const year = monthUtils.getYear(today);
   const contributed = useYearContributions(account, year);
-  const [isOpen = false] = useLocalPref('accounts.contributionsOpen');
+  const [openPanel] = useOpenPanel(account.id);
+  const isOpen = openPanel === 'contributions';
 
   if (!isOpen || account.closed) {
     return null;
@@ -70,22 +71,21 @@ export function AccountContributionLimit({
           }}
         >
           <ReportField label="Yearly limit" htmlFor="contribution-limit">
-            <AmountInput
+            <GrowingNumberInput
               key={account.id}
               id="contribution-limit"
-              value={limit}
-              sign="+"
-              hideSign
+              type="amount"
+              value={limit || null}
+              placeholder="24,500"
               onUpdate={amount => {
-                const contribution_limit =
-                  Math.abs(amount) > 0 ? Math.abs(amount) : null;
+                const contribution_limit = amount || null;
                 if (contribution_limit !== account.contribution_limit) {
                   void updateAccount({
                     account: { id: account.id, contribution_limit },
                   });
                 }
               }}
-              style={{ width: 120 }}
+              style={{ fontSize: 14, lineHeight: '24px' }}
             />
           </ReportField>
           {hasLimit && (
@@ -122,7 +122,11 @@ export function AccountContributionLimit({
               label={
                 progress.aheadOfPace >= 0 ? 'Ahead of pace' : 'Behind pace'
               }
-              note={`An even pace is ${money(Math.round(progress.limit * progress.yearFraction))} by today`}
+              note={
+                progress.paceFraction === 1
+                  ? `The full ${money(progress.limit)} is due by the end of December`
+                  : `An even pace is ${money(Math.round(progress.limit * progress.paceFraction))} by the start of ${monthUtils.format(today, 'MMMM')}`
+              }
             >
               <FinancialText>
                 {money(Math.abs(progress.aheadOfPace))}
