@@ -27,6 +27,7 @@ import {
   useSavePolicy,
 } from '#components/insurance/mutations';
 import {
+  changedPolicyFields,
   parseMonth,
   paysMonthly,
   POLICY_KIND_OPTIONS,
@@ -104,25 +105,27 @@ export function EditPolicyModal({ policyId, onSaved }: EditPolicyModalProps) {
             setError('Write term months like 2041-03.');
             return;
           }
-          const id = await savePolicy({
-            id: policy?.id ?? null,
-            fields: {
-              name,
-              kind,
-              insurer,
-              policy_number: policyNumber,
-              url,
-              insured,
-              beneficiary,
-              coverage: typedCoverage.current ?? coverage,
-              premium: typedPremium.current ?? premium,
-              premium_period: period,
-              payee,
-              term_start: start,
-              term_end: end,
-              notes,
-            },
-          });
+          const fields = {
+            name,
+            kind,
+            insurer,
+            policy_number: policyNumber,
+            url,
+            insured,
+            beneficiary,
+            coverage: typedCoverage.current ?? coverage,
+            premium: typedPremium.current ?? premium,
+            premium_period: period,
+            payee,
+            term_start: start,
+            term_end: end,
+            notes,
+          };
+          const id = await savePolicy(
+            policy
+              ? { id: policy.id, fields: changedPolicyFields(policy, fields) }
+              : { create: fields },
+          );
           if (id) {
             onSaved?.(id);
             state.close();

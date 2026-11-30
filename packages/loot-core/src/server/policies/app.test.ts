@@ -1,3 +1,4 @@
+import * as db from '#server/db';
 import { loadMappings } from '#server/db/mappings';
 import { app, normalizePolicy } from '#server/policies/app';
 import type { PolicyFields } from '#types/models';
@@ -51,6 +52,41 @@ describe('policies app', () => {
       premium_period: 'year',
       term_end: '2041-03',
     });
+  });
+
+  it('leaves fields an update leaves out as they are', async () => {
+    const id = await app.handlers['policy-create'](
+      fields({ notes: 'Convertible', coverage: 100000000 }),
+    );
+    await app.handlers['policy-update']({ id, coverage: 50000000 });
+
+    const [policy] = await app.handlers['policies-get']();
+    expect(policy).toMatchObject({
+      name: 'Term life',
+      notes: 'Convertible',
+      coverage: 50000000,
+    });
+  });
+
+  it("follows the policy's payee when it's merged into another", async () => {
+    const oldPayee = db.insertPayee({ name: 'Old insurer' });
+    const newPayee = db.insertPayee({ name: 'New insurer' });
+    await app.handlers['policy-create'](fields({ payee: oldPayee }));
+
+    db.mergePayees(newPayee, [oldPayee]);
+
+    const [policy] = await app.handlers['policies-get']();
+    expect(policy.payee).toBe(newPayee);
+  });
+
+  it("keeps a policy's payee off the unused payees", async () => {
+    const policyPayee = db.insertPayee({ name: 'Insurer' });
+    const unusedPayee = db.insertPayee({ name: 'Unused' });
+    await app.handlers['policy-create'](fields({ payee: policyPayee }));
+
+    const orphans = db.syncGetOrphanedPayees().map(({ id }) => id);
+    expect(orphans).toContain(unusedPayee);
+    expect(orphans).not.toContain(policyPayee);
   });
 
   it('leaves a deleted policy out', async () => {
@@ -107,6 +143,10 @@ describe('normalizePolicy', () => {
     expect(normalizePolicy({ url: 'ftp://example.com' }).url).toBeNull();
     expect(normalizePolicy({ url: 'not a url' }).url).toBeNull();
     expect(normalizePolicy({ url: 'localhost' }).url).toBeNull();
+    expect(normalizePolicy({ url: 'portal.insurer.com:8443/p' }).url).toBe(
+      'https://portal.insurer.com:8443/p',
+    );
+    expect(normalizePolicy({ url: 'mailto:me@example.com' }).url).toBeNull();
   });
 
   it('keeps only valid months', () => {

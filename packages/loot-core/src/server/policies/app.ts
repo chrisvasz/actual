@@ -26,7 +26,8 @@ app.method('policy-delete', mutator(undoable(deletePolicy)));
 
 export const policyLiveReads = registerLiveReads({
   'policies-get': liveRead({
-    tables: ['policies'],
+    // A merged payee's policies follow it through the payee mapping
+    tables: ['policies', 'payee_mapping'],
     empty: () => [],
     read: readPolicies,
   }),
@@ -55,13 +56,19 @@ const KINDS: readonly PolicyKind[] = ['life', 'disability', 'other'];
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 function readPolicies(): PolicyEntity[] {
-  const rows = db.all<DbPolicy>(
-    `SELECT * FROM policies WHERE tombstone = 0 ORDER BY sort_order, id`,
+  // The stored payee may since have been merged into another, which its
+  // transactions now report, so it's read through the payee mapping
+  const rows = db.all<DbPolicy & { mapped_payee: string | null }>(
+    `SELECT p.*, pm.targetId AS mapped_payee
+       FROM policies p
+       LEFT JOIN payee_mapping pm ON pm.id = p.payee
+       WHERE p.tombstone = 0
+       ORDER BY p.sort_order, p.id`,
   );
-  return rows.map(row => ({
+  return rows.map(({ mapped_payee, ...row }) => ({
     id: row.id,
     sort_order: row.sort_order ?? 0,
-    ...normalizePolicy(row),
+    ...normalizePolicy({ ...row, payee: mapped_payee ?? row.payee }),
   }));
 }
 
@@ -93,6 +100,21 @@ export function normalizePolicy(
   };
 }
 
+/**
+ * Only the fields given, made safe to store like normalizePolicy, so an
+ * update leaves the rest as they are
+ */
+export function normalizePolicyChanges(
+  fields: Partial<Record<keyof PolicyFields, unknown>>,
+): Partial<PolicyFields> {
+  const normalized = normalizePolicy(fields);
+  return Object.fromEntries(
+    Object.entries(normalized).filter(
+      ([key]) => fields[key as keyof PolicyFields] !== undefined,
+    ),
+  );
+}
+
 function text(value: unknown): string | null {
   if (typeof value !== 'string') {
     return null;
@@ -107,13 +129,13 @@ function webUrl(value: unknown): string | null {
   if (!trimmed || /\s/.test(trimmed)) {
     return null;
   }
-  const withScheme = /^[a-z][a-z\d+.-]*:/i.test(trimmed)
+  // Only http(s) counts as a scheme: "insurer.com:8443" is a host and port
+  const withScheme = /^https?:\/\//i.test(trimmed)
     ? trimmed
     : `https://${trimmed}`;
   try {
     const url = new URL(withScheme);
-    return (url.protocol === 'https:' || url.protocol === 'http:') &&
-      url.hostname.includes('.')
+    return url.hostname.includes('.') && !url.username && !url.password
       ? withScheme
       : null;
   } catch {
@@ -145,11 +167,15 @@ async function createPolicy(fields: PolicyFields): Promise<PolicyEntity['id']> {
   });
 }
 
+/** Writes only the fields given, so other devices' edits to the rest stand */
 async function updatePolicy({
   id,
   ...fields
-}: PolicyFields & Pick<PolicyEntity, 'id'>): Promise<void> {
-  db.update('policies', { id, ...normalizePolicy(fields) });
+}: Partial<PolicyFields> & Pick<PolicyEntity, 'id'>): Promise<void> {
+  const changes = normalizePolicyChanges(fields);
+  if (Object.keys(changes).length > 0) {
+    db.update('policies', { id, ...changes });
+  }
 }
 
 async function deletePolicy({

@@ -9,18 +9,19 @@ import { useReportErrors } from '#hooks/useReportErrors';
 export function useSavePolicy() {
   return useReportErrors(
     'There was an error saving the policy. Please try again.',
-    async ({
-      id,
-      fields,
-    }: {
-      id: PolicyEntity['id'] | null;
-      fields: PolicyFields;
-    }): Promise<PolicyEntity['id']> => {
-      if (id) {
-        await send('policy-update', { id, ...fields });
-        return id;
+    async (
+      save:
+        | { create: PolicyFields }
+        | { id: PolicyEntity['id']; fields: Partial<PolicyFields> },
+    ): Promise<PolicyEntity['id']> => {
+      if ('create' in save) {
+        return send('policy-create', save.create);
       }
-      return send('policy-create', fields);
+      // Only the edited fields, so other devices' edits to the rest stand
+      if (Object.keys(save.fields).length > 0) {
+        await send('policy-update', { id: save.id, ...save.fields });
+      }
+      return save.id;
     },
   );
 }

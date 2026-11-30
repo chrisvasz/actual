@@ -1,6 +1,7 @@
 import type { PolicyEntity } from '@actual-app/core/types/models';
 
 import {
+  changedPolicyFields,
   groupPolicies,
   parseMonth,
   termProgress,
@@ -88,5 +89,23 @@ describe('parseMonth', () => {
     expect(parseMonth('  ')).toBeNull();
     expect(parseMonth('2041-13')).toBeUndefined();
     expect(parseMonth('March 2041')).toBeUndefined();
+  });
+});
+
+describe('changedPolicyFields', () => {
+  it('keeps only fields that differ from the stored policy', () => {
+    const stored = policy({ notes: 'Convertible', coverage: 100000000 });
+    const { id: _id, sort_order: _order, ...fields } = stored;
+    expect(
+      changedPolicyFields(stored, { ...fields, coverage: 50000000 }),
+    ).toEqual({ coverage: 50000000 });
+  });
+
+  it('treats empty text and zero amounts as unset', () => {
+    const stored = policy({});
+    const { id: _id, sort_order: _order, ...fields } = stored;
+    expect(
+      changedPolicyFields(stored, { ...fields, insurer: ' ', premium: 0 }),
+    ).toEqual({});
   });
 });

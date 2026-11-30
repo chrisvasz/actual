@@ -1,5 +1,9 @@
 import * as monthUtils from '@actual-app/core/shared/months';
-import type { PolicyEntity, PolicyKind } from '@actual-app/core/types/models';
+import type {
+  PolicyEntity,
+  PolicyFields,
+  PolicyKind,
+} from '@actual-app/core/types/models';
 
 /** Each kind of policy, in the order the page groups them */
 export const POLICY_KIND_OPTIONS: Array<readonly [PolicyKind, string]> = [
@@ -96,4 +100,28 @@ export function parseMonth(value: string): string | null | undefined {
     return undefined;
   }
   return `${year}-${String(month).padStart(2, '0')}`;
+}
+
+/**
+ * The fields that differ from the policy as stored, so saving writes only
+ * what was edited. Empty text and zero amounts count as unset, as they're
+ * stored.
+ */
+export function changedPolicyFields(
+  policy: PolicyEntity,
+  fields: PolicyFields,
+): Partial<PolicyFields> {
+  return Object.fromEntries(
+    Object.entries(fields).filter(
+      ([key, value]) =>
+        comparable(value) !== comparable(policy[key as keyof PolicyFields]),
+    ),
+  );
+}
+
+function comparable(value: unknown): unknown {
+  if (typeof value === 'string') {
+    return value.trim() || null;
+  }
+  return value === 0 ? null : value;
 }
