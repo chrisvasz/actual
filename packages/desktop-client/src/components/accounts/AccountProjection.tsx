@@ -18,10 +18,10 @@ import {
 import { AmountInput } from '#components/util/AmountInput';
 import { PercentInput } from '#components/util/PercentInput';
 import { useFormat } from '#hooks/useFormat';
-import { useLocalPref } from '#hooks/useLocalPref';
 
 import { PANEL_TAB_REACH } from './panelTab';
 import { ScrollAwayPanel } from './ScrollAwayPanel';
+import { useOpenPanel } from './useOpenPanel';
 import { WithdrawalsStat } from './WithdrawalsStat';
 
 const MAX_RETURN = 20;
@@ -46,7 +46,8 @@ export function AccountProjection({ account }: AccountProjectionProps) {
   const updateAccount = useUpdateAccount();
   const { balance, yearlyContribution, withContributions } =
     useBalanceProjections(account);
-  const [isOpen = false] = useLocalPref('accounts.projectionOpen');
+  const [openPanel] = useOpenPanel(account.id);
+  const isOpen = openPanel === 'projection';
 
   if (!isOpen || account.closed) {
     return null;
