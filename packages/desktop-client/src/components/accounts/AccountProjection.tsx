@@ -1,6 +1,3 @@
-import type { CSSProperties } from 'react';
-
-import { Input } from '@actual-app/components/input';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
@@ -16,8 +13,7 @@ import {
   DEFAULT_WITHDRAWAL_RATE,
   projectedWithdrawal,
 } from '#components/reports/withdrawal';
-import { AmountInput } from '#components/util/AmountInput';
-import { PercentInput } from '#components/util/PercentInput';
+import { GrowingNumberInput } from '#components/util/GrowingNumberInput';
 import { useFormat } from '#hooks/useFormat';
 
 import { PANEL_TAB_REACH } from './panelTab';
@@ -30,12 +26,6 @@ const MAX_RETURN = 20;
 const MAX_WITHDRAWAL_RATE = 10;
 const MAX_TAX_RATE = 60;
 
-// Inputs set in the sentence, kept close to the size of its text
-const SENTENCE_INPUT: CSSProperties = {
-  padding: '1px 4px',
-  textAlign: 'center',
-};
-
 type AccountProjectionProps = {
   account: AccountEntity;
 };
@@ -43,8 +33,8 @@ type AccountProjectionProps = {
 /**
  * Where a 401(k) or investment account gets to by its target year at its
  * expected return after inflation with its planned yearly contribution, and a
- * 401(k)'s yearly employer match on top of it, going in, and what it could pay out each year from then, after tax on a 401(k)'s
- * traditional money. Shown on the account's page while the Projected item
+ * 401(k)'s yearly employer match on top of it, going in, and what it could
+ * pay out each year from then, after tax on a 401(k)'s traditional money. Shown on the account's page while the Projected item
  * beside its balances is open, which every such account remembers. Scrolling
  * the page slides it away before the transactions scroll (see
  * `RegisterScroll`).
@@ -67,6 +57,15 @@ export function AccountProjection({ account }: AccountProjectionProps) {
   }
 
   const money = (amount: number) => format(amount, 'financial');
+  // Saves a field only when it changed, so an untouched input writes nothing
+  const save = <Field extends keyof AccountEntity>(
+    field: Field,
+    value: AccountEntity[Field],
+  ) => {
+    if (account[field] !== value) {
+      void updateAccount({ account: { id: account.id, [field]: value } });
+    }
+  };
   const percent = (value: number) => format(value, 'percentage');
   const hasTerms = account.expected_return != null && account.target_year;
   // The rates and shares don't depend on the balance, so any will do here
@@ -124,31 +123,23 @@ export function AccountProjection({ account }: AccountProjectionProps) {
               label="Yearly contribution"
               htmlFor="projection-yearly"
             >
-              <AmountInput
+              <GrowingNumberInput
                 key={account.id}
                 id="projection-yearly"
+                type="amount"
                 value={yearlyContribution}
-                sign="+"
-                hideSign
-                onUpdate={amount => {
-                  const yearly = Math.abs(amount);
+                onUpdate={yearly => {
                   // Left at the limit, it keeps following the limit
                   const planned_contribution =
-                    yearly > 0 &&
+                    yearly &&
                     !(
                       account.planned_contribution == null &&
                       yearly === account.contribution_limit
                     )
                       ? yearly
                       : null;
-                  if (planned_contribution !== account.planned_contribution) {
-                    void updateAccount({
-                      account: { id: account.id, planned_contribution },
-                    });
-                  }
+                  save('planned_contribution', planned_contribution);
                 }}
-                style={{ width: 84 }}
-                inputStyle={SENTENCE_INPUT}
               />
             </SentenceField>{' '}
             a year
@@ -160,27 +151,20 @@ export function AccountProjection({ account }: AccountProjectionProps) {
                   label="Yearly employer match"
                   htmlFor="projection-match"
                 >
-                  <AmountInput
+                  <GrowingNumberInput
                     key={account.id}
                     id="projection-match"
+                    type="amount"
                     value={yearlyMatch}
-                    sign="+"
-                    hideSign
-                    onUpdate={amount => {
-                      const yearly = Math.abs(amount);
+                    onUpdate={yearly => {
                       // Left at the last 12 months', it keeps following them
                       const employer_match =
-                        account.employer_match == null && yearly === recentMatch
+                        account.employer_match == null &&
+                        (yearly ?? 0) === recentMatch
                           ? null
-                          : yearly;
-                      if (employer_match !== account.employer_match) {
-                        void updateAccount({
-                          account: { id: account.id, employer_match },
-                        });
-                      }
+                          : (yearly ?? 0);
+                      save('employer_match', employer_match);
                     }}
-                    style={{ width: 84 }}
-                    inputStyle={SENTENCE_INPUT}
                   />
                 </SentenceField>{' '}
                 employer match
@@ -191,39 +175,32 @@ export function AccountProjection({ account }: AccountProjectionProps) {
               label="Return after inflation"
               htmlFor="projection-return"
             >
-              <PercentInput
+              <GrowingNumberInput
                 key={account.id}
                 id="projection-return"
-                value={account.expected_return ?? 0}
-                max={MAX_RETURN}
-                onUpdatePercent={percent => {
-                  const expected_return = percent > 0 ? percent : null;
-                  if (expected_return !== account.expected_return) {
-                    void updateAccount({
-                      account: { id: account.id, expected_return },
-                    });
-                  }
+                type="number"
+                suffix="%"
+                value={account.expected_return}
+                placeholder="6"
+                onUpdate={percent => {
+                  const expected_return = percent
+                    ? Math.min(percent, MAX_RETURN)
+                    : null;
+                  save('expected_return', expected_return);
                 }}
-                style={{ ...SENTENCE_INPUT, width: 42 }}
               />
             </SentenceField>{' '}
             return after inflation until{' '}
             <SentenceField label="Target year" htmlFor="projection-year">
-              <Input
-                key={`${account.id}-${account.target_year}`}
+              <GrowingNumberInput
+                key={account.id}
                 id="projection-year"
-                inputMode="numeric"
-                defaultValue={account.target_year?.toString() ?? ''}
+                type="number"
+                value={account.target_year}
                 placeholder="2055"
-                onUpdate={text => {
-                  const target_year = parseTargetYear(text);
-                  if (target_year !== account.target_year) {
-                    void updateAccount({
-                      account: { id: account.id, target_year },
-                    });
-                  }
+                onUpdate={year => {
+                  save('target_year', parseTargetYear(year?.toString() ?? ''));
                 }}
-                style={{ ...SENTENCE_INPUT, width: 46 }}
               />
             </SentenceField>
             .
@@ -234,22 +211,23 @@ export function AccountProjection({ account }: AccountProjectionProps) {
               label="Withdrawal rate"
               htmlFor="projection-withdrawal"
             >
-              <PercentInput
+              <GrowingNumberInput
                 key={account.id}
                 id="projection-withdrawal"
+                type="number"
+                suffix="%"
                 value={withdrawalRate}
-                max={MAX_WITHDRAWAL_RATE}
-                onUpdatePercent={percent => {
+                onUpdate={percent => {
+                  const rate = Math.min(
+                    percent ?? DEFAULT_WITHDRAWAL_RATE,
+                    MAX_WITHDRAWAL_RATE,
+                  );
                   // Back at the default it follows the 4% rule; 0 draws nothing
-                  const withdrawal_rate =
-                    percent === DEFAULT_WITHDRAWAL_RATE ? null : percent;
-                  if (withdrawal_rate !== account.withdrawal_rate) {
-                    void updateAccount({
-                      account: { id: account.id, withdrawal_rate },
-                    });
-                  }
+                  save(
+                    'withdrawal_rate',
+                    rate === DEFAULT_WITHDRAWAL_RATE ? null : rate,
+                  );
                 }}
-                style={{ ...SENTENCE_INPUT, width: 42 }}
               />
             </SentenceField>{' '}
             a year
@@ -260,20 +238,18 @@ export function AccountProjection({ account }: AccountProjectionProps) {
                   label="Roth share"
                   htmlFor="projection-roth-share"
                 >
-                  <PercentInput
+                  <GrowingNumberInput
                     key={account.id}
                     id="projection-roth-share"
+                    type="number"
+                    suffix="%"
                     value={rothShare}
-                    max={100}
-                    onUpdatePercent={percent => {
-                      const roth_share = percent > 0 ? percent : null;
-                      if (roth_share !== account.roth_share) {
-                        void updateAccount({
-                          account: { id: account.id, roth_share },
-                        });
-                      }
+                    onUpdate={percent => {
+                      save(
+                        'roth_share',
+                        percent ? Math.min(percent, 100) : null,
+                      );
                     }}
-                    style={{ ...SENTENCE_INPUT, width: 42 }}
                   />
                 </SentenceField>{' '}
                 of it Roth
@@ -286,20 +262,18 @@ export function AccountProjection({ account }: AccountProjectionProps) {
                   label="Tax on withdrawals"
                   htmlFor="projection-tax"
                 >
-                  <PercentInput
+                  <GrowingNumberInput
                     key={account.id}
                     id="projection-tax"
+                    type="number"
+                    suffix="%"
                     value={account.withdrawal_tax_rate ?? 0}
-                    max={MAX_TAX_RATE}
-                    onUpdatePercent={percent => {
-                      const withdrawal_tax_rate = percent > 0 ? percent : null;
-                      if (withdrawal_tax_rate !== account.withdrawal_tax_rate) {
-                        void updateAccount({
-                          account: { id: account.id, withdrawal_tax_rate },
-                        });
-                      }
+                    onUpdate={percent => {
+                      save(
+                        'withdrawal_tax_rate',
+                        percent ? Math.min(percent, MAX_TAX_RATE) : null,
+                      );
                     }}
-                    style={{ ...SENTENCE_INPUT, width: 42 }}
                   />
                 </SentenceField>{' '}
                 tax on the rest

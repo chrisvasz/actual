@@ -66,6 +66,7 @@ export function ProjectionStat({ account }: ProjectionStatProps) {
             <>
               <Text style={{ color: theme.pageTextLight }}> • </Text>
               <FinancialText>{monthly}</FinancialText>
+              <Text style={{ color: theme.pageTextLight }}>/mo</Text>
             </>
           )}
         </>

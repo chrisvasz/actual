@@ -45,10 +45,9 @@ export function useContributionsBetween(
 
 /**
  * The total of a 401(k)'s employer match deposited from `start` to `end`,
- * both `yyyy-MM-dd` and included: its deposits from payees other than its
- * contribution payee. Deposits with no payee, like reconciliation
- * adjustments, aren't a match. Without a contribution payee the match can't
- * be told apart, so it's 0.
+ * both `yyyy-MM-dd` and included: its deposits from the match payee. Without
+ * a match payee the match can't be told apart from other deposits, like
+ * market gains, so it's 0.
  */
 export function useMatchBetween(
   account: AccountEntity,
@@ -56,7 +55,7 @@ export function useMatchBetween(
   end: string,
 ): number {
   const accountId = account.id;
-  const payee = account.kind === '401k' ? account.contribution_payee : null;
+  const payee = account.kind === '401k' ? account.match_payee : null;
   const { data } = useLiveQuery<{ amount: number | null }>(
     () =>
       q('transactions')
@@ -64,8 +63,7 @@ export function useMatchBetween(
           account: accountId,
           date: { $gte: start, $lte: end },
           amount: { $gt: 0 },
-          starting_balance_flag: false,
-          $and: [{ payee: { $ne: null } }, { payee: { $ne: payee } }],
+          payee,
         })
         .select([{ amount: { $sum: '$amount' } }]),
     [accountId, start, end, payee],
