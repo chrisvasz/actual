@@ -10,6 +10,7 @@ import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 
 import { PANEL_TAB_REACH } from './panelTab';
+import { useRegisterScroll } from './useRegisterScroll';
 
 type PanelChipProps = {
   /** Shown in small caps above the value */
@@ -36,6 +37,10 @@ export function PanelChip({
   testId,
   children,
 }: PanelChipProps) {
+  // Once the panel starts scrolling away its top edge is gone, so the tab
+  // closes up into a chip rather than opening onto nothing
+  const { hidden } = useRegisterScroll();
+  const isJoined = isOpen && hidden === 0;
   const tabBorder = isOpen ? theme.tableBorder : 'transparent';
 
   return (
@@ -56,8 +61,8 @@ export function PanelChip({
         borderTopColor: tabBorder,
         borderLeftColor: tabBorder,
         borderRightColor: tabBorder,
-        borderBottomColor: isOpen ? theme.tableBackground : 'transparent',
-        borderRadius: isOpen ? '6px 6px 0 0' : 6,
+        borderBottomColor: isJoined ? theme.tableBackground : tabBorder,
+        borderRadius: isJoined ? '6px 6px 0 0' : 6,
         padding: `4px 9px ${PANEL_TAB_REACH}px`,
         margin: `-5px 0 -${PANEL_TAB_REACH + 1}px -10px`,
         color: theme.pageText,
@@ -65,7 +70,7 @@ export function PanelChip({
         ...(isOpen && { backgroundColor: theme.tableBackground }),
         // Over the panel's top border while open, so the two join
         position: 'relative',
-        zIndex: isOpen ? 1 : 'auto',
+        zIndex: isJoined ? 1 : 'auto',
       }}
     >
       <View style={{ alignItems: 'flex-start' }}>

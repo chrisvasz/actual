@@ -2,6 +2,7 @@ import * as monthUtils from '@actual-app/core/shared/months';
 import type { AccountEntity } from '@actual-app/core/types/models';
 
 import {
+  asOfMonth,
   computeLoanPayoff,
   owedAtMonthEnds,
 } from '#components/reports/loanPayoff';
@@ -22,7 +23,8 @@ type PayoffStatProps = {
 export function PayoffStat({ account }: PayoffStatProps) {
   const sums = useClearedMonthlySums(account.id).get(account.id) ?? [];
   const [isOpen = false, setIsOpen] = useLocalPref('accounts.loanPayoffOpen');
-  const currentMonth = monthUtils.currentMonth();
+  // Past now when future transactions are entered to try out a plan
+  const currentMonth = asOfMonth(sums, monthUtils.currentMonth());
 
   if (account.closed || owedAtMonthEnds(sums, [currentMonth])[0] <= 0) {
     return null;

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 
-import { MonthPicker } from '@actual-app/components/month-picker';
 import { styles } from '@actual-app/components/styles';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
@@ -13,9 +12,8 @@ import { FinancialText } from '#components/FinancialText';
 import { AmountInput } from '#components/util/AmountInput';
 import { PercentInput } from '#components/util/PercentInput';
 import { useFormat } from '#hooks/useFormat';
-import { useLanguage } from '#hooks/useLocale';
 
-import { computeLoanPayoff, extraForTarget } from './loanPayoff';
+import { asOfMonth, computeLoanPayoff, extraForTarget } from './loanPayoff';
 import type { LoanProjection, MonthlySum } from './loanPayoff';
 import { LoanPayoffChart } from './LoanPayoffChart';
 import { ReportField } from './ReportField';
@@ -39,9 +37,8 @@ type LoanPayoffPanelProps = {
  * with its terms, key figures and a chart of the balance projected to zero,
  * beside the schedule it started on. The interest rate and payment are
  * saved on the account. The extra payment is a what-if added on top and
- * isn't saved; picking a target date, from the picker or by clicking the
- * chart, fills in the smallest extra that reaches it, and the target follows
- * the extra.
+ * isn't saved; clicking a month on the chart fills in the smallest extra
+ * that pays the loan off by then.
  */
 export function LoanPayoffPanel({
   account,
@@ -51,9 +48,10 @@ export function LoanPayoffPanel({
   chartHeight,
 }: LoanPayoffPanelProps) {
   const format = useFormat();
-  const language = useLanguage();
   const updateAccount = useUpdateAccount();
-  const currentMonth = monthUtils.currentMonth();
+  // Projections start after the last cleared transaction, so ones dated in
+  // the future to try out a plan count as paid
+  const currentMonth = asOfMonth(sums, monthUtils.currentMonth());
   const [extra, setExtra] = useState(0);
 
   const annualRate =
@@ -109,18 +107,19 @@ export function LoanPayoffPanel({
       : null;
 
   return (
-    <View style={{ gap: 10 }}>
-      {/* The loan's terms, then the what-if, then the figures, wrapping as
-          room runs out */}
-      <View
-        style={{
-          flexDirection: 'row',
-          flexWrap: 'wrap',
-          alignItems: 'flex-end',
-          columnGap: 28,
-          rowGap: 10,
-        }}
-      >
+    // The loan's terms and what's left to pay, the what-if and its effect,
+    // then the chart taking the rest of the width; the chart drops below
+    // when there isn't room
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'stretch',
+        columnGap: 28,
+        rowGap: 12,
+      }}
+    >
+      <View style={{ gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
           <ReportField label="Interest rate" htmlFor="loan-rate">
             <PercentInput
@@ -162,97 +161,68 @@ export function LoanPayoffPanel({
             />
           </ReportField>
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
-          <ReportField label="Extra each month" htmlFor="loan-extra">
-            <AmountInput
-              id="loan-extra"
-              value={extra}
-              sign="+"
-              hideSign
-              onUpdate={amount => setExtra(Math.abs(amount))}
-              style={{ width: 110 }}
-            />
-          </ReportField>
-          {canTarget && basePayoff && (
-            <>
-              <Text
-                style={{
-                  fontSize: 13,
-                  color: theme.pageTextLight,
-                  paddingBottom: 6,
-                }}
-              >
-                or
-              </Text>
-              <ReportField label="Target date" htmlFor="loan-target">
-                <MonthPicker
-                  id="loan-target"
-                  value={data.withExtra?.payoffMonth ?? ''}
-                  minDate={monthUtils.nextMonth(currentMonth)}
-                  maxDate={basePayoff}
-                  locale={language}
-                  placeholder="None"
-                  labels={{ previous: 'Previous year', next: 'Next year' }}
-                  onChange={targetMonth}
-                  style={{ minWidth: 110 }}
-                />
-              </ReportField>
-            </>
-          )}
-        </View>
-        <View
-          style={{
-            flexDirection: 'row',
-            columnGap: 24,
-            marginLeft: 'auto',
-          }}
-        >
-          <ReportStat
-            label="Interest left to pay"
-            note="At your regular payment"
+        <ReportStat label="Remaining interest" note="At your regular payment">
+          <FinancialText>
+            {data.base?.totalInterest == null
+              ? '—'
+              : format(data.base.totalInterest, 'financial')}
+          </FinancialText>
+        </ReportStat>
+        {note && (
+          <Text
+            style={{ fontSize: 13, color: theme.pageTextLight, maxWidth: 220 }}
           >
-            <FinancialText>
-              {data.base?.totalInterest == null
-                ? '—'
-                : format(data.base.totalInterest, 'financial')}
-            </FinancialText>
-          </ReportStat>
-          <ReportStat
-            label="With extra payment"
-            note={
-              data.withExtra ? (
-                <>
-                  {monthsSooner != null && (
-                    <Text style={{ display: 'block' }}>
-                      {formatDuration(monthsSooner)} sooner
-                    </Text>
-                  )}
-                  {interestSaved != null && (
-                    <Text style={{ display: 'block' }}>
-                      {format(interestSaved, 'financial')} less interest
-                    </Text>
-                  )}
-                </>
-              ) : undefined
-            }
-          >
-            {data.withExtra ? payoffHeadline(data.withExtra) : '—'}
-          </ReportStat>
-        </View>
+            {note}
+          </Text>
+        )}
       </View>
-      {note && (
-        <Text style={{ fontSize: 13, color: theme.pageTextLight }}>{note}</Text>
-      )}
-      <LoanPayoffChart
-        data={data}
-        currentMonth={currentMonth}
-        height={chartHeight}
-        onSelectTarget={
-          canTarget && basePayoff
-            ? month => (month < basePayoff ? targetMonth(month) : setExtra(0))
-            : undefined
-        }
-      />
+      <View style={{ gap: 12 }}>
+        <ReportField label="Extra each month" htmlFor="loan-extra">
+          <AmountInput
+            id="loan-extra"
+            value={extra}
+            sign="+"
+            hideSign
+            onUpdate={amount => setExtra(Math.abs(amount))}
+            style={{ width: 110 }}
+          />
+        </ReportField>
+        <ReportStat
+          label="With extra payment"
+          note={
+            data.withExtra ? (
+              <>
+                {monthsSooner != null && (
+                  <Text style={{ display: 'block' }}>
+                    {formatDuration(monthsSooner)} sooner
+                  </Text>
+                )}
+                {interestSaved != null && (
+                  <Text style={{ display: 'block' }}>
+                    {format(interestSaved, 'financial')} less interest
+                  </Text>
+                )}
+              </>
+            ) : undefined
+          }
+        >
+          {data.withExtra ? payoffHeadline(data.withExtra) : '—'}
+        </ReportStat>
+      </View>
+      <View
+        style={{ flex: '1 1 320px', minWidth: 0, justifyContent: 'flex-end' }}
+      >
+        <LoanPayoffChart
+          data={data}
+          currentMonth={currentMonth}
+          height={chartHeight}
+          onSelectTarget={
+            canTarget && basePayoff
+              ? month => (month < basePayoff ? targetMonth(month) : setExtra(0))
+              : undefined
+          }
+        />
+      </View>
     </View>
   );
 }

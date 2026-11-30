@@ -40,8 +40,8 @@ const KIND_DESCRIPTIONS: Record<AccountKind | '', string> = {
     "The account's page shows when the mortgage will be paid off, and its balances read as equity, what's owed and the home's value. Keep the loan's payments cleared and the home's value uncleared. Use the rate interest is charged at, not the APR, and your monthly principal and interest payment, leaving out escrow.",
   loan: "The account's page shows when the loan will be paid off. Use the rate interest is charged at, not the APR, and your monthly principal and interest payment, leaving out escrow.",
   '401k':
-    "The account's page shows this year's contributions against the limit, and where the balance could get to by a target year at a return after inflation. Pick the payer your own contributions come from, like your employer's payroll, so a match from another payer is left out. Without one, every deposit counts. The starting balance and reconciliation adjustments never count, so bring in investment gains by reconciling.",
-  hsa: "The account's page shows this year's contributions against the limit, your employer's included, and where the balance could get to by a target year at a return after inflation. Every deposit counts except the starting balance and reconciliation adjustments, so bring in investment gains by reconciling.",
+    "The account's page shows this year's contributions against the limit, and where the balance could get to by a target year at a return after inflation. Pick the payer your own contributions come from, like your employer's payroll, so a match from another payer is left out. Without one, every deposit counts. The starting balance never counts.",
+  hsa: "The account's page shows this year's contributions against the limit, your employer's included, and where the balance could get to by a target year at a return after inflation. Every deposit counts except the starting balance.",
 };
 
 type AccountDetailsModalProps = {
