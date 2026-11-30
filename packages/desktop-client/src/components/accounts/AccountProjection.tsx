@@ -26,6 +26,12 @@ const MAX_RETURN = 20;
 // The 4% rule, used until the account has its own withdrawal rate
 const DEFAULT_WITHDRAWAL_RATE = 4;
 const MAX_WITHDRAWAL_RATE = 10;
+const MAX_TAX_RATE = 60;
+
+/** What's left of a yearly withdrawal, in integer cents, after a tax rate */
+function afterTax(yearly: number, taxRate: number) {
+  return Math.round(yearly * (1 - taxRate / 100));
+}
 
 type AccountProjectionProps = {
   account: AccountEntity;
@@ -68,6 +74,17 @@ export function AccountProjection({ account }: AccountProjectionProps) {
   // withdrawal rate
   const withdrawal = (projection: BalanceProjection) =>
     Math.round((projection.projected * withdrawalRate) / 100);
+  // A traditional 401(k)'s withdrawals are taxed as income; a Roth's aren't
+  const isTaxed = account.kind === '401k' && !account.roth;
+  const taxRate = isTaxed ? account.withdrawal_tax_rate : null;
+  const monthly = (yearly: number) =>
+    `About ${formatEstimate(yearly / 12)} a month`;
+  const withdrawalNote = (yearly: number) =>
+    account.kind !== '401k'
+      ? monthly(yearly)
+      : account.roth
+        ? `${monthly(yearly)}, tax-free`
+        : `${monthly(yearly)} before tax`;
 
   return (
     // Right under the Projected item, whose tab reaches down to it
@@ -177,6 +194,25 @@ export function AccountProjection({ account }: AccountProjectionProps) {
               style={{ width: 64 }}
             />
           </ReportField>
+          {isTaxed && (
+            <ReportField label="Tax on withdrawals" htmlFor="projection-tax">
+              <PercentInput
+                key={account.id}
+                id="projection-tax"
+                value={account.withdrawal_tax_rate ?? 0}
+                max={MAX_TAX_RATE}
+                onUpdatePercent={percent => {
+                  const withdrawal_tax_rate = percent > 0 ? percent : null;
+                  if (withdrawal_tax_rate !== account.withdrawal_tax_rate) {
+                    void updateAccount({
+                      account: { id: account.id, withdrawal_tax_rate },
+                    });
+                  }
+                }}
+                style={{ width: 64 }}
+              />
+            </ReportField>
+          )}
         </View>
 
         {hasTerms && withoutContributions && withContributions && (
@@ -210,12 +246,22 @@ export function AccountProjection({ account }: AccountProjectionProps) {
             </ReportStat>
             <ReportStat
               label={`Drawing ${format(withdrawalRate, 'percentage')} a year`}
-              note={`About ${formatEstimate(withdrawal(withContributions) / 12)} a month`}
+              note={withdrawalNote(withdrawal(withContributions))}
             >
               <FinancialText data-testid="projection-withdrawal">
                 {`${formatEstimate(withdrawal(withContributions))} a year`}
               </FinancialText>
             </ReportStat>
+            {taxRate != null && (
+              <ReportStat
+                label={`After ${format(taxRate, 'percentage')} tax`}
+                note={monthly(afterTax(withdrawal(withContributions), taxRate))}
+              >
+                <FinancialText data-testid="projection-after-tax">
+                  {`${formatEstimate(afterTax(withdrawal(withContributions), taxRate))} a year`}
+                </FinancialText>
+              </ReportStat>
+            )}
           </View>
         )}
 

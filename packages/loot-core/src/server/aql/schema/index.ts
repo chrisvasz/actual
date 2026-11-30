@@ -82,6 +82,8 @@ export const schema = {
     target_year: f('integer'),
     planned_contribution: f('integer'),
     withdrawal_rate: f('float'),
+    roth: f('boolean'),
+    withdrawal_tax_rate: f('float'),
   },
   account_groups: {
     id: f('id'),

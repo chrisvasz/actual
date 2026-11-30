@@ -32,6 +32,8 @@ export function generateAccount(
     target_year: null,
     planned_contribution: null,
     withdrawal_rate: null,
+    roth: 0,
+    withdrawal_tax_rate: null,
   };
 }
 

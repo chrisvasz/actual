@@ -46,4 +46,11 @@ export type AccountEntity = {
    * retirement, as a percentage like 4; null falls back to the 4% rule
    */
   withdrawal_rate: number | null;
+  /** Whether a 401(k) is a Roth one, whose withdrawals are tax-free */
+  roth: 0 | 1;
+  /**
+   * The share of a traditional 401(k)'s withdrawals expected to go to
+   * income tax, as a percentage like 15; null when not set
+   */
+  withdrawal_tax_rate: number | null;
 };
