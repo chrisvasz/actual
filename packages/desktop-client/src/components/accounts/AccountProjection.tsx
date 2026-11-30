@@ -7,11 +7,9 @@ import type { AccountEntity } from '@actual-app/core/types/models';
 
 import { useUpdateAccount } from '#accounts';
 import { FinancialText } from '#components/FinancialText';
-import {
-  formatEstimate,
-  parseTargetYear,
-} from '#components/reports/balanceProjection';
+import { parseTargetYear } from '#components/reports/balanceProjection';
 import type { BalanceProjection } from '#components/reports/balanceProjection';
+import { formatEstimate } from '#components/reports/formatEstimate';
 import { ReportField } from '#components/reports/ReportField';
 import { ReportStat } from '#components/reports/ReportStat';
 import { useBalanceProjections } from '#components/reports/useBalanceProjections';

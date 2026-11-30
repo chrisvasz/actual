@@ -5,8 +5,8 @@ import type { AccountEntity } from '@actual-app/core/types/models';
 
 import { FinancialText } from '#components/FinancialText';
 import { computeContributionProgress } from '#components/reports/contributionLimit';
+import { formatEstimate } from '#components/reports/formatEstimate';
 import { useYearContributions } from '#components/reports/useYearContributions';
-import { useFormat } from '#hooks/useFormat';
 import { useLocalPref } from '#hooks/useLocalPref';
 
 import { PanelChip } from './PanelChip';
@@ -16,13 +16,13 @@ type ContributionsStatProps = {
 };
 
 /**
- * This year's contributions to a 401(k) or HSA and the share of its yearly
- * limit they make, beside the account's balances. The share is red while
+ * This year's contributions to a 401(k) or HSA, its yearly limit and the
+ * share of it they make, as estimates like "2k of 25k • 9%", beside the
+ * account's balances. The share is red while
  * behind an even pace for the year and green once on it or ahead. Clicking
  * it opens or closes the contributions panel below.
  */
 export function ContributionsStat({ account }: ContributionsStatProps) {
-  const format = useFormat();
   const today = monthUtils.currentDay();
   const contributed = useYearContributions(account, monthUtils.getYear(today));
   const [isOpen = false, setIsOpen] = useLocalPref(
@@ -35,7 +35,7 @@ export function ContributionsStat({ account }: ContributionsStatProps) {
   }
 
   const limit = account.contribution_limit ?? 0;
-  const amount = format(contributed, 'financial');
+  const amount = formatEstimate(contributed);
   const progress =
     limit > 0
       ? computeContributionProgress({ contributed, limit, today })
@@ -45,7 +45,7 @@ export function ContributionsStat({ account }: ContributionsStatProps) {
   return (
     <PanelChip
       label="Contributions"
-      ariaLabel={`Contributions ${amount}${percent ? `, ${percent} of the limit` : ''}`}
+      ariaLabel={`Contributions ${amount}${progress ? ` of ${formatEstimate(limit)}, ${percent}` : ''}`}
       isOpen={isOpen}
       onToggle={() => {
         // One tab open at a time, so the open one meets its panel
@@ -59,6 +59,8 @@ export function ContributionsStat({ account }: ContributionsStatProps) {
       <FinancialText>{amount}</FinancialText>
       {progress && (
         <>
+          <Text style={{ color: theme.pageTextLight }}> of </Text>
+          <FinancialText>{formatEstimate(limit)}</FinancialText>
           <Text style={{ color: theme.pageTextLight }}> • </Text>
           <Text
             data-testid="account-contributions-percent"
