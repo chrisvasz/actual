@@ -57,8 +57,8 @@ export type AccountEntity = {
    */
   withdrawal_tax_rate: number | null;
   /**
-   * What an employer adds to a 401(k) for each dollar contributed, as a
-   * percentage like 50 for 50 cents on the dollar; null when there's none
+   * What an employer is expected to put into a 401(k) each year, in integer
+   * cents; null follows the match deposited over the last 12 months
    */
   employer_match: number | null;
 };

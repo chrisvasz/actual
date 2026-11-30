@@ -29,7 +29,6 @@ import { WithdrawalsStat } from './WithdrawalsStat';
 const MAX_RETURN = 20;
 const MAX_WITHDRAWAL_RATE = 10;
 const MAX_TAX_RATE = 60;
-const MAX_MATCH = 200;
 
 // Inputs set in the sentence, kept close to the size of its text
 const SENTENCE_INPUT: CSSProperties = {
@@ -44,7 +43,7 @@ type AccountProjectionProps = {
 /**
  * Where a 401(k) or investment account gets to by its target year at its
  * expected return after inflation with its planned yearly contribution, and a
- * 401(k)'s employer match on top of it, going in, and what it could pay out each year from then, after tax on a 401(k)'s
+ * 401(k)'s yearly employer match on top of it, going in, and what it could pay out each year from then, after tax on a 401(k)'s
  * traditional money. Shown on the account's page while the Projected item
  * beside its balances is open, which every such account remembers. Scrolling
  * the page slides it away before the transactions scroll (see
@@ -53,8 +52,13 @@ type AccountProjectionProps = {
 export function AccountProjection({ account }: AccountProjectionProps) {
   const format = useFormat();
   const updateAccount = useUpdateAccount();
-  const { balance, yearlyContribution, withContributions } =
-    useBalanceProjections(account);
+  const {
+    balance,
+    yearlyContribution,
+    yearlyMatch,
+    recentMatch,
+    withContributions,
+  } = useBalanceProjections(account);
   const [openPanel] = useOpenPanel(account.id);
   const isOpen = openPanel === 'projection';
 
@@ -151,25 +155,32 @@ export function AccountProjection({ account }: AccountProjectionProps) {
             {is401k && (
               <>
                 {' '}
-                with a{' '}
+                plus a{' '}
                 <SentenceField
-                  label="Employer match"
+                  label="Yearly employer match"
                   htmlFor="projection-match"
                 >
-                  <PercentInput
+                  <AmountInput
                     key={account.id}
                     id="projection-match"
-                    value={account.employer_match ?? 0}
-                    max={MAX_MATCH}
-                    onUpdatePercent={percent => {
-                      const employer_match = percent > 0 ? percent : null;
+                    value={yearlyMatch}
+                    sign="+"
+                    hideSign
+                    onUpdate={amount => {
+                      const yearly = Math.abs(amount);
+                      // Left at the last 12 months', it keeps following them
+                      const employer_match =
+                        account.employer_match == null && yearly === recentMatch
+                          ? null
+                          : yearly;
                       if (employer_match !== account.employer_match) {
                         void updateAccount({
                           account: { id: account.id, employer_match },
                         });
                       }
                     }}
-                    style={{ ...SENTENCE_INPUT, width: 42 }}
+                    style={{ width: 84 }}
+                    inputStyle={SENTENCE_INPUT}
                   />
                 </SentenceField>{' '}
                 employer match
