@@ -366,7 +366,7 @@ export function ExpensesReport({ earliestMonth }: ExpensesReportProps) {
             label="Average monthly expenses"
             note={
               <ReportRangePicker
-                label={formatReportRange(range, start, end)}
+                label={`Average over ${formatReportRange(range, start, end)}`}
                 ariaLabel="Months averaged"
                 range={range}
                 start={start}
