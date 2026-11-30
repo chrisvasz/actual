@@ -12,16 +12,19 @@ type BalanceProjections = {
   balance: number;
   /** What's planned to go in each year, the limit when it's not set */
   yearlyContribution: number;
+  /** What a 401(k)'s employer adds on top of it each year, in integer cents */
+  yearlyMatch: number;
   /**
-   * With `yearlyContribution` going in each year, null until a return and
-   * year are set
+   * With `yearlyContribution` and `yearlyMatch` going in each year, null
+   * until a return and year are set
    */
   withContributions: BalanceProjection | null;
 };
 
 /**
  * Where a 401(k) or investment account gets to by the end of its target year at its
- * expected return with its planned yearly contribution going in. The return
+ * expected return with its planned yearly contribution, and a 401(k)'s
+ * employer match on top of it, going in. The return
  * is after inflation, so it reads in today's dollars.
  */
 export function useBalanceProjections(
@@ -39,6 +42,10 @@ export function useBalanceProjections(
   const balance = data?.[0]?.amount ?? 0;
   const yearlyContribution =
     account.planned_contribution ?? account.contribution_limit ?? 0;
+  const yearlyMatch =
+    account.kind === '401k'
+      ? Math.round((yearlyContribution * (account.employer_match ?? 0)) / 100)
+      : 0;
   const annualReturn = account.expected_return;
   const targetYear = account.target_year;
 
@@ -46,6 +53,7 @@ export function useBalanceProjections(
     return {
       balance,
       yearlyContribution,
+      yearlyMatch,
       withContributions: null,
     };
   }
@@ -54,9 +62,10 @@ export function useBalanceProjections(
   return {
     balance,
     yearlyContribution,
+    yearlyMatch,
     withContributions: projectBalance({
       balance,
-      yearlyDeposits: yearlyContribution,
+      yearlyDeposits: yearlyContribution + yearlyMatch,
       annualReturn,
       targetYear,
       today,

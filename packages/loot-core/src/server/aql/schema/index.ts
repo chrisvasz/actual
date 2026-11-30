@@ -84,6 +84,7 @@ export const schema = {
     withdrawal_rate: f('float'),
     roth_share: f('float'),
     withdrawal_tax_rate: f('float'),
+    employer_match: f('float'),
   },
   account_groups: {
     id: f('id'),
