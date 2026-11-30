@@ -78,11 +78,12 @@ jobs:
           GROUP: ${{ matrix.group }}
         run: |
           if [ "$GROUP" = core ]; then
-            yarn test --scope @actual-app/core
+            yarn test --no-deps --scope @actual-app/core
           else
-            # lage can't exclude a package, so list every other workspace
+            # lage can't exclude a package, so list every other workspace.
+            # --no-deps: otherwise --scope also runs every dependent package
             mapfile -t scopes < <(yarn workspaces list --json | jq -r 'select(.location != "." and .name != "@actual-app/core") | "--scope=\(.name)"')
-            yarn test "${scopes[@]}"
+            yarn test --no-deps "${scopes[@]}"
           fi
   check-gh-actions:
     runs-on: ubuntu-latest
