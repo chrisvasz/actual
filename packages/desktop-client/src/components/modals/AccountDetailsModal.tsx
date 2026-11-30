@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { Form } from 'react-aria-components';
 
 import { Button } from '@actual-app/components/button';
+import { Input } from '@actual-app/components/input';
 import { Select } from '@actual-app/components/select';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
@@ -23,6 +24,7 @@ import {
   ModalHeader,
   ModalTitle,
 } from '#components/common/Modal';
+import { parseTargetYear } from '#components/reports/balanceProjection';
 import { ReportField } from '#components/reports/ReportField';
 import { AmountInput } from '#components/util/AmountInput';
 import { PercentInput } from '#components/util/PercentInput';
@@ -30,6 +32,7 @@ import { useAccount } from '#hooks/useAccount';
 import { useFormat } from '#hooks/useFormat';
 
 const MAX_RATE = 30;
+const MAX_RETURN = 20;
 
 const KIND_DESCRIPTIONS: Record<AccountKind | '', string> = {
   '': "A standard account's page shows its transactions alone.",
@@ -37,8 +40,8 @@ const KIND_DESCRIPTIONS: Record<AccountKind | '', string> = {
     "The account's page shows when the mortgage will be paid off, and its balances read as equity, what's owed and the home's value. Keep the loan's payments cleared and the home's value uncleared. Use the rate interest is charged at, not the APR, and your monthly principal and interest payment, leaving out escrow.",
   loan: "The account's page shows when the loan will be paid off. Use the rate interest is charged at, not the APR, and your monthly principal and interest payment, leaving out escrow.",
   '401k':
-    "The account's page shows this year's contributions against the limit. Pick the payer your own contributions come from, like your employer's payroll, so a match from another payer is left out. Without one, every deposit counts. The starting balance never counts.",
-  hsa: "The account's page shows this year's contributions against the limit, your employer's included. Every deposit counts except the starting balance.",
+    "The account's page shows this year's contributions against the limit, and where the balance could get to by a target year at a return after inflation. Pick the payer your own contributions come from, like your employer's payroll, so a match from another payer is left out. Without one, every deposit counts. The starting balance never counts.",
+  hsa: "The account's page shows this year's contributions against the limit, your employer's included, and where the balance could get to by a target year at a return after inflation. Every deposit counts except the starting balance.",
 };
 
 type AccountDetailsModalProps = {
@@ -48,7 +51,7 @@ type AccountDetailsModalProps = {
 /**
  * Picks what kind of account it is, which decides the panel its page shows,
  * and edits that kind's details: a loan's interest rate and payment, or a
- * 401(k)'s or HSA's yearly contribution limit. Details of other kinds are
+ * 401(k)'s or HSA's yearly contribution limit and projection. Details of other kinds are
  * cleared on save.
  */
 export function AccountDetailsModal({ accountId }: AccountDetailsModalProps) {
@@ -67,6 +70,14 @@ export function AccountDetailsModal({ accountId }: AccountDetailsModalProps) {
   const typedMinimum = useRef<number | null>(null);
   const typedLimit = useRef<number | null>(null);
   const [payee, setPayee] = useState(account?.contribution_payee ?? null);
+  const [expectedReturn, setExpectedReturn] = useState(
+    account?.expected_return ?? 0,
+  );
+  const [targetYear, setTargetYear] = useState(
+    account?.target_year?.toString() ?? '',
+  );
+  const [planned, setPlanned] = useState(account?.planned_contribution ?? 0);
+  const typedPlanned = useRef<number | null>(null);
 
   return (
     <Modal name="account-details" containerProps={{ style: { width: 520 } }}>
@@ -77,6 +88,7 @@ export function AccountDetailsModal({ accountId }: AccountDetailsModalProps) {
           const hasLimit = hasContributionLimit(kind);
           const minimumAmount = typedMinimum.current ?? minimum;
           const limitAmount = typedLimit.current ?? limit;
+          const plannedAmount = typedPlanned.current ?? planned;
           await updateAccount({
             account: {
               id: accountId,
@@ -88,6 +100,13 @@ export function AccountDetailsModal({ accountId }: AccountDetailsModalProps) {
               contribution_limit:
                 hasLimit && limitAmount > 0 ? limitAmount : null,
               contribution_payee: kind === '401k' ? payee : null,
+              expected_return:
+                hasLimit && expectedReturn > 0
+                  ? Math.min(expectedReturn, MAX_RETURN)
+                  : null,
+              target_year: hasLimit ? parseTargetYear(targetYear) : null,
+              planned_contribution:
+                hasLimit && plannedAmount > 0 ? plannedAmount : null,
             },
           });
           state.close();
@@ -213,6 +232,60 @@ export function AccountDetailsModal({ accountId }: AccountDetailsModalProps) {
                       </View>
                     </ReportField>
                   )}
+                </View>
+              )}
+
+              {hasContributionLimit(kind) && (
+                <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>
+                  <ReportField
+                    label="Target year"
+                    htmlFor="account-details-target-year"
+                  >
+                    <Input
+                      id="account-details-target-year"
+                      inputMode="numeric"
+                      value={targetYear}
+                      placeholder="2055"
+                      onChangeValue={setTargetYear}
+                      style={{ width: 80 }}
+                    />
+                  </ReportField>
+                  <ReportField
+                    label="Planned each year"
+                    htmlFor="account-details-planned"
+                  >
+                    <AmountInput
+                      id="account-details-planned"
+                      value={planned}
+                      sign="+"
+                      hideSign
+                      onChangeValue={value => {
+                        typedPlanned.current = Math.abs(
+                          format.fromEdit(value, 0) ?? 0,
+                        );
+                      }}
+                      onUpdate={amount => {
+                        typedPlanned.current = null;
+                        setPlanned(Math.abs(amount));
+                      }}
+                      style={{ width: 150 }}
+                    />
+                  </ReportField>
+                  <ReportField
+                    label="Return after inflation"
+                    htmlFor="account-details-return"
+                  >
+                    <PercentInput
+                      id="account-details-return"
+                      value={expectedReturn}
+                      max={MAX_RETURN}
+                      onChangeValue={value =>
+                        setExpectedReturn(Number(value) || 0)
+                      }
+                      onUpdatePercent={setExpectedReturn}
+                      style={{ width: 100 }}
+                    />
+                  </ReportField>
                 </View>
               )}
 

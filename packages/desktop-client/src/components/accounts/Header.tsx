@@ -55,6 +55,7 @@ import type { TableRef } from './Account';
 import { AccountContributionLimit } from './AccountContributionLimit';
 import { hasContributionLimit, hasLoanTerms } from './accountKinds';
 import { AccountLoanPayoff } from './AccountLoanPayoff';
+import { AccountProjection } from './AccountProjection';
 import { Balances } from './Balance';
 import { ReconcilingMessage } from './Reconcile';
 
@@ -290,6 +291,9 @@ export function AccountHeader({
         )}
         {hasContributionLimit(account?.kind) && account && (
           <AccountContributionLimit account={account} />
+        )}
+        {hasContributionLimit(account?.kind) && account && (
+          <AccountProjection account={account} />
         )}
         <SpaceBetween gap={10} style={{ marginTop: 12 }}>
           {account && !account.closed && (

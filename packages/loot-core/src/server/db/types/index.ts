@@ -41,6 +41,9 @@ export type DbAccount = {
   minimum_payment?: number | null;
   contribution_limit?: number | null;
   contribution_payee?: DbPayee['id'] | null;
+  expected_return?: number | null;
+  target_year?: number | null;
+  planned_contribution?: number | null;
 };
 
 export type DbAccountGroup = {

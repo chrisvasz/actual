@@ -18,6 +18,7 @@ import { useSheetValue } from '#hooks/useSheetValue';
 import { hasContributionLimit, hasLoanTerms } from './accountKinds';
 import { ContributionsStat } from './ContributionsStat';
 import { PayoffStat } from './PayoffStat';
+import { ProjectionStat } from './ProjectionStat';
 
 type SelectedBalanceProps = {
   selectedItems: Set<string>;
@@ -252,6 +253,9 @@ export function Balances({
       )}
       {hasContributionLimit(account?.kind) && account && (
         <ContributionsStat account={account} />
+      )}
+      {hasContributionLimit(account?.kind) && account && (
+        <ProjectionStat account={account} />
       )}
     </View>
   );

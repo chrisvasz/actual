@@ -103,6 +103,8 @@ export type LocalPrefs = Partial<{
   'accounts.loanPayoffOpen': boolean;
   /** Whether the contributions panel on 401(k) and HSA account pages is open */
   'accounts.contributionsOpen': boolean;
+  /** Whether the projection panel on 401(k) and HSA account pages is open */
+  'accounts.projectionOpen': boolean;
 }>;
 
 export type Theme = 'light' | 'dark' | 'auto' | 'midnight' | string;
