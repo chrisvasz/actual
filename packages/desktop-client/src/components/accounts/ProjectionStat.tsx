@@ -3,6 +3,7 @@ import type { AccountEntity } from '@actual-app/core/types/models';
 import { FinancialText } from '#components/FinancialText';
 import { formatEstimate } from '#components/reports/formatEstimate';
 import { useBalanceProjections } from '#components/reports/useBalanceProjections';
+import { projectedWithdrawal } from '#components/reports/withdrawal';
 import { useFormat } from '#hooks/useFormat';
 import { useLocalPref } from '#hooks/useLocalPref';
 
@@ -14,7 +15,8 @@ type ProjectionStatProps = {
 
 /**
  * Where a 401(k) or investment account is projected to get to by its target year with its
- * planned yearly contribution going in, beside the account's balances.
+ * planned yearly contribution going in, and what it could pay out each month
+ * from then, beside the account's balances.
  * Clicking it opens or closes the projection panel below.
  */
 export function ProjectionStat({ account }: ProjectionStatProps) {
@@ -34,7 +36,9 @@ export function ProjectionStat({ account }: ProjectionStatProps) {
   const value = !hasTerms
     ? 'Add a return'
     : withContributions
-      ? formatEstimate(withContributions.projected)
+      ? `${formatEstimate(withContributions.projected)} • ${formatEstimate(
+          projectedWithdrawal(account, withContributions.projected).yearly / 12,
+        )} / mo`
       : 'Year is past';
 
   return (
