@@ -8,6 +8,7 @@ import {
   projectFi,
   weightedByBalance,
   withOverrides,
+  yearlyMatchOf,
 } from './financialIndependence';
 import type { FiAccount } from './financialIndependence';
 
@@ -157,6 +158,53 @@ describe('fiAccountOf', () => {
       withdrawalRate: 4,
       afterTax: 1,
     });
+  });
+});
+
+describe('employer match', () => {
+  const k401 = {
+    id: 'k',
+    kind: '401k',
+    contribution_payee: 'payroll',
+    employer_match: null,
+  } as AccountEntity;
+  const deposits = [
+    { account: 'k', payee: 'payroll', amount: 2_000_000 },
+    { account: 'k', payee: 'employer', amount: 500_000 },
+    { account: 'k', payee: 'true-up', amount: 100_000 },
+    { account: 'other', payee: 'employer', amount: 900_000 },
+  ];
+
+  it("counts other payees' deposits over the last 12 months", () => {
+    expect(yearlyMatchOf(k401, deposits)).toBe(600_000);
+  });
+
+  it('uses the set match over the deposits', () => {
+    expect(yearlyMatchOf({ ...k401, employer_match: 450_000 }, deposits)).toBe(
+      450_000,
+    );
+  });
+
+  it("can't tell the match apart without a contribution payee", () => {
+    expect(yearlyMatchOf({ ...k401, contribution_payee: null }, deposits)).toBe(
+      0,
+    );
+  });
+
+  it('is 0 for accounts other than a 401(k)', () => {
+    expect(yearlyMatchOf({ ...k401, kind: 'hsa' }, deposits)).toBe(0);
+  });
+
+  it('goes in on top of the contribution', () => {
+    const account = {
+      ...k401,
+      planned_contribution: 2_400_000,
+      expected_return: null,
+      withdrawal_rate: null,
+      roth_share: null,
+      withdrawal_tax_rate: null,
+    } as AccountEntity;
+    expect(fiAccountOf(account, 0, 600_000).monthlyDeposit).toBe(250_000);
   });
 });
 

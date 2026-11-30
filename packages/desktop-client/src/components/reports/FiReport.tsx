@@ -26,10 +26,12 @@ import {
   projectFi,
   weightedByBalance,
   withOverrides,
+  yearlyMatchOf,
 } from './financialIndependence';
 import { ReportField } from './ReportField';
 import { ReportStat } from './ReportStat';
 import { useMonthlyExpenseSums } from './useMonthlyExpenseSums';
+import { useDepositsByPayee } from './useYearContributions';
 import { DEFAULT_WITHDRAWAL_RATE } from './withdrawal';
 
 /** Spending defaults to the nearest this, in cents a year */
@@ -119,9 +121,19 @@ export function FiReport({ earliestMonth }: FiReportProps) {
     account => !account.closed || pickedIds.has(account.id),
   );
   const invested = choices.filter(account => pickedIds.has(account.id));
-  const own = invested.map(account =>
-    fiAccountOf(account, balances.get(account.id) ?? 0),
+  // A 401(k)'s match follows the last 12 months when it isn't set, as on
+  // its Projected item
+  const recentDeposits = useDepositsByPayee(
+    monthUtils.firstDayOfMonth(monthUtils.subMonths(currentMonth, 11)),
+    monthUtils.currentDay(),
   );
+  const matches = invested.map(account =>
+    yearlyMatchOf(account, recentDeposits),
+  );
+  const own = invested.map((account, i) =>
+    fiAccountOf(account, balances.get(account.id) ?? 0, matches[i]),
+  );
+  const hasMatch = matches.some(match => match > 0);
 
   const defaults: Assumptions = {
     yearlySpending: roundTo(expenses.total.average * 12, SPENDING_STEP),
@@ -263,7 +275,7 @@ export function FiReport({ earliestMonth }: FiReportProps) {
                   ? invested[0].name
                   : `${invested.length} accounts`
             }
-            description="Accounts you'd live off. Their planned contributions and expected returns drive the projection."
+            description="Accounts you'd live off. Each grows and pays out on its own Projected settings, with a 401(k)'s employer match going in."
             items={choices.map(account => ({
               id: account.id,
               name: account.name,
@@ -329,7 +341,9 @@ export function FiReport({ earliestMonth }: FiReportProps) {
           <Text style={NOTE}>
             {assumptionNote(
               'monthlySaving',
-              'Planned contributions',
+              hasMatch
+                ? 'Planned contributions and match'
+                : 'Planned contributions',
               money(defaults.monthlySaving),
             )}
           </Text>

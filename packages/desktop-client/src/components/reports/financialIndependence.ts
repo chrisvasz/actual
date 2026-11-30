@@ -1,6 +1,7 @@
 import * as monthUtils from '@actual-app/core/shared/months';
 import type { AccountEntity, AccountKind } from '@actual-app/core/types/models';
 
+import type { PayeeDeposits } from './useYearContributions';
 import { afterTaxShare, DEFAULT_WITHDRAWAL_RATE } from './withdrawal';
 
 /** Account kinds counted as invested until the user picks their own */
@@ -60,14 +61,44 @@ export function yearlyContributionOf(account: AccountEntity) {
   return account.planned_contribution ?? account.contribution_limit ?? 0;
 }
 
-/** An account as its Projected settings grow and draw it */
+/**
+ * What a 401(k)'s employer puts in each year, the way its Projected item
+ * reads it: its set match, or else what payees other than its contribution
+ * payee deposited in `recentDeposits`, the last 12 months. Without a
+ * contribution payee the match can't be told apart, so it's 0; other kinds
+ * have none.
+ */
+export function yearlyMatchOf(
+  account: AccountEntity,
+  recentDeposits: readonly PayeeDeposits[],
+): number {
+  if (account.kind !== '401k') {
+    return 0;
+  }
+  if (account.employer_match != null) {
+    return account.employer_match;
+  }
+  const payee = account.contribution_payee;
+  if (!payee) {
+    return 0;
+  }
+  return recentDeposits
+    .filter(row => row.account === account.id && row.payee !== payee)
+    .reduce((sum, row) => sum + row.amount, 0);
+}
+
+/**
+ * An account as its Projected settings grow and draw it, with `yearlyMatch`
+ * going in on top of its own contribution
+ */
 export function fiAccountOf(
   account: AccountEntity,
   balance: number,
+  yearlyMatch = 0,
 ): FiAccount {
   return {
     balance,
-    monthlyDeposit: yearlyContributionOf(account) / 12,
+    monthlyDeposit: (yearlyContributionOf(account) + yearlyMatch) / 12,
     annualReturn: account.expected_return ?? DEFAULT_RETURN,
     withdrawalRate: account.withdrawal_rate ?? DEFAULT_WITHDRAWAL_RATE,
     afterTax: afterTaxShare(account),
