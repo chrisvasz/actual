@@ -53,7 +53,11 @@ import { normalizeUrl } from '#notes/linkParser';
 
 import type { TableRef } from './Account';
 import { AccountContributionLimit } from './AccountContributionLimit';
-import { hasContributionLimit, hasLoanTerms } from './accountKinds';
+import {
+  hasContributionLimit,
+  hasLoanTerms,
+  hasProjection,
+} from './accountKinds';
 import { AccountLoanPayoff } from './AccountLoanPayoff';
 import { AccountProjection } from './AccountProjection';
 import { Balances } from './Balance';
@@ -292,7 +296,7 @@ export function AccountHeader({
         {hasContributionLimit(account?.kind) && account && (
           <AccountContributionLimit account={account} />
         )}
-        {hasContributionLimit(account?.kind) && account && (
+        {hasProjection(account?.kind) && account && (
           <AccountProjection account={account} />
         )}
         <SpaceBetween gap={10} style={{ marginTop: 12 }}>

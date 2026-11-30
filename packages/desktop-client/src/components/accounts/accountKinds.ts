@@ -8,6 +8,7 @@ export const ACCOUNT_KIND_OPTIONS: Array<readonly [AccountKind | '', string]> =
     ['mortgage', 'Mortgage'],
     ['401k', '401(k)'],
     ['hsa', 'HSA'],
+    ['investment', 'Investment'],
   ];
 
 /** Whether the kind is a loan with an interest rate and payment */
@@ -22,4 +23,11 @@ export function hasContributionLimit(
   kind: AccountKind | '' | null | undefined,
 ): kind is '401k' | 'hsa' {
   return kind === '401k' || kind === 'hsa';
+}
+
+/** Whether the kind projects its balance to a target year */
+export function hasProjection(
+  kind: AccountKind | '' | null | undefined,
+): kind is '401k' | 'investment' {
+  return kind === '401k' || kind === 'investment';
 }

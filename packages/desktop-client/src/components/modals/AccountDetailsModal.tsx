@@ -15,6 +15,7 @@ import {
   ACCOUNT_KIND_OPTIONS,
   hasContributionLimit,
   hasLoanTerms,
+  hasProjection,
 } from '#components/accounts/accountKinds';
 import { PayeeAutocomplete } from '#components/autocomplete/PayeeAutocomplete';
 import {
@@ -41,7 +42,9 @@ const KIND_DESCRIPTIONS: Record<AccountKind | '', string> = {
   loan: "The account's page shows when the loan will be paid off. Use the rate interest is charged at, not the APR, and your monthly principal and interest payment, leaving out escrow.",
   '401k':
     "The account's page shows this year's contributions against the limit, and where the balance could get to by a target year at a return after inflation. Pick the payer your own contributions come from, like your employer's payroll, so a match from another payer is left out. Without one, every deposit counts. The starting balance never counts.",
-  hsa: "The account's page shows this year's contributions against the limit, your employer's included, and where the balance could get to by a target year at a return after inflation. Every deposit counts except the starting balance.",
+  hsa: "The account's page shows this year's contributions against the limit, your employer's included. Every deposit counts except the starting balance.",
+  investment:
+    "The account's page shows where the balance could get to by a target year at a return after inflation, with what you plan to put in each year.",
 };
 
 type AccountDetailsModalProps = {
@@ -51,7 +54,8 @@ type AccountDetailsModalProps = {
 /**
  * Picks what kind of account it is, which decides the panel its page shows,
  * and edits that kind's details: a loan's interest rate and payment, or a
- * 401(k)'s or HSA's yearly contribution limit and projection. Details of other kinds are
+ * 401(k)'s or HSA's yearly contribution limit, and a projection for a
+ * 401(k) or an investment account. Details of other kinds are
  * cleared on save.
  */
 export function AccountDetailsModal({ accountId }: AccountDetailsModalProps) {
@@ -86,6 +90,7 @@ export function AccountDetailsModal({ accountId }: AccountDetailsModalProps) {
           event.preventDefault();
           const isLoan = hasLoanTerms(kind);
           const hasLimit = hasContributionLimit(kind);
+          const isProjected = hasProjection(kind);
           const minimumAmount = typedMinimum.current ?? minimum;
           const limitAmount = typedLimit.current ?? limit;
           const plannedAmount = typedPlanned.current ?? planned;
@@ -101,12 +106,12 @@ export function AccountDetailsModal({ accountId }: AccountDetailsModalProps) {
                 hasLimit && limitAmount > 0 ? limitAmount : null,
               contribution_payee: kind === '401k' ? payee : null,
               expected_return:
-                hasLimit && expectedReturn > 0
+                isProjected && expectedReturn > 0
                   ? Math.min(expectedReturn, MAX_RETURN)
                   : null,
-              target_year: hasLimit ? parseTargetYear(targetYear) : null,
+              target_year: isProjected ? parseTargetYear(targetYear) : null,
               planned_contribution:
-                hasLimit && plannedAmount > 0 ? plannedAmount : null,
+                isProjected && plannedAmount > 0 ? plannedAmount : null,
             },
           });
           state.close();
@@ -235,8 +240,14 @@ export function AccountDetailsModal({ accountId }: AccountDetailsModalProps) {
                 </View>
               )}
 
-              {hasContributionLimit(kind) && (
-                <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>
+              {hasProjection(kind) && (
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    gap: 12,
+                    marginTop: hasContributionLimit(kind) ? 12 : 0,
+                  }}
+                >
                   <ReportField
                     label="Target year"
                     htmlFor="account-details-target-year"

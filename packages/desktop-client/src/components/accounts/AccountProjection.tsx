@@ -29,7 +29,7 @@ type AccountProjectionProps = {
 };
 
 /**
- * Where a 401(k) or HSA gets to by its target year at its expected return
+ * Where a 401(k) or investment account gets to by its target year at its expected return
  * after inflation, both if nothing more goes in and if its planned yearly
  * contribution does, shown on the account's page while the Projected item
  * beside its balances is open, which every such account remembers. The last
