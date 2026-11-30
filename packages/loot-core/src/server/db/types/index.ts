@@ -44,6 +44,7 @@ export type DbAccount = {
   expected_return?: number | null;
   target_year?: number | null;
   planned_contribution?: number | null;
+  withdrawal_rate?: number | null;
 };
 
 export type DbAccountGroup = {

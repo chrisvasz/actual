@@ -29,6 +29,7 @@ function makeAccount(id: string): AccountEntity {
     expected_return: null,
     target_year: null,
     planned_contribution: null,
+    withdrawal_rate: null,
   };
 }
 

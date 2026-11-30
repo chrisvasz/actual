@@ -31,6 +31,7 @@ export function generateAccount(
     expected_return: null,
     target_year: null,
     planned_contribution: null,
+    withdrawal_rate: null,
   };
 }
 

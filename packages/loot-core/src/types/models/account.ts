@@ -41,4 +41,9 @@ export type AccountEntity = {
    * null falls back to the contribution limit
    */
   planned_contribution: number | null;
+  /**
+   * The yearly share of the projected balance planned to be drawn in
+   * retirement, as a percentage like 4; null falls back to the 4% rule
+   */
+  withdrawal_rate: number | null;
 };
