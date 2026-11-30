@@ -62,14 +62,16 @@ export function IncomeSplitChart({ split, colors }: IncomeSplitChartProps) {
   );
 
   const { periods } = split;
-  const outgoings = periods.map(period =>
-    period.income > 0
-      ? (period.taxes + period.giving + period.spending) / period.income
-      : 0,
+  // Past 100% only as far as a period's stack reaches, capped so one lean
+  // month doesn't flatten the rest. A refund's negative share isn't drawn,
+  // so the stack can reach past what went out.
+  const yMax = Math.min(
+    2,
+    Math.max(
+      1,
+      ...periods.map(period => stackShares(period).at(-1)?.edge ?? 0),
+    ),
   );
-  // Past 100% only as far as a period's outgoings reach, capped so one
-  // lean month doesn't flatten the rest
-  const yMax = Math.min(2, Math.max(1, ...outgoings));
   const tickStep = yMax > 1.5 ? 0.5 : 0.25;
   const ticks: number[] = [];
   for (let tick = 0; tick <= yMax + 0.001; tick += tickStep) {

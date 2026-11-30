@@ -28,8 +28,11 @@ type ChecklistPickerProps = {
   items: readonly ChecklistItem[];
   checked: ReadonlySet<string>;
   onToggle: (id: string) => void;
-  /** Adds a box that narrows the items by name, for long lists */
-  searchable?: boolean;
+  /**
+   * Labels a box that narrows the items by name, for long lists; without
+   * one there's no box
+   */
+  searchLabel?: string;
 };
 
 /** A button opening a list of checkboxes, for picking what a report counts. */
@@ -40,7 +43,7 @@ export function ChecklistPicker({
   items,
   checked,
   onToggle,
-  searchable = false,
+  searchLabel,
 }: ChecklistPickerProps) {
   const [search, setSearch] = useState('');
   const needle = search.trim().toLowerCase();
@@ -49,7 +52,13 @@ export function ChecklistPicker({
     : items;
 
   return (
-    <DialogTrigger>
+    <DialogTrigger
+      onOpenChange={isOpen => {
+        if (isOpen) {
+          setSearch('');
+        }
+      }}
+    >
       <Button id={id} style={{ gap: 6, justifyContent: 'space-between' }}>
         {summary}
         <SvgCheveronDown width={9} height={9} aria-hidden />
@@ -60,9 +69,9 @@ export function ChecklistPicker({
             <Text style={{ fontSize: 12, color: theme.pageTextLight }}>
               {description}
             </Text>
-            {searchable && items.length > 0 && (
+            {searchLabel && items.length > 0 && (
               <Input
-                aria-label="Search"
+                aria-label={searchLabel}
                 placeholder="Search"
                 value={search}
                 onChangeValue={setSearch}
