@@ -7,17 +7,15 @@ describe('computeContributionProgress', () => {
     const progress = computeContributionProgress({
       contributed: 1_000_000,
       limit: 2_400_000,
-      // 182 of 365 days gone
+      // January through June finished
       today: '2026-07-01',
     });
 
     expect(progress.remaining).toBe(1_400_000);
     expect(progress.over).toBe(0);
     expect(progress.fraction).toBeCloseTo(10 / 24);
-    expect(progress.yearFraction).toBeCloseTo(182 / 365);
-    expect(progress.aheadOfPace).toBe(
-      1_000_000 - Math.round((2_400_000 * 182) / 365),
-    );
+    expect(progress.paceFraction).toBe(6 / 12);
+    expect(progress.aheadOfPace).toBe(1_000_000 - 1_200_000);
     expect(progress.monthsLeft).toBe(6);
     expect(progress.perMonthToLimit).toBe(233_334);
   });
@@ -38,7 +36,7 @@ describe('computeContributionProgress', () => {
     });
     expect(december.monthsLeft).toBe(1);
     expect(december.perMonthToLimit).toBe(100_000);
-    expect(december.yearFraction).toBe(1);
+    expect(december.paceFraction).toBe(11 / 12);
   });
 
   it('stops at the limit and reports what went over', () => {
@@ -54,12 +52,27 @@ describe('computeContributionProgress', () => {
     expect(progress.perMonthToLimit).toBe(0);
   });
 
-  it('handles a leap year', () => {
-    const progress = computeContributionProgress({
+  it('paces by finished months, not days', () => {
+    const start = computeContributionProgress({
       contributed: 0,
-      limit: 1_000,
-      today: '2028-12-31',
+      limit: 1_200_000,
+      today: '2026-03-01',
     });
-    expect(progress.yearFraction).toBe(1);
+    const end = computeContributionProgress({
+      contributed: 0,
+      limit: 1_200_000,
+      today: '2026-03-31',
+    });
+    expect(start.paceFraction).toBe(2 / 12);
+    expect(end.paceFraction).toBe(2 / 12);
+    expect(start.aheadOfPace).toBe(-200_000);
+    expect(end.aheadOfPace).toBe(-200_000);
+
+    const january = computeContributionProgress({
+      contributed: 0,
+      limit: 1_200_000,
+      today: '2026-01-20',
+    });
+    expect(january.aheadOfPace).toBe(0);
   });
 });

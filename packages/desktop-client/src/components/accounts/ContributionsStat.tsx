@@ -19,7 +19,8 @@ type ContributionsStatProps = {
  * This year's contributions to a 401(k) or HSA, its yearly limit and the
  * share of it they make, as estimates like "2k of 25k • 9%", beside the
  * account's balances. The share is red while
- * behind an even pace for the year and green once on it or ahead. Clicking
+ * behind an even monthly pace (a twelfth of the limit for each finished
+ * month) and green once on it or ahead. Clicking
  * it opens or closes the contributions panel below.
  */
 export function ContributionsStat({ account }: ContributionsStatProps) {

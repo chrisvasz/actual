@@ -123,7 +123,7 @@ export function AccountContributionLimit({
               label={
                 progress.aheadOfPace >= 0 ? 'Ahead of pace' : 'Behind pace'
               }
-              note={`An even pace is ${money(Math.round(progress.limit * progress.yearFraction))} by today`}
+              note={`An even pace is ${money(Math.round(progress.limit * progress.paceFraction))} by the start of ${monthUtils.format(today, 'MMMM')}`}
             >
               <FinancialText>
                 {money(Math.abs(progress.aheadOfPace))}
