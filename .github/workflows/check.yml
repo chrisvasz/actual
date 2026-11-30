@@ -53,18 +53,37 @@ jobs:
       - name: Check that the built CLI works
         if: ${{ !cancelled() && steps.build-server.outcome == 'success' }}
         run: node packages/sync-server/build/bin/actual-server.js --version
+  # loot-core and desktop-client each take ~2.5 minutes; on one runner they
+  # fight over its 4 cores. Split them so each gets a runner to itself: core
+  # alone, and every other package (desktop-client and the quick ones) together.
   test:
+    name: test (${{ matrix.group }})
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [core, rest]
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
       - name: Set up environment
         uses: ./.github/actions/setup
+        with:
+          lage-cache-name: test-${{ matrix.group }}
       - name: Test
-        run: yarn test
+        env:
+          GROUP: ${{ matrix.group }}
+        run: |
+          if [ "$GROUP" = core ]; then
+            yarn test --scope @actual-app/core
+          else
+            # lage can't exclude a package, so list every other workspace
+            mapfile -t scopes < <(yarn workspaces list --json | jq -r 'select(.location != "." and .name != "@actual-app/core") | "--scope=\(.name)"')
+            yarn test "${scopes[@]}"
+          fi
   check-gh-actions:
     runs-on: ubuntu-latest
     permissions:

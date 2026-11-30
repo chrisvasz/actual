@@ -2,6 +2,7 @@ import { execFile, spawn } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
 import { createReadStream } from 'node:fs';
 import { cp, mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { availableParallelism } from 'node:os';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
 import { promisify } from 'util';
@@ -409,7 +410,8 @@ export default defineConfig(async ({ mode, command }) => {
         // print only console.error
         return type === 'stderr';
       },
-      maxWorkers: 2,
+      // CI runs these tests on a runner without loot-core, so use all of it
+      maxWorkers: process.env.CI ? availableParallelism() : 2,
       reporters: process.env.CI
         ? [
             'default',

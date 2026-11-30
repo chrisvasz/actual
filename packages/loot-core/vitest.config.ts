@@ -1,3 +1,5 @@
+import { availableParallelism } from 'node:os';
+
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
@@ -14,7 +16,8 @@ export default defineConfig({
       // print only console.error
       return type === 'stderr';
     },
-    maxWorkers: 2,
+    // CI gives these tests a runner of their own, so use all of it
+    maxWorkers: process.env.CI ? availableParallelism() : 2,
     reporters: process.env.CI
       ? [
           'default',
