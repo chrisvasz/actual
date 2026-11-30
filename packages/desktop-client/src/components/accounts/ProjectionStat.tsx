@@ -13,7 +13,7 @@ type ProjectionStatProps = {
 };
 
 /**
- * Where a 401(k) or HSA is projected to get to by its target year with its
+ * Where a 401(k) or investment account is projected to get to by its target year with its
  * planned yearly contribution going in, beside the account's balances.
  * Clicking it opens or closes the projection panel below.
  */

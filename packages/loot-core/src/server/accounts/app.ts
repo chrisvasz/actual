@@ -386,7 +386,8 @@ function toAccountKind(kind: string | null | undefined): AccountKind | null {
   return kind === 'loan' ||
     kind === 'mortgage' ||
     kind === '401k' ||
-    kind === 'hsa'
+    kind === 'hsa' ||
+    kind === 'investment'
     ? kind
     : null;
 }

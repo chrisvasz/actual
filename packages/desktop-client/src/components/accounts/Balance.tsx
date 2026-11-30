@@ -15,7 +15,11 @@ import { useFormat } from '#hooks/useFormat';
 import { useSelectedItems } from '#hooks/useSelected';
 import { useSheetValue } from '#hooks/useSheetValue';
 
-import { hasContributionLimit, hasLoanTerms } from './accountKinds';
+import {
+  hasContributionLimit,
+  hasLoanTerms,
+  hasProjection,
+} from './accountKinds';
 import { ContributionsStat } from './ContributionsStat';
 import { PayoffStat } from './PayoffStat';
 import { ProjectionStat } from './ProjectionStat';
@@ -254,7 +258,7 @@ export function Balances({
       {hasContributionLimit(account?.kind) && account && (
         <ContributionsStat account={account} />
       )}
-      {hasContributionLimit(account?.kind) && account && (
+      {hasProjection(account?.kind) && account && (
         <ProjectionStat account={account} />
       )}
     </View>

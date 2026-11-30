@@ -19,7 +19,7 @@ type BalanceProjections = {
 };
 
 /**
- * Where a 401(k) or HSA gets to by the end of its target year at its
+ * Where a 401(k) or investment account gets to by the end of its target year at its
  * expected return, both if nothing more goes in and if its planned yearly
  * contribution does. The return is after inflation, so both read in today's
  * dollars.
