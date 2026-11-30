@@ -166,6 +166,10 @@
     "./default-filesystem": {
       "types": "./default-filesystem.d.ts",
       "default": "./default-filesystem.mjs"
+    },
+    "./vitest-date-fns": {
+      "types": "./vitest-date-fns.d.ts",
+      "default": "./vitest-date-fns.mjs"
     }
   },
   "scripts": {
