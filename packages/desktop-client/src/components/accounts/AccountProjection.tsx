@@ -116,7 +116,7 @@ export function AccountProjection({ account }: AccountProjectionProps) {
         <div
           style={{
             fontSize: 14,
-            lineHeight: '30px',
+            lineHeight: '26px',
             color: theme.pageText,
           }}
         >

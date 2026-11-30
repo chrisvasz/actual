@@ -20,7 +20,7 @@ export function SentenceField({
     <span
       style={{
         display: 'inline-block',
-        verticalAlign: 'middle',
+        verticalAlign: 'baseline',
       }}
     >
       <label htmlFor={htmlFor} style={styles.visuallyHidden}>
