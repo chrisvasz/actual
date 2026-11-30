@@ -98,7 +98,6 @@ export function BudgetTable(props: BudgetTableProps) {
     monthBounds,
     pinnedMonth: editing && editing.cell !== 'name' ? editing.cell : null,
     onSettle: onMonthSettle,
-    stickySelector: `.${CATEGORY_COLUMN_CLASS}`,
   });
 
   useScrollAxisLock(scrollerRef);
