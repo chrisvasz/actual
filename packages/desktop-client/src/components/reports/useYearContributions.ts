@@ -72,3 +72,35 @@ export function useMatchBetween(
   );
   return payee ? (data?.[0]?.amount ?? 0) : 0;
 }
+
+/** Deposits into one account from one payee, summed */
+export type PayeeDeposits = {
+  account: string;
+  payee: string;
+  amount: number;
+};
+
+/**
+ * Every account's deposits from `start` to `end`, both `yyyy-MM-dd` and
+ * included, summed by payee. Deposits with no payee, like reconciliation
+ * adjustments, and starting balances are left out.
+ */
+export function useDepositsByPayee(
+  start: string,
+  end: string,
+): readonly PayeeDeposits[] {
+  const { data } = useLiveQuery<PayeeDeposits>(
+    () =>
+      q('transactions')
+        .filter({
+          date: { $gte: start, $lte: end },
+          amount: { $gt: 0 },
+          starting_balance_flag: false,
+          payee: { $ne: null },
+        })
+        .groupBy(['account', 'payee'])
+        .select(['account', 'payee', { amount: { $sum: '$amount' } }]),
+    [start, end],
+  );
+  return data ?? [];
+}

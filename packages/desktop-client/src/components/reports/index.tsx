@@ -8,6 +8,7 @@ import { Page } from '#components/Page';
 import { useLiveQuery } from '#hooks/useLiveQuery';
 
 import { ExpensesReport } from './ExpensesReport';
+import { FiReport } from './FiReport';
 import { IncomeSplitReport } from './IncomeSplitReport';
 import { NetWorthReport } from './NetWorthReport';
 
@@ -19,6 +20,7 @@ export function Reports() {
     <View data-testid="reports-page" style={{ gap: 20, flexShrink: 0 }}>
       <NetWorthReport earliestMonth={earliestMonth} />
       <ExpensesReport earliestMonth={earliestMonth} />
+      <FiReport earliestMonth={earliestMonth} />
       <IncomeSplitReport earliestMonth={earliestMonth} />
     </View>
   );

@@ -109,6 +109,15 @@ export type LocalPrefs = Partial<{
   'reports.split.savingGroups': string[];
   /** The panel open on each account's page, by account id */
   'accounts.openPanels': Record<string, AccountPanel>;
+  /** Accounts the FI report counts as invested; unset counts 401(k), HSA and investment accounts */
+  'reports.fi.accounts': string[];
+  /** Numbers typed over the FI report's defaults, in cents and percentages */
+  'reports.fi.overrides': {
+    yearlySpending?: number;
+    monthlySaving?: number;
+    annualReturn?: number;
+    withdrawalRate?: number;
+  };
 }>;
 
 /** A panel under an account's name and balances */
