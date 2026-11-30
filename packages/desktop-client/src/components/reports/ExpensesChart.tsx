@@ -20,6 +20,7 @@ const HEIGHT = 276;
 const MARGIN = { top: 12, right: 16, bottom: 28, left: 52 };
 const MAX_BAR_WIDTH = 80;
 const BAR_WIDTH_RATIO = 0.9;
+const MIN_BAR_GAP = 20;
 const BAR_RADIUS = 4;
 const TOOLTIP_GAP = 14;
 const PARTIAL_OPACITY = 0.4;
@@ -79,7 +80,14 @@ export function ExpensesChart({
   const plotWidth = Math.max(0, width - MARGIN.left - MARGIN.right);
   const plotHeight = HEIGHT - MARGIN.top - MARGIN.bottom;
   const slotWidth = plotWidth / (columns.length || 1);
-  const barWidth = Math.min(MAX_BAR_WIDTH, slotWidth * BAR_WIDTH_RATIO);
+  const barWidth = Math.max(
+    1,
+    Math.min(
+      MAX_BAR_WIDTH,
+      slotWidth * BAR_WIDTH_RATIO,
+      slotWidth - MIN_BAR_GAP,
+    ),
+  );
   const x = (i: number) => MARGIN.left + (i + 0.5) * slotWidth;
   const y = (value: number) =>
     MARGIN.top + ((yMax - value) / (yMax - yMin || 1)) * plotHeight;
@@ -311,7 +319,7 @@ export function ExpensesChart({
                   gridColumn: i + 3,
                   textAlign: 'right',
                   paddingLeft: i > 0 ? 8 : 0,
-                  color: theme.pageTextSubdued,
+                  color: theme.pageTextLight,
                 }}
               >
                 {heading}
@@ -331,9 +339,7 @@ export function ExpensesChart({
                   ) : (
                     <ColorSwatch color={colors.get(row.id)} size={8} />
                   )}
-                  <Text style={{ color: theme.pageTextSubdued }}>
-                    {row.name}
-                  </Text>
+                  <Text style={{ color: theme.pageTextLight }}>{row.name}</Text>
                   {figureCells(row, hoverIndex)}
                 </Fragment>
               ))}
@@ -349,7 +355,7 @@ export function ExpensesChart({
             {figureCells(focusedGroup ?? total, hoverIndex, true)}
           </View>
           {hoverIndex === partialIndex && (
-            <Text style={{ color: theme.pageTextSubdued }}>
+            <Text style={{ color: theme.pageTextLight }}>
               Not in the average until the month is over
             </Text>
           )}

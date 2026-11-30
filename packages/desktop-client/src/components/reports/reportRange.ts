@@ -73,3 +73,25 @@ export function parseReportRange(value: unknown): ReportRange {
 function isMonth(value: unknown): value is string {
   return typeof value === 'string' && /^\d{4}-\d{2}$/.test(value);
 }
+
+/** The months `start`..`end` as `MMM yyyy`, or one month alone */
+export function formatMonthSpan(start: string, end: string): string {
+  const first = monthUtils.format(start, 'MMM yyyy');
+  const last = monthUtils.format(end, 'MMM yyyy');
+  return first === last ? first : `${first} – ${last}`;
+}
+
+/** A preset's label, or a custom range's months */
+export function formatReportRange(
+  range: ReportRange,
+  start: string,
+  end: string,
+): string {
+  if ('preset' in range) {
+    const preset = REPORT_RANGE_PRESETS.find(p => p.key === range.preset);
+    if (preset) {
+      return preset.label;
+    }
+  }
+  return formatMonthSpan(start, end);
+}

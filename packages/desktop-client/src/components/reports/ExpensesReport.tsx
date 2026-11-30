@@ -7,6 +7,8 @@ import * as monthUtils from '@actual-app/core/shared/months';
 import { q } from '@actual-app/core/shared/query';
 
 import { FinancialText } from '#components/FinancialText';
+import { buildAccountSide } from '#components/sidebar/useSidebarAccountTree';
+import { useAccountGroups } from '#hooks/useAccountGroups';
 import { useAccounts } from '#hooks/useAccounts';
 import { useCategories } from '#hooks/useCategories';
 import { useFormat } from '#hooks/useFormat';
@@ -26,6 +28,12 @@ import type { MonthlyBudget, MonthlyCategorySum } from './expenses';
 import { ExpensesChart } from './ExpensesChart';
 import { PercentChange } from './PercentChange';
 import { ReportField } from './ReportField';
+import {
+  formatReportRange,
+  parseReportRange,
+  resolveReportRange,
+} from './reportRange';
+import { ReportRangePicker } from './ReportRangePicker';
 import { ReportStat } from './ReportStat';
 
 const GROUP_COLORS = [
@@ -45,9 +53,6 @@ const monthsFormat = new Intl.NumberFormat(undefined, {
 });
 
 type ExpensesReportProps = {
-  /** First and last month shown, `yyyy-MM` */
-  start: string;
-  end: string;
   /** The month of the budget's first transaction, or null without any */
   earliestMonth: string | null;
 };
@@ -58,13 +63,10 @@ type ExpensesReportProps = {
  * accounts; the cash is the on-budget balance plus any off-budget accounts
  * picked to count toward it, like an emergency fund.
  */
-export function ExpensesReport({
-  start,
-  end,
-  earliestMonth,
-}: ExpensesReportProps) {
+export function ExpensesReport({ earliestMonth }: ExpensesReportProps) {
   const format = useFormat();
   const accounts = useAccounts();
+  const accountGroups = useAccountGroups();
   const { grouped: categoryGroups } = useCategories();
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const [storedExcluded, setExcluded] = useLocalPref(
@@ -78,11 +80,17 @@ export function ExpensesReport({
     Array.isArray(storedRunwayAccounts) ? storedRunwayAccounts : [],
   );
 
+  const [storedRange, setStoredRange] = useLocalPref('reports.expenses.range');
+  const range = parseReportRange(storedRange);
   const currentMonth = monthUtils.currentMonth();
+  // Presets count back from the last complete month, so 1Y averages twelve
+  const lastComplete = monthUtils.prevMonth(currentMonth);
+  const { start, end } = resolveReportRange(range, lastComplete, earliestMonth);
   const months = countedMonths(start, end, currentMonth, earliestMonth);
   const previous = previousMonths(months, earliestMonth);
+  // A preset runs up to now, so the chart shows this month so far too
   const partialMonth =
-    start <= currentMonth && currentMonth <= end ? currentMonth : null;
+    'preset' in range || end === currentMonth ? currentMonth : null;
   const firstMonth = previous?.[0] ?? months[0] ?? currentMonth;
   const lastMonth = partialMonth ?? months[months.length - 1] ?? currentMonth;
 
@@ -165,10 +173,15 @@ export function ExpensesReport({
       .map(account => balances.get(account.id) ?? 0),
   );
   // Closed accounts can't be picked, but stay counted until unpicked
-  const offBudgetChoices = accounts.filter(
-    account =>
-      account.offbudget && (!account.closed || runwayAccounts.has(account.id)),
-  );
+  // In the sidebar's order: by group, ungrouped first
+  const offBudgetChoices = buildAccountSide(
+    accounts.filter(
+      account =>
+        account.offbudget &&
+        (!account.closed || runwayAccounts.has(account.id)),
+    ),
+    [...accountGroups].sort((a, b) => a.sort_order - b.sort_order),
+  ).buckets.flatMap(bucket => bucket.accounts);
   const pickedAccounts = offBudgetChoices.filter(account =>
     runwayAccounts.has(account.id),
   );
@@ -222,9 +235,9 @@ export function ExpensesReport({
         backgroundColor: theme.tableBackground,
         border: `1px solid ${theme.tableBorder}`,
         borderRadius: 6,
-        padding: '20px 24px 24px',
+        padding: '14px 16px 16px',
         flexShrink: 0,
-        gap: 24,
+        gap: 14,
       }}
     >
       <View
@@ -266,17 +279,17 @@ export function ExpensesReport({
               <Text style={{ fontSize: 13, color: theme.pageTextLight }}>
                 {runway.months === 0
                   ? 'Your cash is used up'
-                  : `until ${monthUtils.format(runway.untilMonth, 'MMM yyyy')}`}
+                  : `till ${monthUtils.format(runway.untilMonth, 'MMM yyyy')}`}
               </Text>
             )}
           </View>
-          <Text style={{ fontSize: 13, color: theme.pageTextLight }}>
-            {runway.months == null
-              ? hasMonths
+          {runway.months == null && (
+            <Text style={{ fontSize: 13, color: theme.pageTextLight }}>
+              {hasMonths
                 ? 'No spending to measure it against'
-                : 'Shows once a month of spending is complete'
-              : `${format(cash, 'financial')} in cash at ${format(data.total.average, 'financial')} a month`}
-          </Text>
+                : 'Shows once a month of spending is complete'}
+            </Text>
+          )}
         </View>
 
         <View
@@ -292,7 +305,7 @@ export function ExpensesReport({
               id="runway-accounts"
               summary={
                 pickedAccounts.length === 0
-                  ? 'No off-budget accounts'
+                  ? 'None'
                   : pickedAccounts.length === 1
                     ? pickedAccounts[0].name
                     : `${pickedAccounts.length} off-budget accounts`
@@ -334,65 +347,67 @@ export function ExpensesReport({
         </View>
       </View>
 
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 32 }}>
-        <ReportStat
-          label="Cash"
-          note={
-            pickedAccounts.length > 0
-              ? `${format(onBudgetCash, 'financial')} on budget + ${format(pickedCash, 'financial')} off budget`
-              : 'On-budget accounts'
-          }
-        >
-          <FinancialText data-testid="runway-cash">
-            {format(cash, 'financial')}
-          </FinancialText>
-        </ReportStat>
-        <ReportStat
-          label="Average monthly expenses"
-          note={
-            hasMonths ? (
-              <View
-                style={{
-                  flexDirection: 'row',
-                  flexWrap: 'wrap',
-                  gap: 4,
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          justifyContent: 'space-between',
+          alignItems: 'flex-start',
+          gap: 16,
+        }}
+      >
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 32 }}>
+          <ReportStat label="Cash">
+            <FinancialText data-testid="runway-cash">
+              {format(cash, 'financial')}
+            </FinancialText>
+          </ReportStat>
+          <ReportStat
+            label="Average monthly expenses"
+            note={
+              <ReportRangePicker
+                label={formatReportRange(range, start, end)}
+                ariaLabel="Months averaged"
+                range={range}
+                start={start}
+                end={end}
+                minMonth={earliestMonth ?? currentMonth}
+                maxMonth={currentMonth}
+                onChange={setStoredRange}
+                buttonStyle={{
+                  fontSize: 12,
+                  padding: '2px 6px',
+                  marginLeft: -6,
+                  color: theme.pageTextLight,
                 }}
-              >
-                {change != null && previous ? (
-                  <>
-                    <PercentChange change={change} isGood={change < 0} />
-                    <Text>vs. prev {previous.length} months</Text>
-                  </>
-                ) : (
-                  <Text>{formatMonthSpan(months)}</Text>
-                )}
-              </View>
-            ) : (
-              'No complete months in this range'
-            )
-          }
-        >
-          <FinancialText data-testid="expenses-average">
-            {hasMonths ? format(data.total.average, 'financial') : '—'}
-          </FinancialText>
-        </ReportStat>
-        <ReportStat
-          label="Median month"
-          note={
-            runway.monthsAtMedian != null
-              ? `${monthsFormat.format(runway.monthsAtMedian)} months of runway at this pace`
-              : undefined
-          }
-        >
-          <FinancialText>
-            {hasMonths ? format(data.total.median, 'financial') : '—'}
-          </FinancialText>
-        </ReportStat>
-      </View>
-
-      {(data.groups.length > 0 || Boolean(data.monthToDate?.amount)) && (
-        <>
-          {legendGroups.length > 0 && (
+              />
+            }
+          >
+            <View
+              style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}
+            >
+              <FinancialText data-testid="expenses-average">
+                {hasMonths ? format(data.total.average, 'financial') : '—'}
+              </FinancialText>
+              {change != null && previous && (
+                <Text
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 400,
+                    color: theme.pageTextLight,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  <PercentChange change={change} isGood={change < 0} /> vs. prev{' '}
+                  {previous.length} months
+                </Text>
+              )}
+            </View>
+          </ReportStat>
+        </View>
+        {legendGroups.length > 0 && (
+          // Its items' hover padding would push their text below the stats'
+          <View style={{ marginTop: -3 }}>
             <ChartLegend
               data-testid="expenses-legend"
               groups={legendGroups}
@@ -401,23 +416,20 @@ export function ExpensesReport({
               isTotalDashed
               onFocusItem={setFocusedId}
             />
-          )}
-          <ExpensesChart
-            data={data}
-            groups={countedGroups}
-            colors={colors}
-            focusedId={focusedId}
-          />
-        </>
+          </View>
+        )}
+      </View>
+
+      {(data.groups.length > 0 || Boolean(data.monthToDate?.amount)) && (
+        <ExpensesChart
+          data={data}
+          groups={countedGroups}
+          colors={colors}
+          focusedId={focusedId}
+        />
       )}
     </View>
   );
-}
-
-function formatMonthSpan(months: string[]) {
-  const first = monthUtils.format(months[0], 'MMM yyyy');
-  const last = monthUtils.format(months[months.length - 1], 'MMM yyyy');
-  return first === last ? first : `${first} – ${last}`;
 }
 
 function dbMonth(month: string) {
