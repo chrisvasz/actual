@@ -94,9 +94,17 @@ export function LoanPayoffPanel({
           data.withExtra.payoffMonth,
         )
       : null;
-  const interestSaved =
-    data.base?.totalInterest != null && data.withExtra?.totalInterest != null
+  // With extra, what it saves over the regular payment; without, what's
+  // already been saved over the original schedule at the pace paid so far
+  const interestSaved = data.withExtra
+    ? data.base?.totalInterest != null && data.withExtra.totalInterest != null
       ? data.base.totalInterest - data.withExtra.totalInterest
+      : null
+    : data.original?.totalInterest != null &&
+        data.interestToDate != null &&
+        data.base?.totalInterest != null
+      ? data.original.totalInterest -
+        (data.interestToDate + data.base.totalInterest)
       : null;
   const paymentText = format(minimum ?? 0, 'financial');
 
@@ -161,7 +169,14 @@ export function LoanPayoffPanel({
             />
           </ReportField>
         </View>
-        <ReportStat label="Remaining interest" note="At your regular payment">
+        <ReportStat label="Principal paid" reserveNote>
+          <FinancialText>
+            {data.start
+              ? format(Math.max(0, data.start.owed - data.owed), 'financial')
+              : '—'}
+          </FinancialText>
+        </ReportStat>
+        <ReportStat label="Remaining interest">
           <FinancialText>
             {data.base?.totalInterest == null
               ? '—'
@@ -189,24 +204,19 @@ export function LoanPayoffPanel({
         </ReportField>
         <ReportStat
           label="With extra payment"
+          reserveNote
           note={
-            data.withExtra ? (
-              <>
-                {monthsSooner != null && (
-                  <Text style={{ display: 'block' }}>
-                    {formatDuration(monthsSooner)} sooner
-                  </Text>
-                )}
-                {interestSaved != null && (
-                  <Text style={{ display: 'block' }}>
-                    {format(interestSaved, 'financial')} less interest
-                  </Text>
-                )}
-              </>
-            ) : undefined
+            data.withExtra && monthsSooner != null
+              ? `${formatDuration(monthsSooner)} sooner`
+              : undefined
           }
         >
           {data.withExtra ? payoffHeadline(data.withExtra) : '—'}
+        </ReportStat>
+        <ReportStat label="Interest saved">
+          <FinancialText>
+            {interestSaved == null ? '—' : format(interestSaved, 'financial')}
+          </FinancialText>
         </ReportStat>
       </View>
       <View
