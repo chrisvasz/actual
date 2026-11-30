@@ -16,8 +16,8 @@ concurrency:
 
 jobs:
   # The quick checks share one runner to stay under the fork's job concurrency
-  # limit. Each step runs even if an earlier check failed, so one failure
-  # doesn't hide the others.
+  # limit. They run side by side (typecheck alone takes ~20s), and every check
+  # runs even if another failed, so one failure doesn't hide the others.
   checks:
     runs-on: ubuntu-latest
     steps:
@@ -25,34 +25,41 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up environment
-        id: setup
         uses: ./.github/actions/setup
-      - name: Check dependency version consistency
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: yarn constraints
-      - name: Check tsconfig project references are in sync
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: yarn check:tsconfig-references
-      - name: Lint
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: yarn lint
-      - name: Typecheck
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: yarn typecheck
-      - name: Build plugins service
-        id: plugins-service
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: yarn build:plugins-service
-      - name: Check for unused files, dependencies and exports
-        if: ${{ !cancelled() && steps.plugins-service.outcome == 'success' }}
-        run: yarn knip
-      - name: Build server
-        id: build-server
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: yarn build:server
-      - name: Check that the built CLI works
-        if: ${{ !cancelled() && steps.build-server.outcome == 'success' }}
-        run: node packages/sync-server/build/bin/actual-server.js --version
+      - name: Run checks
+        run: |
+          logs=$(mktemp -d)
+          run() {
+            local name=$1 status=0
+            shift
+            "$@" > "$logs/$name.log" 2>&1 || status=$?
+            echo "$status" > "$logs/$name.status"
+          }
+          # These run side by side, each in the background
+          run "Dependency version consistency" yarn constraints &
+          run "tsconfig project references" yarn check:tsconfig-references &
+          run "Lint" yarn lint &
+          run "Typecheck" yarn typecheck &
+          run "Unused files, dependencies and exports" \
+            bash -c 'yarn build:plugins-service && yarn knip' &
+          wait
+          # Runs last: it rewrites packages' dist/ output that typecheck reads,
+          # and stages files into public/ while knip loads the vite config
+          run "Server build and CLI" bash -c \
+            'yarn build:server && node packages/sync-server/build/bin/actual-server.js --version'
+
+          failed=0
+          for status in "$logs"/*.status; do
+            name=$(basename "$status" .status)
+            echo "::group::$name"
+            cat "$logs/$name.log"
+            echo "::endgroup::"
+            if [ "$(cat "$status")" != 0 ]; then
+              echo "::error::$name failed"
+              failed=1
+            fi
+          done
+          exit $failed
   # loot-core and desktop-client each take ~2.5 minutes; on one runner they
   # fight over its 4 cores. Split them so each gets a runner to itself: core
   # alone, and every other package (desktop-client and the quick ones) together.
