@@ -129,6 +129,44 @@ test.describe('Categories', () => {
     ).toBeVisible();
   });
 
+  test('renaming a category keeps the month in view', async () => {
+    const month = await budgetPage.getSelectedMonth();
+    const scroller = budgetPage.budgetTableScrollContainer;
+    const scrollLeft = await scroller.evaluate(el => el.scrollLeft);
+    // The browser scrolls the sticky name column's field into view where the
+    // column would sit unstuck, a month back, as it's focused, typed in or
+    // left. The table puts it back before the next frame.
+    const expectNotScrolled = async () => {
+      await page.evaluate(
+        () => new Promise(resolve => requestAnimationFrame(resolve)),
+      );
+      expect(await scroller.evaluate(el => el.scrollLeft)).toBe(scrollLeft);
+    };
+
+    await categoryNames
+      .getByText('Food', { exact: true })
+      .click({ button: 'right' });
+    await page
+      .getByRole('menu')
+      .getByRole('button', { name: 'Rename' })
+      .click();
+    await expectNotScrolled();
+
+    // Long enough to scroll the field's text
+    await page.keyboard.press('End');
+    await page.keyboard.type(' and everything else bought to eat');
+    await expectNotScrolled();
+
+    await page.keyboard.press('Enter');
+    await expect(
+      categoryNames.getByText('Food and everything else bought to eat', {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expectNotScrolled();
+    expect(await budgetPage.getSelectedMonth()).toBe(month);
+  });
+
   test('adds a category group with a category in it', async () => {
     await page.getByRole('button', { name: 'Add group' }).click();
     const groupInput = page.getByPlaceholder('New group name');

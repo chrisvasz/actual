@@ -18,6 +18,8 @@ const OVERSCAN = 1;
 // Months passed that stay mounted while the arrows are clicked in a row, or as
 // many as are in view if that's more.
 const MAX_SPAN = 6;
+// How long after the last wheel event its scroll, momentum included, can go on
+const WHEEL_SCROLL_MS = 300;
 
 type UseMonthScrollProps = {
   startMonth: string;
@@ -27,6 +29,12 @@ type UseMonthScrollProps = {
   pinnedMonth: string | null;
   /** Called with the first month in view once a scroll comes to rest. */
   onSettle: (month: string) => void;
+  /**
+   * Sticky columns, which focus inside can't scroll the table sideways. The
+   * browser would scroll to where a column sits unstuck, a month back, to show
+   * a field in it being focused, typed in or left, though it's always in view.
+   */
+  stickySelector?: string;
 };
 
 /**
@@ -44,6 +52,7 @@ export function useMonthScroll({
   monthBounds,
   pinnedMonth,
   onSettle,
+  stickySelector,
 }: UseMonthScrollProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   // As wide as every month the table can scroll to
@@ -117,6 +126,13 @@ export function useMonthScroll({
   });
   useLayoutEffect(() => onStartMonthChange(), [startMonth]);
 
+  // Set while this hook scrolls the table itself
+  const isOwnScroll = useRef(false);
+  function scrollTo(scroller: HTMLElement, options: ScrollToOptions) {
+    isOwnScroll.current = true;
+    scroller.scrollTo(options);
+  }
+
   const prevFirstIndex = useRef<number | null>(null);
   const updatePosition = useEffectEvent(() => {
     const scroller = scrollerRef.current;
@@ -131,7 +147,7 @@ export function useMonthScroll({
 
     if (isScrolling && !isFirst) {
       if (hasRangeMoved) {
-        scroller.scrollTo({
+        scrollTo(scroller, {
           left: (from - firstIndex) * monthWidth,
           behavior: 'instant',
         });
@@ -140,10 +156,10 @@ export function useMonthScroll({
       if (Math.abs(scroller.scrollLeft - left) < 1) {
         setScroll({ from: scroll.to, to: scroll.to });
       } else {
-        scroller.scrollTo({ left, behavior: 'smooth' });
+        scrollTo(scroller, { left, behavior: 'smooth' });
       }
     } else if (Math.abs(scroller.scrollLeft - left) >= 1) {
-      scroller.scrollTo({ left, behavior: 'instant' });
+      scrollTo(scroller, { left, behavior: 'instant' });
     }
   });
   // Not when the width of a month changes: the browser keeps the month it has
@@ -155,6 +171,7 @@ export function useMonthScroll({
 
   const onScrollEnd = useEffectEvent(() => {
     isMoving.current = false;
+    isOwnScroll.current = false;
     const position =
       (scrollerRef.current?.scrollLeft ?? 0) / getMonthWidth() + firstIndex;
     const index = clamp(Math.round(position), 0, maxIndex);
@@ -183,21 +200,83 @@ export function useMonthScroll({
     const scroller = scrollerRef.current;
     isMoving.current = false;
     let left = scroller?.scrollLeft;
+
+    // Whether the user is scrolling the table, rather than the browser
+    let lastWheel = -Infinity;
+    let isTouching = false;
+    const handleWheel = () => {
+      lastWheel = performance.now();
+    };
+    const handleTouchStart = () => {
+      isTouching = true;
+    };
+    const handleTouchEnd = () => {
+      // A flick goes on scrolling after the touch ends
+      if (!isMoving.current) {
+        isTouching = false;
+      }
+    };
+    const isUserScroll = () =>
+      isTouching || performance.now() - lastWheel < WHEEL_SCROLL_MS;
+    const isInSticky = (el: EventTarget | null) =>
+      !!stickySelector &&
+      el instanceof Element &&
+      !!scroller?.contains(el) &&
+      !!el.closest(stickySelector);
+    // Leaving a field scrolls back to the start of its text. The scroll events
+    // for it come before the next frame.
+    let isLeavingSticky = false;
+    let frame: number | undefined;
+    const handleFocusOut = (e: FocusEvent) => {
+      if (isInSticky(e.target)) {
+        isLeavingSticky = true;
+        if (frame !== undefined) {
+          cancelAnimationFrame(frame);
+        }
+        frame = requestAnimationFrame(() => {
+          isLeavingSticky = false;
+          frame = undefined;
+        });
+      }
+    };
+    const isStickyFocused = () =>
+      isLeavingSticky || isInSticky(document.activeElement);
+
     const handleScroll = () => {
       // Not when only scrolled vertically
-      if (scroller?.scrollLeft !== left) {
-        left = scroller?.scrollLeft;
+      if (scroller && scroller.scrollLeft !== left) {
+        if (!isOwnScroll.current && !isUserScroll() && isStickyFocused()) {
+          scroller.scrollLeft = left ?? 0;
+          return;
+        }
+        left = scroller.scrollLeft;
         isMoving.current = true;
       }
     };
-    const handleScrollEnd = () => onScrollEnd();
+    const handleScrollEnd = () => {
+      isTouching = false;
+      onScrollEnd();
+    };
+    scroller?.addEventListener('focusout', handleFocusOut);
+    scroller?.addEventListener('wheel', handleWheel, { passive: true });
+    scroller?.addEventListener('touchstart', handleTouchStart, {
+      passive: true,
+    });
+    scroller?.addEventListener('touchend', handleTouchEnd, { passive: true });
     scroller?.addEventListener('scroll', handleScroll, { passive: true });
     scroller?.addEventListener('scrollend', handleScrollEnd);
     return () => {
+      scroller?.removeEventListener('focusout', handleFocusOut);
+      scroller?.removeEventListener('wheel', handleWheel);
+      scroller?.removeEventListener('touchstart', handleTouchStart);
+      scroller?.removeEventListener('touchend', handleTouchEnd);
       scroller?.removeEventListener('scroll', handleScroll);
       scroller?.removeEventListener('scrollend', handleScrollEnd);
+      if (frame !== undefined) {
+        cancelAnimationFrame(frame);
+      }
     };
-  }, []);
+  }, [stickySelector]);
 
   return {
     scrollerRef,
