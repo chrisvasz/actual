@@ -241,16 +241,15 @@ export function Balances({
         </>
       )}
 
-      {hasLoanTerms(account?.kind) && account && (
-        <PayoffStat account={account} />
-      )}
-
       {selectedItems.size > 0 && (
         <SelectedBalance selectedItems={selectedItems} account={account} />
       )}
       {isFiltered && <FilteredBalance filteredAmount={filteredAmount} />}
 
       {/* Last, after what the register's selection and filters add up to */}
+      {hasLoanTerms(account?.kind) && account && (
+        <PayoffStat account={account} />
+      )}
       {hasContributionLimit(account?.kind) && account && (
         <ContributionsStat account={account} />
       )}

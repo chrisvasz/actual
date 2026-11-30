@@ -19,6 +19,13 @@ import type { LoanPayoffData } from './loanPayoff';
 const DEFAULT_HEIGHT = 260;
 const MARGIN = { top: 12, right: 16, bottom: 28, left: 52 };
 const TOOLTIP_GAP = 14;
+const TOOLTIP_HEADING = {
+  textAlign: 'right',
+  paddingLeft: 8,
+  fontSize: 11,
+  color: theme.pageTextLight,
+} as const;
+const TOOLTIP_AMOUNT = { textAlign: 'right', paddingLeft: 8 } as const;
 
 type Series = {
   id: string;
@@ -26,6 +33,8 @@ type Series = {
   color: string;
   isProjection: boolean;
   values: ReadonlyMap<string, number>;
+  /** Interest paid since the loan was taken out, by month, when known */
+  interest: ReadonlyMap<string, number>;
 };
 
 type LoanPayoffChartProps = {
@@ -92,20 +101,6 @@ export function LoanPayoffChart({
   }
 
   const hoverMonth = hoverIndex != null ? months[hoverIndex] : null;
-  // Principal paid by the hovered month since the loan was taken out, along
-  // the balance so far, then the plan ahead: with the extra if there is one
-  const planSeries =
-    series.find(s => s.id === 'with-extra') ??
-    series.find(s => s.id === 'projected');
-  const hoverOwed =
-    hoverMonth == null
-      ? undefined
-      : (series.find(s => s.id === 'owed')?.values.get(hoverMonth) ??
-        planSeries?.values.get(hoverMonth));
-  const hoverPrincipalPaid =
-    data.start && hoverOwed != null
-      ? Math.max(0, data.start.owed - hoverOwed)
-      : null;
   const canSelectHovered =
     onSelectTarget != null && hoverMonth != null && hoverMonth > currentMonth;
   const hoverRows = hoverMonth
@@ -246,9 +241,17 @@ export function LoanPayoffChart({
             style={{
               position: 'absolute',
               top: MARGIN.top,
+              // Slides back inside the chart when there's too little room
+              // beside the point; percentages are of the tooltip's own width
               ...(tooltipOnLeft
-                ? { right: width - x(hoverIndex) + TOOLTIP_GAP }
-                : { left: x(hoverIndex) + TOOLTIP_GAP }),
+                ? {
+                    right: width - x(hoverIndex) + TOOLTIP_GAP,
+                    transform: `translateX(max(0px, 100% - ${x(hoverIndex) - TOOLTIP_GAP}px))`,
+                  }
+                : {
+                    left: x(hoverIndex) + TOOLTIP_GAP,
+                    transform: `translateX(min(0px, ${width - x(hoverIndex) - TOOLTIP_GAP}px - 100%))`,
+                  }),
               width: 'max-content',
               pointerEvents: 'none',
               backgroundColor: theme.tooltipBackground,
@@ -268,43 +271,45 @@ export function LoanPayoffChart({
             <View
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'auto 1fr auto',
+                gridTemplateColumns: 'auto 1fr auto auto auto',
                 alignItems: 'center',
                 columnGap: 8,
                 rowGap: 6,
               }}
             >
-              {hoverRows.map(s => (
-                <View key={s.id} style={{ display: 'contents' }}>
-                  <LineSwatch color={s.color} isDashed={s.isProjection} />
-                  <Text style={{ color: theme.pageTextLight }}>{s.name}</Text>
-                  <FinancialText style={{ textAlign: 'right', paddingLeft: 8 }}>
-                    {format(s.values.get(months[hoverIndex])!, 'financial')}
-                  </FinancialText>
-                </View>
-              ))}
-              {hoverPrincipalPaid != null && (
-                <>
-                  <View
-                    style={{
-                      gridColumn: '1 / -1',
-                      borderTop: `1px solid ${theme.tooltipBorder}`,
-                    }}
-                  />
-                  <Text
-                    style={{
-                      gridColumn: '1 / 3',
-                      color: theme.pageTextLight,
-                    }}
-                  >
-                    Principal paid
-                  </Text>
-                  <FinancialText style={{ textAlign: 'right', paddingLeft: 8 }}>
-                    {format(hoverPrincipalPaid, 'financial')}
-                  </FinancialText>
-                </>
-              )}
+              <Text style={{ gridColumn: 3, ...TOOLTIP_HEADING }}>Owed</Text>
+              <Text style={TOOLTIP_HEADING}>Principal paid</Text>
+              <Text style={TOOLTIP_HEADING}>Interest paid</Text>
+              {hoverRows.map(s => {
+                const owed = s.values.get(months[hoverIndex]) ?? 0;
+                const interest = s.interest.get(months[hoverIndex]);
+                return (
+                  <View key={s.id} style={{ display: 'contents' }}>
+                    <LineSwatch color={s.color} isDashed={s.isProjection} />
+                    <Text style={{ color: theme.pageTextLight }}>{s.name}</Text>
+                    <FinancialText style={TOOLTIP_AMOUNT}>
+                      {format(owed, 'financial')}
+                    </FinancialText>
+                    <FinancialText style={TOOLTIP_AMOUNT}>
+                      {data.start
+                        ? format(
+                            Math.max(0, data.start.owed - owed),
+                            'financial',
+                          )
+                        : '—'}
+                    </FinancialText>
+                    <FinancialText style={TOOLTIP_AMOUNT}>
+                      {interest == null ? '—' : format(interest, 'financial')}
+                    </FinancialText>
+                  </View>
+                );
+              })}
             </View>
+            {canSelectHovered && (
+              <Text style={{ color: theme.pageTextLight }}>
+                Click to pay it off by {formatMonth(months[hoverIndex])}
+              </Text>
+            )}
           </View>
         )}
       </View>
@@ -332,6 +337,12 @@ function buildSeries(data: LoanPayoffData, currentMonth: string): Series[] {
           (month, i) => [month, original.owed[i]] as const,
         ),
       ]),
+      interest: new Map([
+        [start.month, 0],
+        ...original.months.map(
+          (month, i) => [month, original.interest[i]] as const,
+        ),
+      ]),
     });
   }
   series.push({
@@ -344,6 +355,12 @@ function buildSeries(data: LoanPayoffData, currentMonth: string): Series[] {
       data.months
         .map((month, i) => [month, data.history[i]] as const)
         .filter((_, i) => data.history.slice(0, i + 1).some(owed => owed > 0)),
+    ),
+    interest: new Map(
+      data.months.flatMap((month, i) => {
+        const interest = data.historyInterest[i];
+        return interest == null ? [] : [[month, interest] as const];
+      }),
     ),
   });
   const projections = [
@@ -373,6 +390,20 @@ function buildSeries(data: LoanPayoffData, currentMonth: string): Series[] {
             (month, i) => [month, projection.owed[i]] as const,
           ),
         ]),
+        // Interest paid so far, then what the projection adds
+        interest:
+          data.interestToDate == null
+            ? new Map()
+            : new Map([
+                [currentMonth, data.interestToDate],
+                ...projection.months.map(
+                  (month, i) =>
+                    [
+                      month,
+                      (data.interestToDate ?? 0) + projection.interest[i],
+                    ] as const,
+                ),
+              ]),
       });
     }
   }
