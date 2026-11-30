@@ -16,6 +16,7 @@ import { useLocalPref } from '#hooks/useLocalPref';
 import { CATEGORY_ROW_CLASS } from './categoryColumnStyles';
 import { ExpenseCategory } from './ExpenseCategory';
 import { ExpenseGroup } from './ExpenseGroup';
+import { HiddenGroupsRow } from './HiddenGroupsRow';
 import { IncomeCategory } from './IncomeCategory';
 import { IncomeGroup } from './IncomeGroup';
 import { IncomeHeader } from './IncomeHeader';
@@ -32,6 +33,7 @@ type BudgetItem =
       value: CategoryEntity;
       group: CategoryGroupEntity;
     }
+  | { type: 'hidden-groups'; count: number }
   | { type: 'income-separator' }
   | { type: 'income-group'; value: CategoryGroupEntity }
   | { type: 'income-category'; value: CategoryEntity };
@@ -124,6 +126,13 @@ export const BudgetCategories = memo<BudgetCategoriesProps>(
           ];
         }),
       );
+
+      const hiddenGroupCount = showHiddenCategories
+        ? 0
+        : expenseGroups.filter(group => group.hidden).length;
+      if (hiddenGroupCount > 0) {
+        items.push({ type: 'hidden-groups', count: hiddenGroupCount });
+      }
 
       if (isAddingGroup) {
         items.push({ type: 'new-group' });
@@ -328,6 +337,9 @@ export const BudgetCategories = memo<BudgetCategoriesProps>(
                 />
               );
               break;
+            case 'hidden-groups':
+              content = <HiddenGroupsRow count={item.count} />;
+              break;
             case 'income-separator':
               content = (
                 <View
@@ -384,8 +396,9 @@ export const BudgetCategories = memo<BudgetCategoriesProps>(
               key={
                 'value' in item
                   ? item.value.id
-                  : item.type === 'income-separator'
-                    ? 'separator'
+                  : item.type === 'income-separator' ||
+                      item.type === 'hidden-groups'
+                    ? item.type
                     : idx
               }
               value={pos}
