@@ -238,21 +238,6 @@ export function AccountDetailsModal({ accountId }: AccountDetailsModalProps) {
               {hasContributionLimit(kind) && (
                 <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>
                   <ReportField
-                    label="Return after inflation"
-                    htmlFor="account-details-return"
-                  >
-                    <PercentInput
-                      id="account-details-return"
-                      value={expectedReturn}
-                      max={MAX_RETURN}
-                      onChangeValue={value =>
-                        setExpectedReturn(Number(value) || 0)
-                      }
-                      onUpdatePercent={setExpectedReturn}
-                      style={{ width: 100 }}
-                    />
-                  </ReportField>
-                  <ReportField
                     label="Target year"
                     htmlFor="account-details-target-year"
                   >
@@ -284,6 +269,21 @@ export function AccountDetailsModal({ accountId }: AccountDetailsModalProps) {
                         setPlanned(Math.abs(amount));
                       }}
                       style={{ width: 150 }}
+                    />
+                  </ReportField>
+                  <ReportField
+                    label="Return after inflation"
+                    htmlFor="account-details-return"
+                  >
+                    <PercentInput
+                      id="account-details-return"
+                      value={expectedReturn}
+                      max={MAX_RETURN}
+                      onChangeValue={value =>
+                        setExpectedReturn(Number(value) || 0)
+                      }
+                      onUpdatePercent={setExpectedReturn}
+                      style={{ width: 100 }}
                     />
                   </ReportField>
                 </View>

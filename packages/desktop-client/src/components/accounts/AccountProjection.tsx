@@ -85,26 +85,6 @@ export function AccountProjection({ account }: AccountProjectionProps) {
             rowGap: 12,
           }}
         >
-          <ReportField
-            label="Return after inflation"
-            htmlFor="projection-return"
-          >
-            <PercentInput
-              key={account.id}
-              id="projection-return"
-              value={account.expected_return ?? 0}
-              max={MAX_RETURN}
-              onUpdatePercent={percent => {
-                const expected_return = percent > 0 ? percent : null;
-                if (expected_return !== account.expected_return) {
-                  void updateAccount({
-                    account: { id: account.id, expected_return },
-                  });
-                }
-              }}
-              style={{ width: 64 }}
-            />
-          </ReportField>
           <ReportField label="Target year" htmlFor="projection-year">
             <Input
               key={`${account.id}-${account.target_year}`}
@@ -148,6 +128,26 @@ export function AccountProjection({ account }: AccountProjectionProps) {
                 }
               }}
               style={{ width: 120 }}
+            />
+          </ReportField>
+          <ReportField
+            label="Return after inflation"
+            htmlFor="projection-return"
+          >
+            <PercentInput
+              key={account.id}
+              id="projection-return"
+              value={account.expected_return ?? 0}
+              max={MAX_RETURN}
+              onUpdatePercent={percent => {
+                const expected_return = percent > 0 ? percent : null;
+                if (expected_return !== account.expected_return) {
+                  void updateAccount({
+                    account: { id: account.id, expected_return },
+                  });
+                }
+              }}
+              style={{ width: 64 }}
             />
           </ReportField>
         </View>
