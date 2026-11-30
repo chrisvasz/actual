@@ -1,4 +1,5 @@
 import {
+  asOfMonth,
   computeLoanPayoff,
   extraForTarget,
   owedAtMonthEnds,
@@ -32,6 +33,7 @@ describe('projectPayoff', () => {
       owed: [5000, 0],
       payoffMonth: '2027-01',
       totalInterest: 100 + 50,
+      interest: [100, 150],
     });
   });
 
@@ -153,6 +155,19 @@ describe('computeLoanPayoff', () => {
     expect(data.original).toBeNull();
   });
 
+  it('estimates interest paid from the start of the loan', () => {
+    const data = computeLoanPayoff({
+      sums,
+      ...range,
+      annualRate: 12,
+      minimumPayment: 520,
+    });
+    // 1% a month on what was owed going in: 120 on the 12,000 going into
+    // February, down to 50 going into September (680 in all), then 40, 30
+    expect(data.historyInterest).toEqual([680, 720, 750]);
+    expect(data.interestToDate).toBe(750);
+  });
+
   it('has no projection once the loan is paid off', () => {
     const data = computeLoanPayoff({
       sums: [...sums, { month: '2026-11', amount: 2000 }],
@@ -162,6 +177,17 @@ describe('computeLoanPayoff', () => {
     });
     expect(data.owed).toBe(0);
     expect(data.base).toBeNull();
+  });
+});
+
+describe('asOfMonth', () => {
+  it('moves past the current month for later cleared transactions', () => {
+    const sums = [
+      { month: '2026-01', amount: -1000 },
+      { month: '2027-03', amount: 500 },
+    ];
+    expect(asOfMonth(sums, '2026-11')).toBe('2027-03');
+    expect(asOfMonth(sums.slice(0, 1), '2026-11')).toBe('2026-11');
   });
 });
 

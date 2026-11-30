@@ -15,6 +15,8 @@ export type LoanProjection = {
   payoffMonth: string | null;
   /** Interest still to pay, or null when it's never paid off */
   totalInterest: number | null;
+  /** Interest paid from the projection's start through each month */
+  interest: number[];
 };
 
 export type LoanPayoffData = {
@@ -46,6 +48,14 @@ export type LoanPayoffData = {
    * principal had ever been paid. Null without loan terms.
    */
   original: LoanProjection | null;
+  /**
+   * Interest paid from `start` through the end of each month in `months`,
+   * estimated from the rate since the cleared balance tracks principal
+   * alone. Null for months before `start`, or without a rate.
+   */
+  historyInterest: Array<number | null>;
+  /** The same estimate through `currentMonth`, where projections begin */
+  interestToDate: number | null;
 };
 
 /** Projections stop here, so a payment that barely covers interest ends */
@@ -89,6 +99,15 @@ export function computeLoanPayoff({
       ? projectPayoff({ owed, currentMonth, annualRate, payment })
       : null;
   const loanStart = firstMonthOwed(sums);
+  const interestThrough =
+    loanStart && annualRate != null
+      ? estimateInterest(
+          sums,
+          loanStart.month,
+          end > currentMonth ? end : currentMonth,
+          annualRate,
+        )
+      : null;
   const minimum =
     minimumPayment != null && minimumPayment > 0 ? minimumPayment : null;
 
@@ -114,7 +133,45 @@ export function computeLoanPayoff({
             payment: minimum,
           })
         : null,
+    historyInterest: months.map(month => interestThrough?.get(month) ?? null),
+    interestToDate: interestThrough?.get(currentMonth) ?? null,
   };
+}
+
+/**
+ * The month projections start after: the current one, or the last month
+ * with a cleared transaction when some are dated later, so future
+ * transactions entered to try out a plan count as paid.
+ */
+export function asOfMonth(
+  sums: readonly MonthlySum[],
+  currentMonth: string,
+): string {
+  return sums.reduce(
+    (latest, { month }) => (month > latest ? month : latest),
+    currentMonth,
+  );
+}
+
+/**
+ * Interest paid from `startMonth` through each month up to `endMonth`: each
+ * month's interest on what was owed going into it
+ */
+function estimateInterest(
+  sums: readonly MonthlySum[],
+  startMonth: string,
+  endMonth: string,
+  annualRate: number,
+): Map<string, number> {
+  const months = monthUtils.rangeInclusive(startMonth, endMonth);
+  const owed = owedAtMonthEnds(sums, months);
+  const interest = new Map<string, number>([[startMonth, 0]]);
+  let total = 0;
+  for (let i = 1; i < months.length; i++) {
+    total += monthlyInterest(Math.max(0, owed[i - 1]), annualRate);
+    interest.set(months[i], total);
+  }
+  return interest;
 }
 
 /** The end of the first month anything was owed, and how much */
@@ -160,6 +217,7 @@ export function projectPayoff({
 }): LoanProjection {
   const months: string[] = [];
   const projected: number[] = [];
+  const interestPaid: number[] = [];
   let remaining = owed;
   let totalInterest = 0;
   let month = currentMonth;
@@ -174,6 +232,7 @@ export function projectPayoff({
     month = monthUtils.nextMonth(month);
     months.push(month);
     projected.push(remaining);
+    interestPaid.push(totalInterest);
   }
   const isPaidOff = remaining <= 0;
   return {
@@ -181,6 +240,7 @@ export function projectPayoff({
     owed: projected,
     payoffMonth: isPaidOff ? month : null,
     totalInterest: isPaidOff ? totalInterest : null,
+    interest: interestPaid,
   };
 }
 

@@ -3,7 +3,7 @@ import { View } from '@actual-app/components/view';
 import * as monthUtils from '@actual-app/core/shared/months';
 import type { AccountEntity } from '@actual-app/core/types/models';
 
-import { owedAtMonthEnds } from '#components/reports/loanPayoff';
+import { asOfMonth, owedAtMonthEnds } from '#components/reports/loanPayoff';
 import { LoanPayoffPanel } from '#components/reports/LoanPayoffPanel';
 import { useClearedMonthlySums } from '#components/reports/useClearedMonthlySums';
 import { useLocalPref } from '#hooks/useLocalPref';
@@ -27,7 +27,8 @@ type AccountLoanPayoffProps = {
 export function AccountLoanPayoff({ account }: AccountLoanPayoffProps) {
   const sums = useClearedMonthlySums(account.id).get(account.id) ?? [];
   const [isOpen = false] = useLocalPref('accounts.loanPayoffOpen');
-  const currentMonth = monthUtils.currentMonth();
+  // Past now when future transactions are entered to try out a plan
+  const currentMonth = asOfMonth(sums, monthUtils.currentMonth());
   const firstMonth = sums.reduce(
     (earliest, { month }) => (month < earliest ? month : earliest),
     currentMonth,

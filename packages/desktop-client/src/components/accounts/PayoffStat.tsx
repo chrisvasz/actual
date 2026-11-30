@@ -10,6 +10,7 @@ import * as monthUtils from '@actual-app/core/shared/months';
 import type { AccountEntity } from '@actual-app/core/types/models';
 
 import {
+  asOfMonth,
   computeLoanPayoff,
   owedAtMonthEnds,
 } from '#components/reports/loanPayoff';
@@ -17,6 +18,7 @@ import { useClearedMonthlySums } from '#components/reports/useClearedMonthlySums
 import { useLocalPref } from '#hooks/useLocalPref';
 
 import { PAYOFF_TAB_REACH } from './payoffTab';
+import { useRegisterScroll } from './useRegisterScroll';
 
 type PayoffStatProps = {
   account: AccountEntity;
@@ -32,7 +34,11 @@ type PayoffStatProps = {
 export function PayoffStat({ account }: PayoffStatProps) {
   const sums = useClearedMonthlySums(account.id).get(account.id) ?? [];
   const [isOpen = false, setIsOpen] = useLocalPref('accounts.loanPayoffOpen');
-  const currentMonth = monthUtils.currentMonth();
+  const currentMonth = asOfMonth(sums, monthUtils.currentMonth());
+  // Once the panel starts scrolling away its top edge is gone, so the tab
+  // closes up into a chip rather than opening onto nothing
+  const { hidden } = useRegisterScroll();
+  const isJoined = isOpen && hidden === 0;
 
   if (account.closed || owedAtMonthEnds(sums, [currentMonth])[0] <= 0) {
     return null;
@@ -74,8 +80,8 @@ export function PayoffStat({ account }: PayoffStatProps) {
         borderTopColor: tabBorder,
         borderLeftColor: tabBorder,
         borderRightColor: tabBorder,
-        borderBottomColor: isOpen ? theme.tableBackground : 'transparent',
-        borderRadius: isOpen ? '6px 6px 0 0' : 6,
+        borderBottomColor: isJoined ? theme.tableBackground : tabBorder,
+        borderRadius: isJoined ? '6px 6px 0 0' : 6,
         padding: `4px 9px ${PAYOFF_TAB_REACH}px`,
         margin: `-5px 0 -${PAYOFF_TAB_REACH + 1}px -10px`,
         color: theme.pageText,
@@ -83,7 +89,7 @@ export function PayoffStat({ account }: PayoffStatProps) {
         ...(isOpen && { backgroundColor: theme.tableBackground }),
         // Over the panel's top border while open, so the two join
         position: 'relative',
-        zIndex: isOpen ? 1 : 'auto',
+        zIndex: isJoined ? 1 : 'auto',
       }}
     >
       <View style={{ alignItems: 'flex-start' }}>

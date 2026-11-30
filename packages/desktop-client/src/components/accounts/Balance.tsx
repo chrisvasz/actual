@@ -240,14 +240,14 @@ export function Balances({
         </>
       )}
 
-      {hasLoanTerms(account?.kind) && account && (
-        <PayoffStat account={account} />
-      )}
-
       {selectedItems.size > 0 && (
         <SelectedBalance selectedItems={selectedItems} account={account} />
       )}
       {isFiltered && <FilteredBalance filteredAmount={filteredAmount} />}
+      {/* Last, so the open payoff panel hangs from the end of the line */}
+      {hasLoanTerms(account?.kind) && account && (
+        <PayoffStat account={account} />
+      )}
     </View>
   );
 }
