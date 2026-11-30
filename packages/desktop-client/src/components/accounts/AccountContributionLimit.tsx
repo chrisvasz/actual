@@ -11,7 +11,7 @@ import { ContributionProgressBar } from '#components/reports/ContributionProgres
 import { ReportField } from '#components/reports/ReportField';
 import { ReportStat } from '#components/reports/ReportStat';
 import { useYearContributions } from '#components/reports/useYearContributions';
-import { AmountInput } from '#components/util/AmountInput';
+import { GrowingNumberInput } from '#components/util/GrowingNumberInput';
 import { useFormat } from '#hooks/useFormat';
 
 import { PANEL_TAB_REACH } from './panelTab';
@@ -71,22 +71,21 @@ export function AccountContributionLimit({
           }}
         >
           <ReportField label="Yearly limit" htmlFor="contribution-limit">
-            <AmountInput
+            <GrowingNumberInput
               key={account.id}
               id="contribution-limit"
-              value={limit}
-              sign="+"
-              hideSign
+              type="amount"
+              value={limit || null}
+              placeholder="24,500"
               onUpdate={amount => {
-                const contribution_limit =
-                  Math.abs(amount) > 0 ? Math.abs(amount) : null;
+                const contribution_limit = amount || null;
                 if (contribution_limit !== account.contribution_limit) {
                   void updateAccount({
                     account: { id: account.id, contribution_limit },
                   });
                 }
               }}
-              style={{ width: 120 }}
+              style={{ fontSize: 14, lineHeight: '24px' }}
             />
           </ReportField>
           {hasLimit && (

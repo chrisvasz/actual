@@ -53,6 +53,7 @@ async function updateAccount({
   roth_share,
   withdrawal_tax_rate,
   employer_match,
+  match_payee,
 }: Pick<AccountEntity, 'id'> &
   Partial<
     Pick<
@@ -72,6 +73,7 @@ async function updateAccount({
       | 'roth_share'
       | 'withdrawal_tax_rate'
       | 'employer_match'
+      | 'match_payee'
     >
   >) {
   db.update('accounts', {
@@ -91,6 +93,7 @@ async function updateAccount({
     ...(roth_share !== undefined && { roth_share }),
     ...(withdrawal_tax_rate !== undefined && { withdrawal_tax_rate }),
     ...(employer_match !== undefined && { employer_match }),
+    ...(match_payee !== undefined && { match_payee }),
   });
   return {};
 }
@@ -128,6 +131,7 @@ function readAccounts(): AccountEntity[] {
         roth_share: dbAccount.roth_share ?? null,
         withdrawal_tax_rate: dbAccount.withdrawal_tax_rate ?? null,
         employer_match: dbAccount.employer_match ?? null,
+        match_payee: dbAccount.match_payee ?? null,
       }) satisfies AccountEntity,
   );
 }

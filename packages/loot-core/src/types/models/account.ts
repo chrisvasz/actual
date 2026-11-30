@@ -61,4 +61,9 @@ export type AccountEntity = {
    * cents; null follows the match deposited over the last 12 months
    */
   employer_match: number | null;
+  /**
+   * The payee a 401(k)'s employer match is deposited from; null when it's
+   * not set, leaving no match to find
+   */
+  match_payee: PayeeEntity['id'] | null;
 };
