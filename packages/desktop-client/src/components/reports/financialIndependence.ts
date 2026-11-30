@@ -26,8 +26,10 @@ export type FiAccount = {
   balance: number;
   /** Added at each month's end, in integer cents */
   monthlyDeposit: number;
-  /** A percentage after inflation, like 6 */
+  /** A percentage after inflation, like 6, before fees */
   annualReturn: number;
+  /** A yearly percentage taken off `annualReturn`, like 0.25 */
+  feeRate: number;
   /** The yearly share of the balance drawn in retirement, a percentage like 4 */
   withdrawalRate: number;
   /** The share of a withdrawal left after tax, from 0 to 1 */
@@ -63,10 +65,10 @@ export function yearlyContributionOf(account: AccountEntity) {
 
 /**
  * What a 401(k)'s employer puts in each year, the way its Projected item
- * reads it: its set match, or else what payees other than its contribution
- * payee deposited in `recentDeposits`, the last 12 months. Without a
- * contribution payee the match can't be told apart, so it's 0; other kinds
- * have none.
+ * reads it: its set match, or else what its match payee deposited in
+ * `recentDeposits`, the last 12 months. Without a match payee the match
+ * can't be told apart from other deposits, like market gains, so it's 0;
+ * other kinds have none.
  */
 export function yearlyMatchOf(
   account: AccountEntity,
@@ -78,28 +80,31 @@ export function yearlyMatchOf(
   if (account.employer_match != null) {
     return account.employer_match;
   }
-  const payee = account.contribution_payee;
+  const payee = account.match_payee;
   if (!payee) {
     return 0;
   }
   return recentDeposits
-    .filter(row => row.account === account.id && row.payee !== payee)
+    .filter(row => row.account === account.id && row.payee === payee)
     .reduce((sum, row) => sum + row.amount, 0);
 }
 
 /**
  * An account as its Projected settings grow and draw it, with `yearlyMatch`
- * going in on top of its own contribution
+ * going in on top of its own contribution and `feeRate`, a percentage, taken
+ * off its return
  */
 export function fiAccountOf(
   account: AccountEntity,
   balance: number,
   yearlyMatch = 0,
+  feeRate = 0,
 ): FiAccount {
   return {
     balance,
     monthlyDeposit: (yearlyContributionOf(account) + yearlyMatch) / 12,
     annualReturn: account.expected_return ?? DEFAULT_RETURN,
+    feeRate,
     withdrawalRate: account.withdrawal_rate ?? DEFAULT_WITHDRAWAL_RATE,
     afterTax: afterTaxShare(account),
   };
@@ -175,8 +180,10 @@ export function projectFi({
   currentMonth: string;
   minMonths?: number;
 }): FiProjection {
+  // A typed return replaces each account's own, but its fees still come off
   const monthlyRates = accounts.map(
-    account => Math.pow(1 + account.annualReturn / 100, 1 / 12) - 1,
+    account =>
+      Math.pow(1 + (account.annualReturn - account.feeRate) / 100, 1 / 12) - 1,
   );
   const balances = accounts.map(account => account.balance);
 

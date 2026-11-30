@@ -86,6 +86,8 @@ export const schema = {
     withdrawal_tax_rate: f('float'),
     employer_match: f('integer'),
     match_payee: f('id', { ref: 'payees' }),
+    fee_payee: f('id', { ref: 'payees' }),
+    fee_rate: f('float'),
   },
   account_groups: {
     id: f('id'),
