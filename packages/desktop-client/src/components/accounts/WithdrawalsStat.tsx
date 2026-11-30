@@ -9,6 +9,8 @@ import { formatEstimate } from '#components/reports/formatEstimate';
 import { ReportStat } from '#components/reports/ReportStat';
 
 type WithdrawalsStatProps = {
+  /** Names the figure, with how it's taxed */
+  label: string;
   /** What could come out each year, in integer cents */
   yearly: number;
   /** How the figure is worked out, shown from the info icon */
@@ -16,12 +18,13 @@ type WithdrawalsStatProps = {
 };
 
 /** What the projected balance could pay out each year, and how */
-export function WithdrawalsStat({ yearly, description }: WithdrawalsStatProps) {
+export function WithdrawalsStat({
+  label,
+  yearly,
+  description,
+}: WithdrawalsStatProps) {
   return (
-    <ReportStat
-      label="Withdrawals"
-      note={`${formatEstimate(yearly / 12)} a month`}
-    >
+    <ReportStat label={label} note={`${formatEstimate(yearly / 12)} a month`}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <FinancialText data-testid="projection-withdrawal">
           {`${formatEstimate(yearly)} a year`}

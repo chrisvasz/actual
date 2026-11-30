@@ -54,4 +54,13 @@ describe('projectedWithdrawal', () => {
       ).yearly,
     ).toBe(4_000_00);
   });
+
+  it('draws nothing at a withdrawal rate of 0', () => {
+    expect(
+      projectedWithdrawal(
+        account({ kind: '401k', withdrawal_rate: 0 }),
+        100_000_00,
+      ).yearly,
+    ).toBe(0);
+  });
 });

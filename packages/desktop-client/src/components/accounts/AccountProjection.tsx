@@ -62,6 +62,18 @@ export function AccountProjection({ account }: AccountProjectionProps) {
   // Roth money isn't
   const is401k = account.kind === '401k';
   const isTaxed = taxedShare > 0;
+  // A withdrawal rate of 0 leaves withdrawals out, with what's taxed on them
+  const isDrawing = withdrawalRate > 0;
+
+  const withdrawalLabel = !is401k
+    ? 'Withdrawals'
+    : rothShare === 100
+      ? 'Withdrawals: tax-free'
+      : taxRate == null
+        ? 'Withdrawals: before tax'
+        : rothShare === 0
+          ? `Withdrawals: ${percent(taxRate)} tax`
+          : `Withdrawals: ${percent(taxRate)} tax on ${percent(taxedShare)} traditional`;
 
   const withdrawalNote = (projected: number) => {
     const first = `${percent(withdrawalRate)} of the projected ${formatEstimate(projected)} in the first year, then the same amount each year after, adjusted for inflation.`;
@@ -173,11 +185,9 @@ export function AccountProjection({ account }: AccountProjectionProps) {
               value={withdrawalRate}
               max={MAX_WITHDRAWAL_RATE}
               onUpdatePercent={percent => {
-                // Back at the default, or cleared, it follows the 4% rule
+                // Back at the default it follows the 4% rule; 0 draws nothing
                 const withdrawal_rate =
-                  percent > 0 && percent !== DEFAULT_WITHDRAWAL_RATE
-                    ? percent
-                    : null;
+                  percent === DEFAULT_WITHDRAWAL_RATE ? null : percent;
                 if (withdrawal_rate !== account.withdrawal_rate) {
                   void updateAccount({
                     account: { id: account.id, withdrawal_rate },
@@ -187,7 +197,7 @@ export function AccountProjection({ account }: AccountProjectionProps) {
               style={{ width: 64 }}
             />
           </ReportField>
-          {is401k && (
+          {is401k && isDrawing && (
             <ReportField label="Roth share" htmlFor="projection-roth-share">
               <PercentInput
                 key={account.id}
@@ -206,7 +216,7 @@ export function AccountProjection({ account }: AccountProjectionProps) {
               />
             </ReportField>
           )}
-          {isTaxed && (
+          {isTaxed && isDrawing && (
             <ReportField label="Tax on withdrawals" htmlFor="projection-tax">
               <PercentInput
                 key={account.id}
@@ -248,12 +258,16 @@ export function AccountProjection({ account }: AccountProjectionProps) {
                 {formatEstimate(withContributions.projected)}
               </FinancialText>
             </ReportStat>
-            <WithdrawalsStat
-              yearly={
-                projectedWithdrawal(account, withContributions.projected).yearly
-              }
-              description={withdrawalNote(withContributions.projected)}
-            />
+            {isDrawing && (
+              <WithdrawalsStat
+                label={withdrawalLabel}
+                yearly={
+                  projectedWithdrawal(account, withContributions.projected)
+                    .yearly
+                }
+                description={withdrawalNote(withContributions.projected)}
+              />
+            )}
           </View>
         )}
 
