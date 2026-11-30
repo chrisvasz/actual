@@ -107,6 +107,13 @@ export type LocalPrefs = Partial<{
   'reports.split.givingGroups': string[];
   /** Expense groups the income split report counts as saving */
   'reports.split.savingGroups': string[];
+  /** Payees the income split report counts as taxes, in any account */
+  'reports.split.taxPayees': string[];
+  /**
+   * Off-budget accounts the income split report reads whole paychecks from,
+   * in place of the take-home pay they transfer into the budget
+   */
+  'reports.split.paycheckAccounts': string[];
   /** The panel open on each account's page, by account id */
   'accounts.openPanels': Record<string, AccountPanel>;
   /** Accounts the FI report counts as invested; unset counts 401(k), HSA and investment accounts */

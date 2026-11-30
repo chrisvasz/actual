@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Dialog, DialogTrigger } from 'react-aria-components';
 
 import { Button } from '@actual-app/components/button';
 import { SvgCheveronDown } from '@actual-app/components/icons/v1';
+import { Input } from '@actual-app/components/input';
 import { Popover } from '@actual-app/components/popover';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
@@ -26,6 +28,8 @@ type ChecklistPickerProps = {
   items: readonly ChecklistItem[];
   checked: ReadonlySet<string>;
   onToggle: (id: string) => void;
+  /** Adds a box that narrows the items by name, for long lists */
+  searchable?: boolean;
 };
 
 /** A button opening a list of checkboxes, for picking what a report counts. */
@@ -36,7 +40,14 @@ export function ChecklistPicker({
   items,
   checked,
   onToggle,
+  searchable = false,
 }: ChecklistPickerProps) {
+  const [search, setSearch] = useState('');
+  const needle = search.trim().toLowerCase();
+  const shown = needle
+    ? items.filter(item => item.name.toLowerCase().includes(needle))
+    : items;
+
   return (
     <DialogTrigger>
       <Button id={id} style={{ gap: 6, justifyContent: 'space-between' }}>
@@ -49,34 +60,45 @@ export function ChecklistPicker({
             <Text style={{ fontSize: 12, color: theme.pageTextLight }}>
               {description}
             </Text>
-            {items.length === 0 && (
+            {searchable && items.length > 0 && (
+              <Input
+                aria-label="Search"
+                placeholder="Search"
+                value={search}
+                onChangeValue={setSearch}
+                autoFocus
+              />
+            )}
+            {shown.length === 0 && (
               <Text style={{ fontSize: 13, color: theme.pageTextLight }}>
-                Nothing to pick.
+                {items.length === 0 ? 'Nothing to pick.' : 'No matches.'}
               </Text>
             )}
-            {items.map(item => (
-              <label
-                key={item.id}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 12,
-                  fontSize: 13,
-                  cursor: 'pointer',
-                }}
-              >
-                <span
-                  style={{ display: 'flex', alignItems: 'center', flex: 1 }}
+            <View style={{ gap: 8, maxHeight: 320, overflowY: 'auto' }}>
+              {shown.map(item => (
+                <label
+                  key={item.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 12,
+                    fontSize: 13,
+                    cursor: 'pointer',
+                  }}
                 >
-                  <Checkbox
-                    checked={checked.has(item.id)}
-                    onChange={() => onToggle(item.id)}
-                  />
-                  {item.name}
-                </span>
-                {item.note}
-              </label>
-            ))}
+                  <span
+                    style={{ display: 'flex', alignItems: 'center', flex: 1 }}
+                  >
+                    <Checkbox
+                      checked={checked.has(item.id)}
+                      onChange={() => onToggle(item.id)}
+                    />
+                    {item.name}
+                  </span>
+                  {item.note}
+                </label>
+              ))}
+            </View>
           </View>
         </Dialog>
       </Popover>

@@ -25,6 +25,7 @@ const TOOLTIP_GAP = 14;
 const MIN_LABEL_WIDTH = 40;
 
 export const SPLIT_LABELS: Record<SplitPart, string> = {
+  taxes: 'Taxes',
   giving: 'Giving',
   spending: 'Spending',
   saving: 'Saving',
@@ -46,9 +47,10 @@ type IncomeSplitChartProps = {
 };
 
 /**
- * Each period's income as a bar of its giving, spending and saving shares,
- * which fill it to 100%. When more went out than came in, giving and
- * spending reach past the 100% line and there's no saving to show.
+ * Each period's income as a bar of its taxes, giving, spending and saving
+ * shares, which fill it to 100%. When more went out than came in, taxes,
+ * giving and spending reach past the 100% line and there's no saving to
+ * show.
  */
 export function IncomeSplitChart({ split, colors }: IncomeSplitChartProps) {
   const format = useFormat();
@@ -61,7 +63,9 @@ export function IncomeSplitChart({ split, colors }: IncomeSplitChartProps) {
 
   const { periods } = split;
   const outgoings = periods.map(period =>
-    period.income > 0 ? (period.giving + period.spending) / period.income : 0,
+    period.income > 0
+      ? (period.taxes + period.giving + period.spending) / period.income
+      : 0,
   );
   // Past 100% only as far as a period's outgoings reach, capped so one
   // lean month doesn't flatten the rest
@@ -113,7 +117,7 @@ export function IncomeSplitChart({ split, colors }: IncomeSplitChartProps) {
           width={width}
           height={HEIGHT}
           role="img"
-          aria-label="Income split into giving, spending and saving by period"
+          aria-label="Income split into taxes, giving, spending and saving by period"
           style={{ display: 'block', overflow: 'visible' }}
         >
           {hoverIndex != null && (
@@ -314,7 +318,7 @@ function periodTitle(period: SplitPeriod) {
 }
 
 /**
- * A period's giving, then spending, then saving, stacked up from zero as
+ * A period's taxes, then giving, spending and saving, stacked up from zero as
  * shares of income. Only shares above zero have a segment; a refund-heavy
  * or overspent period shows what it can.
  */
