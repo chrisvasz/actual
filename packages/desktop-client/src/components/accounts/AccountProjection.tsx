@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+
 import { Input } from '@actual-app/components/input';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
@@ -27,6 +29,12 @@ import { WithdrawalsStat } from './WithdrawalsStat';
 const MAX_RETURN = 20;
 const MAX_WITHDRAWAL_RATE = 10;
 const MAX_TAX_RATE = 60;
+
+// Inputs set in the sentence, kept close to the size of its text
+const SENTENCE_INPUT: CSSProperties = {
+  padding: '1px 4px',
+  textAlign: 'center',
+};
 
 type AccountProjectionProps = {
   account: AccountEntity;
@@ -108,7 +116,7 @@ export function AccountProjection({ account }: AccountProjectionProps) {
         <div
           style={{
             fontSize: 14,
-            lineHeight: '36px',
+            lineHeight: '30px',
             color: theme.pageText,
           }}
         >
@@ -140,7 +148,8 @@ export function AccountProjection({ account }: AccountProjectionProps) {
                   });
                 }
               }}
-              style={{ width: 110 }}
+              style={{ width: 84 }}
+              inputStyle={SENTENCE_INPUT}
             />
           </SentenceField>{' '}
           a year at a{' '}
@@ -161,7 +170,7 @@ export function AccountProjection({ account }: AccountProjectionProps) {
                   });
                 }
               }}
-              style={{ width: 56 }}
+              style={{ ...SENTENCE_INPUT, width: 42 }}
             />
           </SentenceField>{' '}
           return after inflation until{' '}
@@ -180,7 +189,7 @@ export function AccountProjection({ account }: AccountProjectionProps) {
                   });
                 }
               }}
-              style={{ width: 60 }}
+              style={{ ...SENTENCE_INPUT, width: 46 }}
             />
           </SentenceField>
           , then withdrawing{' '}
@@ -203,7 +212,7 @@ export function AccountProjection({ account }: AccountProjectionProps) {
                   });
                 }
               }}
-              style={{ width: 56 }}
+              style={{ ...SENTENCE_INPUT, width: 42 }}
             />
           </SentenceField>{' '}
           a year
@@ -224,7 +233,7 @@ export function AccountProjection({ account }: AccountProjectionProps) {
                       });
                     }
                   }}
-                  style={{ width: 56 }}
+                  style={{ ...SENTENCE_INPUT, width: 42 }}
                 />
               </SentenceField>{' '}
               of it Roth
@@ -250,7 +259,7 @@ export function AccountProjection({ account }: AccountProjectionProps) {
                       });
                     }
                   }}
-                  style={{ width: 56 }}
+                  style={{ ...SENTENCE_INPUT, width: 42 }}
                 />
               </SentenceField>{' '}
               tax on the rest
