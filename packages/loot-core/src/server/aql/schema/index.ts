@@ -78,6 +78,9 @@ export const schema = {
     minimum_payment: f('integer'),
     contribution_limit: f('integer'),
     contribution_payee: f('id', { ref: 'payees' }),
+    expected_return: f('float'),
+    target_year: f('integer'),
+    planned_contribution: f('integer'),
   },
   account_groups: {
     id: f('id'),

@@ -29,4 +29,16 @@ export type AccountEntity = {
    * employer's payroll; null counts every deposit
    */
   contribution_payee: PayeeEntity['id'] | null;
+  /**
+   * The yearly return a 401(k) or HSA is projected to grow at, after
+   * inflation, as a percentage like 6; null when not set
+   */
+  expected_return: number | null;
+  /** The year a 401(k) or HSA is projected to, like 2055; null when not set */
+  target_year: number | null;
+  /**
+   * What's planned to go into a 401(k) or HSA each year, in integer cents;
+   * null falls back to the contribution limit
+   */
+  planned_contribution: number | null;
 };

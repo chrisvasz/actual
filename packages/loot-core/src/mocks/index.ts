@@ -28,6 +28,9 @@ export function generateAccount(
     minimum_payment: null,
     contribution_limit: null,
     contribution_payee: null,
+    expected_return: null,
+    target_year: null,
+    planned_contribution: null,
   };
 }
 

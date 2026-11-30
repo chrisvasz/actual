@@ -28,6 +28,7 @@ export function ContributionsStat({ account }: ContributionsStatProps) {
   const [isOpen = false, setIsOpen] = useLocalPref(
     'accounts.contributionsOpen',
   );
+  const [, setProjectionOpen] = useLocalPref('accounts.projectionOpen');
 
   if (account.closed) {
     return null;
@@ -46,7 +47,13 @@ export function ContributionsStat({ account }: ContributionsStatProps) {
       label="Contributions"
       ariaLabel={`Contributions ${amount}${percent ? `, ${percent} of the limit` : ''}`}
       isOpen={isOpen}
-      onToggle={() => setIsOpen(!isOpen)}
+      onToggle={() => {
+        // One tab open at a time, so the open one meets its panel
+        if (!isOpen) {
+          setProjectionOpen(false);
+        }
+        setIsOpen(!isOpen);
+      }}
       testId="account-contributions"
     >
       <FinancialText>{amount}</FinancialText>

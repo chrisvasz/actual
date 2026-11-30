@@ -46,6 +46,9 @@ async function updateAccount({
   minimum_payment,
   contribution_limit,
   contribution_payee,
+  expected_return,
+  target_year,
+  planned_contribution,
 }: Pick<AccountEntity, 'id'> &
   Partial<
     Pick<
@@ -58,6 +61,9 @@ async function updateAccount({
       | 'minimum_payment'
       | 'contribution_limit'
       | 'contribution_payee'
+      | 'expected_return'
+      | 'target_year'
+      | 'planned_contribution'
     >
   >) {
   db.update('accounts', {
@@ -70,6 +76,9 @@ async function updateAccount({
     ...(minimum_payment !== undefined && { minimum_payment }),
     ...(contribution_limit !== undefined && { contribution_limit }),
     ...(contribution_payee !== undefined && { contribution_payee }),
+    ...(expected_return !== undefined && { expected_return }),
+    ...(target_year !== undefined && { target_year }),
+    ...(planned_contribution !== undefined && { planned_contribution }),
   });
   return {};
 }
@@ -100,6 +109,9 @@ function readAccounts(): AccountEntity[] {
         minimum_payment: dbAccount.minimum_payment ?? null,
         contribution_limit: dbAccount.contribution_limit ?? null,
         contribution_payee: dbAccount.contribution_payee ?? null,
+        expected_return: dbAccount.expected_return ?? null,
+        target_year: dbAccount.target_year ?? null,
+        planned_contribution: dbAccount.planned_contribution ?? null,
       }) satisfies AccountEntity,
   );
 }
