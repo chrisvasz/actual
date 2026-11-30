@@ -8,6 +8,8 @@ import { styles } from '@actual-app/components/styles';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 
+import { useLocalPref } from '#hooks/useLocalPref';
+
 import { CategoryColumnResizeHandle } from './CategoryColumnResizeHandle';
 import { CATEGORY_COLUMN_CLASS } from './categoryColumnStyles';
 import { RenderMonths } from './RenderMonths';
@@ -27,6 +29,7 @@ export const BudgetTotals = memo(function BudgetTotals({
   collapseAllCategories,
 }: BudgetTotalsProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [showHiddenCategories] = useLocalPref('budget.showHiddenCategories');
   const triggerRef = useRef(null);
 
   const { BudgetTotalsComponent: MonthComponent } = useBudgetComponents();
@@ -103,7 +106,9 @@ export const BudgetTotals = memo(function BudgetTotals({
             items={[
               {
                 name: 'toggle-visibility',
-                text: 'Toggle hidden categories',
+                text: showHiddenCategories
+                  ? 'Hide hidden categories'
+                  : 'Show hidden categories',
               },
               {
                 name: 'expandAllCategories',
