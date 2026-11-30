@@ -6,6 +6,7 @@ import {
   SvgLibrary,
   SvgPiggyBank,
   SvgReports,
+  SvgShield,
   SvgStoreFront,
   SvgTag,
   SvgTuning,
@@ -109,6 +110,12 @@ export function CommandBar() {
       { id: 'payees', name: 'Payees', path: '/payees', Icon: SvgStoreFront },
       { id: 'rules', name: 'Rules', path: '/rules', Icon: SvgTuning },
       { id: 'tags', name: 'Tags', path: '/tags', Icon: SvgTag },
+      {
+        id: 'insurance',
+        name: 'Insurance',
+        path: '/insurance',
+        Icon: SvgShield,
+      },
       { id: 'settings', name: 'Settings', path: '/settings', Icon: SvgCog },
       {
         id: 'accounts',
