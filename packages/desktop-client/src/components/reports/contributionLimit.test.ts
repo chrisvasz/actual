@@ -36,7 +36,7 @@ describe('computeContributionProgress', () => {
     });
     expect(december.monthsLeft).toBe(1);
     expect(december.perMonthToLimit).toBe(100_000);
-    expect(december.paceFraction).toBe(11 / 12);
+    expect(december.paceFraction).toBe(1);
   });
 
   it('stops at the limit and reports what went over', () => {
@@ -74,5 +74,23 @@ describe('computeContributionProgress', () => {
       today: '2026-01-20',
     });
     expect(january.aheadOfPace).toBe(0);
+  });
+
+  it('expects the full limit from the first day of December', () => {
+    const november = computeContributionProgress({
+      contributed: 1_100_000,
+      limit: 1_200_000,
+      today: '2026-11-30',
+    });
+    expect(november.paceFraction).toBe(10 / 12);
+    expect(november.aheadOfPace).toBe(100_000);
+
+    const december = computeContributionProgress({
+      contributed: 1_100_000,
+      limit: 1_200_000,
+      today: '2026-12-01',
+    });
+    expect(december.paceFraction).toBe(1);
+    expect(december.aheadOfPace).toBe(-100_000);
   });
 });
