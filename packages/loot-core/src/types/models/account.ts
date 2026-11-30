@@ -56,4 +56,9 @@ export type AccountEntity = {
    * to go to income tax, as a percentage like 15; null when not set
    */
   withdrawal_tax_rate: number | null;
+  /**
+   * What an employer is expected to put into a 401(k) each year, in integer
+   * cents; null follows the match deposited over the last 12 months
+   */
+  employer_match: number | null;
 };
