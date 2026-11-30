@@ -24,7 +24,7 @@ import {
   previousMonths,
   UNCATEGORIZED_ID,
 } from './expenses';
-import type { MonthlyBudget, MonthlyCategorySum } from './expenses';
+import type { MonthlyBudget } from './expenses';
 import { ExpensesChart } from './ExpensesChart';
 import { PercentChange } from './PercentChange';
 import { ReportField } from './ReportField';
@@ -35,6 +35,7 @@ import {
 } from './reportRange';
 import { ReportRangePicker } from './ReportRangePicker';
 import { ReportStat } from './ReportStat';
+import { useMonthlyExpenseSums } from './useMonthlyExpenseSums';
 
 const GROUP_COLORS = [
   theme.chartQual1,
@@ -94,31 +95,7 @@ export function ExpensesReport({ earliestMonth }: ExpensesReportProps) {
   const firstMonth = previous?.[0] ?? months[0] ?? currentMonth;
   const lastMonth = partialMonth ?? months[months.length - 1] ?? currentMonth;
 
-  const { data: sums } = useLiveQuery<MonthlyCategorySum>(
-    () =>
-      q('transactions')
-        .filter({
-          'account.offbudget': false,
-          date: {
-            $gte: monthUtils.firstDayOfMonth(firstMonth),
-            $lte: monthUtils.lastDayOfMonth(lastMonth),
-          },
-          // Uncategorized transfers between on-budget accounts move money
-          // around the budget without spending it
-          $or: [
-            { category: { $ne: null } },
-            { 'payee.transfer_acct': null },
-            { 'payee.transfer_acct.offbudget': true },
-          ],
-        })
-        .groupBy(['category', { $month: '$date' }])
-        .select([
-          'category',
-          { month: { $month: '$date' } },
-          { amount: { $sum: '$amount' } },
-        ]),
-    [firstMonth, lastMonth],
-  );
+  const sums = useMonthlyExpenseSums(firstMonth, lastMonth);
 
   const { data: budgetRows } = useLiveQuery<{
     category: string;
