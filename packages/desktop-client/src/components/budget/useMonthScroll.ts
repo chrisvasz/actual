@@ -10,6 +10,7 @@ import {
 
 import * as monthUtils from '@actual-app/core/shared/months';
 
+import { CATEGORY_COLUMN_CLASS } from './categoryColumnStyles';
 import type { MonthBounds } from './MonthsContext';
 
 // Months on each side of the ones in view that can be scrolled to, and so are
@@ -183,17 +184,42 @@ export function useMonthScroll({
     const scroller = scrollerRef.current;
     isMoving.current = false;
     let left = scroller?.scrollLeft;
+
+    // Focusing, typing in or leaving a field in the sticky category column
+    // makes the browser scroll to where the column would sit unstuck, a month
+    // back, so the table doesn't scroll sideways then. Leaving a field
+    // scrolls with focus already gone, before the next frame.
+    let isLeavingColumn = false;
+    const isInColumn = (el: EventTarget | null) =>
+      el instanceof Element &&
+      !!scroller?.contains(el) &&
+      !!el.closest(`.${CATEGORY_COLUMN_CLASS}`);
+    const handleFocusOut = (e: FocusEvent) => {
+      if (isInColumn(e.target)) {
+        isLeavingColumn = true;
+        requestAnimationFrame(() => {
+          isLeavingColumn = false;
+        });
+      }
+    };
+
     const handleScroll = () => {
       // Not when only scrolled vertically
-      if (scroller?.scrollLeft !== left) {
-        left = scroller?.scrollLeft;
+      if (scroller && scroller.scrollLeft !== left) {
+        if (isLeavingColumn || isInColumn(document.activeElement)) {
+          scroller.scrollLeft = left ?? 0;
+          return;
+        }
+        left = scroller.scrollLeft;
         isMoving.current = true;
       }
     };
     const handleScrollEnd = () => onScrollEnd();
+    scroller?.addEventListener('focusout', handleFocusOut);
     scroller?.addEventListener('scroll', handleScroll, { passive: true });
     scroller?.addEventListener('scrollend', handleScrollEnd);
     return () => {
+      scroller?.removeEventListener('focusout', handleFocusOut);
       scroller?.removeEventListener('scroll', handleScroll);
       scroller?.removeEventListener('scrollend', handleScrollEnd);
     };
