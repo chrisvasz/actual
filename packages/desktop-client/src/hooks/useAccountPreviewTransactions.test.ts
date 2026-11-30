@@ -34,6 +34,8 @@ function makeAccount(id: string): AccountEntity {
     withdrawal_tax_rate: null,
     employer_match: null,
     match_payee: null,
+    fee_payee: null,
+    fee_rate: null,
   };
 }
 

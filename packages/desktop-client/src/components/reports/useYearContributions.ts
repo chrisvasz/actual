@@ -3,6 +3,9 @@ import type { AccountEntity } from '@actual-app/core/types/models';
 
 import { useLiveQuery } from '#hooks/useLiveQuery';
 
+// An id no payee or account has, for a filter that should match nothing
+const NO_PAYEE = '__none__';
+
 /**
  * The total of an account's deposits dated in `year`, as contributions
  * toward its yearly limit (see `useContributionsBetween`).
@@ -69,6 +72,84 @@ export function useMatchBetween(
     [accountId, start, end, payee],
   );
   return payee ? (data?.[0]?.amount ?? 0) : 0;
+}
+
+/**
+ * The fees charged to an account from `start` to `end`, both `yyyy-MM-dd`
+ * and included, net of refunds, as a total in integer cents that's never
+ * negative: what it paid its fee payee. 0 without a fee payee.
+ */
+export function useFeesBetween(
+  account: AccountEntity,
+  start: string,
+  end: string,
+): number {
+  const accountId = account.id;
+  const payee = account.fee_payee;
+  const { data } = useLiveQuery<{ amount: number | null }>(
+    () =>
+      q('transactions')
+        .filter({
+          account: accountId,
+          date: { $gte: start, $lte: end },
+          // Without a fee payee, nothing matches
+          payee: payee ?? NO_PAYEE,
+        })
+        .select([{ amount: { $sum: '$amount' } }]),
+    [accountId, start, end, payee],
+  );
+  return payee ? Math.max(-(data?.[0]?.amount ?? 0), 0) : 0;
+}
+
+/**
+ * The fees charged to each of `accounts` from `start` to `end`, both
+ * `yyyy-MM-dd` and included, net of refunds, by account id: what each paid
+ * its own fee payee, never negative. Accounts without a fee payee are left
+ * out.
+ */
+export function useFeesByAccount(
+  accounts: readonly AccountEntity[],
+  start: string,
+  end: string,
+): ReadonlyMap<string, number> {
+  const withPayee = accounts.filter(account => account.fee_payee);
+  const accountIds = withPayee.map(account => account.id);
+  const payeeIds = [
+    ...new Set(withPayee.map(account => account.fee_payee ?? '')),
+  ];
+  const key = withPayee
+    .map(account => `${account.id}:${account.fee_payee}`)
+    .join(',');
+  const { data } = useLiveQuery<{
+    account: string;
+    payee: string;
+    amount: number;
+  }>(
+    () =>
+      q('transactions')
+        .filter({
+          date: { $gte: start, $lte: end },
+          // Without any fee payees, nothing matches
+          account: { $oneof: accountIds.length ? accountIds : [NO_PAYEE] },
+          payee: { $oneof: payeeIds.length ? payeeIds : [NO_PAYEE] },
+        })
+        .groupBy(['account', 'payee'])
+        .select(['account', 'payee', { amount: { $sum: '$amount' } }]),
+    [start, end, key],
+  );
+  const feePayeeOf = new Map(
+    withPayee.map(account => [account.id, account.fee_payee]),
+  );
+  const fees = new Map<string, number>();
+  for (const row of data ?? []) {
+    if (feePayeeOf.get(row.account) === row.payee) {
+      fees.set(row.account, (fees.get(row.account) ?? 0) - row.amount);
+    }
+  }
+  for (const [id, amount] of fees) {
+    fees.set(id, Math.max(amount, 0));
+  }
+  return fees;
 }
 
 /** Deposits into one account from one payee, summed */

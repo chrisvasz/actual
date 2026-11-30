@@ -6,6 +6,7 @@ import type { AccountEntity } from '@actual-app/core/types/models';
 import { useUpdateAccount } from '#accounts';
 import { FinancialText } from '#components/FinancialText';
 import { parseTargetYear } from '#components/reports/balanceProjection';
+import { MAX_FEE_RATE } from '#components/reports/fees';
 import { formatEstimate } from '#components/reports/formatEstimate';
 import { ReportStat } from '#components/reports/ReportStat';
 import { useBalanceProjections } from '#components/reports/useBalanceProjections';
@@ -47,6 +48,8 @@ export function AccountProjection({ account }: AccountProjectionProps) {
     yearlyContribution,
     yearlyMatch,
     recentMatch,
+    feeRate,
+    recentFeeRate,
     withContributions,
   } = useBalanceProjections(account);
   const [openPanel] = useOpenPanel(account.id);
@@ -157,13 +160,13 @@ export function AccountProjection({ account }: AccountProjectionProps) {
                     type="amount"
                     value={yearlyMatch}
                     onUpdate={yearly => {
-                      // Left at the last 12 months', it keeps following them
-                      const employer_match =
-                        account.employer_match == null &&
-                        (yearly ?? 0) === recentMatch
+                      // Cleared or set to the last 12 months', it follows them
+                      save(
+                        'employer_match',
+                        yearly == null || yearly === recentMatch
                           ? null
-                          : (yearly ?? 0);
-                      save('employer_match', employer_match);
+                          : yearly,
+                      );
                     }}
                   />
                 </SentenceField>{' '}
@@ -190,7 +193,23 @@ export function AccountProjection({ account }: AccountProjectionProps) {
                 }}
               />
             </SentenceField>{' '}
-            return after inflation until{' '}
+            return after inflation, less{' '}
+            <SentenceField label="Yearly fees" htmlFor="projection-fees">
+              <GrowingNumberInput
+                key={account.id}
+                id="projection-fees"
+                type="number"
+                suffix="%"
+                value={feeRate}
+                onUpdate={percent => {
+                  // Cleared or set to the last year's, it follows them
+                  const rate =
+                    percent == null ? null : Math.min(percent, MAX_FEE_RATE);
+                  save('fee_rate', rate === recentFeeRate ? null : rate);
+                }}
+              />
+            </SentenceField>{' '}
+            in fees, until{' '}
             <SentenceField label="Target year" htmlFor="projection-year">
               <GrowingNumberInput
                 key={account.id}

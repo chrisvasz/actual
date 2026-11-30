@@ -35,6 +35,7 @@
     "#components/insurance/policies": "./src/components/insurance/policies.ts",
     "#components/reports/balanceProjection": "./src/components/reports/balanceProjection.ts",
     "#components/reports/contributionLimit": "./src/components/reports/contributionLimit.ts",
+    "#components/reports/fees": "./src/components/reports/fees.ts",
     "#components/reports/formatEstimate": "./src/components/reports/formatEstimate.ts",
     "#components/reports/loanPayoff": "./src/components/reports/loanPayoff.ts",
     "#components/reports/useClearedMonthlySums": "./src/components/reports/useClearedMonthlySums.ts",

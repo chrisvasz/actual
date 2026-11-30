@@ -18,6 +18,7 @@ const pooled: FiAccount = {
   annualReturn: 6,
   withdrawalRate: 4,
   afterTax: 1,
+  feeRate: 0,
 };
 
 const base = {
@@ -138,6 +139,7 @@ describe('fiAccountOf', () => {
       annualReturn: 7,
       withdrawalRate: 3.5,
       afterTax: 0.85,
+      feeRate: 0,
     });
   });
 
@@ -157,6 +159,7 @@ describe('fiAccountOf', () => {
       annualReturn: DEFAULT_RETURN,
       withdrawalRate: 4,
       afterTax: 1,
+      feeRate: 0,
     });
   });
 });
@@ -166,6 +169,7 @@ describe('employer match', () => {
     id: 'k',
     kind: '401k',
     contribution_payee: 'payroll',
+    match_payee: 'employer',
     employer_match: null,
   } as AccountEntity;
   const deposits = [
@@ -175,8 +179,8 @@ describe('employer match', () => {
     { account: 'other', payee: 'employer', amount: 900_000 },
   ];
 
-  it("counts other payees' deposits over the last 12 months", () => {
-    expect(yearlyMatchOf(k401, deposits)).toBe(600_000);
+  it("counts the match payee's deposits over the last 12 months", () => {
+    expect(yearlyMatchOf(k401, deposits)).toBe(500_000);
   });
 
   it('uses the set match over the deposits', () => {
@@ -185,10 +189,8 @@ describe('employer match', () => {
     );
   });
 
-  it("can't tell the match apart without a contribution payee", () => {
-    expect(yearlyMatchOf({ ...k401, contribution_payee: null }, deposits)).toBe(
-      0,
-    );
+  it("can't tell the match apart without a match payee", () => {
+    expect(yearlyMatchOf({ ...k401, match_payee: null }, deposits)).toBe(0);
   });
 
   it('is 0 for accounts other than a 401(k)', () => {
@@ -205,6 +207,27 @@ describe('employer match', () => {
       withdrawal_tax_rate: null,
     } as AccountEntity;
     expect(fiAccountOf(account, 0, 600_000).monthlyDeposit).toBe(250_000);
+  });
+});
+
+describe('fees', () => {
+  it('are kept apart from the return', () => {
+    const account = { kind: '401k', expected_return: 6 } as AccountEntity;
+    expect(fiAccountOf(account, 0, 0, 0.25)).toMatchObject({
+      annualReturn: 6,
+      feeRate: 0.25,
+    });
+  });
+
+  it('still come off a typed return', () => {
+    const withFees = { ...pooled, feeRate: 1 };
+    const [overridden] = withOverrides([withFees], { annualReturn: 6 });
+    const net = projectFi({ ...base, accounts: [overridden] });
+    const gross = projectFi({
+      ...base,
+      accounts: [{ ...overridden, feeRate: 0 }],
+    });
+    expect(net.path[12]).toBeLessThan(gross.path[12]);
   });
 });
 

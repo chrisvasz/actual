@@ -659,8 +659,30 @@ export function mergePayees(target: DbPayee['id'], ids: Array<DbPayee['id']>) {
       update('payee_mapping', { id, targetId: target });
       delete_('payees', id);
     }
+
+    // An account's contribution, match and fee payees follow the merge, or
+    // they'd point at a deleted payee and stop matching anything
+    if (ids.length > 0) {
+      const placeholders = ids.map(() => '?').join(', ');
+      for (const field of ACCOUNT_PAYEE_FIELDS) {
+        const accounts = all<Pick<DbAccount, 'id'>>(
+          `SELECT id FROM accounts WHERE ${field} IN (${placeholders})`,
+          ids,
+        );
+        for (const account of accounts) {
+          update('accounts', { id: account.id, [field]: target });
+        }
+      }
+    }
   });
 }
+
+// The account settings that point at a payee
+const ACCOUNT_PAYEE_FIELDS = [
+  'contribution_payee',
+  'match_payee',
+  'fee_payee',
+] as const;
 
 export function getPayees() {
   return all<DbPayee & { name: DbAccount['name'] | DbPayee['name'] }>(`

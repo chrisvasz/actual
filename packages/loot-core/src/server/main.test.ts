@@ -61,7 +61,10 @@ async function createTestBudget(name, id = 'test-budget') {
   );
 }
 
-describe('Budgets', () => {
+// These copy a budget to disk, open it, run its migrations and flush it on
+// close. That takes ~120ms locally, but a CI runner's disk can stall for
+// seconds, which timed out the default 5s.
+describe('Budgets', { timeout: 20_000 }, () => {
   afterEach(async () => {
     fs._setDocumentDir(null);
     for (const id of ['test-budget', 'test-budget-2']) {

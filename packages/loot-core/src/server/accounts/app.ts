@@ -54,6 +54,8 @@ async function updateAccount({
   withdrawal_tax_rate,
   employer_match,
   match_payee,
+  fee_payee,
+  fee_rate,
 }: Pick<AccountEntity, 'id'> &
   Partial<
     Pick<
@@ -74,6 +76,8 @@ async function updateAccount({
       | 'withdrawal_tax_rate'
       | 'employer_match'
       | 'match_payee'
+      | 'fee_payee'
+      | 'fee_rate'
     >
   >) {
   db.update('accounts', {
@@ -94,6 +98,8 @@ async function updateAccount({
     ...(withdrawal_tax_rate !== undefined && { withdrawal_tax_rate }),
     ...(employer_match !== undefined && { employer_match }),
     ...(match_payee !== undefined && { match_payee }),
+    ...(fee_payee !== undefined && { fee_payee }),
+    ...(fee_rate !== undefined && { fee_rate }),
   });
   return {};
 }
@@ -132,6 +138,8 @@ function readAccounts(): AccountEntity[] {
         withdrawal_tax_rate: dbAccount.withdrawal_tax_rate ?? null,
         employer_match: dbAccount.employer_match ?? null,
         match_payee: dbAccount.match_payee ?? null,
+        fee_payee: dbAccount.fee_payee ?? null,
+        fee_rate: dbAccount.fee_rate ?? null,
       }) satisfies AccountEntity,
   );
 }
