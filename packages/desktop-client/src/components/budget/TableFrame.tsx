@@ -57,12 +57,25 @@ export function TableFrame({
           style={{
             position: 'absolute',
             top: 0,
+            bottom: 0,
+            left: TABLE_GUTTER,
+            right: TABLE_GUTTER,
+            borderRadius,
+            boxShadow: cover,
+          }}
+        />
+        <View
+          style={{
+            position: 'absolute',
+            top: 0,
             bottom,
             left: TABLE_GUTTER,
             right: TABLE_GUTTER,
             flexDirection: 'row',
             borderRadius,
-            boxShadow: hasShadow ? `${styles.cardShadow}, ${cover}` : cover,
+            boxShadow: hasShadow ? styles.cardShadow : undefined,
+            // Keep the shadow off the space below, so a border there keeps its color
+            clipPath: 'inset(-15px -15px 0)',
           }}
         >
           {hasMonthCard && (
