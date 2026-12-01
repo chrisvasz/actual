@@ -106,7 +106,6 @@ body:
         - Windows 10
         - Mac OSX
         - Linux
-        - Mobile Device
         - Other
     validations:
       required: false

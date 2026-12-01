@@ -1,7 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import ReactMarkdown from 'react-markdown';
 
-import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import type { CSSProperties } from '@actual-app/components/styles';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
@@ -40,8 +39,6 @@ export function Notes({
   onBlur,
   getStyle,
 }: NotesProps) {
-  const { isNarrowWidth } = useResponsive();
-
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -56,7 +53,8 @@ export function Notes({
       className={css({
         border: '1px solid ' + theme.buttonNormalBorder,
         padding: 7,
-        ...(!isNarrowWidth && { minWidth: 350, minHeight: 120 }),
+        minWidth: 350,
+        minHeight: 120,
         outline: 'none',
         backgroundColor: theme.tableBackground,
         color: theme.tableText,

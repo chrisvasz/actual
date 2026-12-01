@@ -100,20 +100,9 @@
   --color-menuAutoCompleteItemText: var(--color-menuItemText);
   --color-modalBackground: var(--palette-gray700);
   --color-modalBorder: var(--palette-gray200);
-  --color-mobileHeaderBackground: var(--palette-gray900);
-  --color-mobileHeaderText: var(--palette-purple200);
-  --color-mobileHeaderTextSubdued: var(--palette-gray200);
-  --color-mobileHeaderTextHover: rgba(200, 200, 200, 0.15);
-  --color-mobilePageBackground: var(--palette-gray900);
-  --color-mobileNavBackground: var(--palette-gray600);
-  --color-mobileNavItem: var(--palette-gray150);
-  --color-mobileNavItemSelected: var(--palette-purple200);
-  --color-mobileAccountShadow: var(--color-cardShadow);
-  --color-mobileAccountText: var(--palette-blue800);
-  --color-mobileTransactionSelected: var(--palette-purple300);
 
-  --color-mobileViewTheme: var(--color-mobileHeaderBackground);
-  --color-mobileConfigServerViewTheme: var(--palette-purple500);
+  --color-appThemeColor: var(--palette-gray900);
+  --color-managerThemeColor: var(--palette-purple500);
 
   --color-markdownNormal: var(--palette-purple700);
   --color-markdownDark: var(--palette-purple500);

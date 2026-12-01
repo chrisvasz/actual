@@ -1,13 +1,11 @@
 // @ts-strict-ignore
 import React, { useState } from 'react';
-import type { CSSProperties, FormEvent } from 'react';
+import type { FormEvent } from 'react';
 import { Form } from 'react-aria-components';
 
 import { Button } from '@actual-app/components/button';
 import { FormError } from '@actual-app/components/form-error';
-import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import { Paragraph } from '@actual-app/components/paragraph';
-import { styles } from '@actual-app/components/styles';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
@@ -21,9 +19,7 @@ import { Link } from '#components/common/Link';
 import { Modal, ModalCloseButton, ModalHeader } from '#components/common/Modal';
 import { useAccounts } from '#hooks/useAccounts';
 import { useCategories } from '#hooks/useCategories';
-import { pushModal } from '#modals/modalsSlice';
 import type { Modal as ModalType } from '#modals/modalsSlice';
-import { useDispatch } from '#redux';
 
 function needsCategory(
   account: AccountEntity,
@@ -50,17 +46,13 @@ export function CloseAccountModal({
 }: CloseAccountModalProps) {
   const allAccounts = useAccounts();
   const accounts = allAccounts.filter(a => a.closed === 0);
-  const { grouped: categoryGroups, list: categories } = useCategories();
+  const { grouped: categoryGroups } = useCategories();
   const [loading, setLoading] = useState(false);
   const [transferAccountId, setTransferAccountId] = useState('');
-  const transferAccount = accounts.find(a => a.id === transferAccountId);
   const [categoryId, setCategoryId] = useState('');
-  const category = categories.find(c => c.id === categoryId);
 
   const [transferError, setTransferError] = useState(false);
   const [categoryError, setCategoryError] = useState(false);
-  const dispatch = useDispatch();
-  const { isNarrowWidth } = useResponsive();
 
   const onSelectAccount = accId => {
     setTransferAccountId(accId);
@@ -75,14 +67,6 @@ export function CloseAccountModal({
       setCategoryError(false);
     }
   };
-
-  const narrowStyle: CSSProperties = isNarrowWidth
-    ? {
-        userSelect: 'none',
-        height: styles.mobileMinHeight,
-        ...styles.mediumText,
-      }
-    : {};
 
   const closeAccount = useCloseAccount();
 
@@ -162,26 +146,6 @@ export function CloseAccountModal({
                       inputProps={{
                         placeholder: 'Select account...',
                         autoFocus: true,
-                        ...(isNarrowWidth && {
-                          value: transferAccount?.name || '',
-                          style: {
-                            ...narrowStyle,
-                          },
-                          onClick: () => {
-                            dispatch(
-                              pushModal({
-                                modal: {
-                                  name: 'account-autocomplete',
-                                  options: {
-                                    includeClosedAccounts: false,
-                                    hiddenAccounts: [account.id],
-                                    onSelect: onSelectAccount,
-                                  },
-                                },
-                              }),
-                            );
-                          },
-                        }),
                       }}
                       onSelect={onSelectAccount}
                     />
@@ -206,26 +170,6 @@ export function CloseAccountModal({
                         value={categoryId}
                         inputProps={{
                           placeholder: 'Select category...',
-                          ...(isNarrowWidth && {
-                            value: category?.name || '',
-                            style: {
-                              ...narrowStyle,
-                            },
-                            onClick: () => {
-                              dispatch(
-                                pushModal({
-                                  modal: {
-                                    name: 'category-autocomplete',
-                                    options: {
-                                      categoryGroups,
-                                      showHiddenCategories: true,
-                                      onSelect: onSelectCategory,
-                                    },
-                                  },
-                                }),
-                              );
-                            },
-                          }),
                         }}
                         onSelect={onSelectCategory}
                       />
@@ -272,19 +216,12 @@ export function CloseAccountModal({
                 <Button
                   style={{
                     marginRight: 10,
-                    height: isNarrowWidth ? styles.mobileMinHeight : undefined,
                   }}
                   onPress={() => state.close()}
                 >
                   Cancel
                 </Button>
-                <Button
-                  type="submit"
-                  variant="primary"
-                  style={{
-                    height: isNarrowWidth ? styles.mobileMinHeight : undefined,
-                  }}
-                >
+                <Button type="submit" variant="primary" style={{}}>
                   Close Account
                 </Button>
               </View>

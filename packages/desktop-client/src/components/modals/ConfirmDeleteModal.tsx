@@ -1,10 +1,8 @@
 import React from 'react';
 
 import { Button } from '@actual-app/components/button';
-import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import { InitialFocus } from '@actual-app/components/initial-focus';
 import { Paragraph } from '@actual-app/components/paragraph';
-import { styles } from '@actual-app/components/styles';
 import { View } from '@actual-app/components/view';
 
 import { Modal, ModalCloseButton, ModalHeader } from '#components/common/Modal';
@@ -19,13 +17,6 @@ export function ConfirmDeleteModal({
   message,
   onConfirm,
 }: ConfirmDeleteModalProps) {
-  const { isNarrowWidth } = useResponsive();
-  const narrowButtonStyle = isNarrowWidth
-    ? {
-        height: styles.mobileMinHeight,
-      }
-    : {};
-
   return (
     <Modal name="confirm-delete">
       {({ state }) => (
@@ -45,7 +36,6 @@ export function ConfirmDeleteModal({
               <Button
                 style={{
                   marginRight: 10,
-                  ...narrowButtonStyle,
                 }}
                 onPress={() => state.close()}
               >
@@ -54,7 +44,7 @@ export function ConfirmDeleteModal({
               <InitialFocus>
                 <Button
                   variant="primary"
-                  style={narrowButtonStyle}
+
                   onPress={() => {
                     onConfirm();
                     state.close();

@@ -1,8 +1,7 @@
 import { useRef, useState } from 'react';
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import { Button } from '@actual-app/components/button';
-import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import { Input } from '@actual-app/components/input';
 import { theme } from '@actual-app/components/theme';
 import { tokens } from '@actual-app/components/tokens';
@@ -14,22 +13,13 @@ import {
 } from '@actual-app/core/shared/util';
 import { format as formatDate, parse as parseDate, parseISO } from 'date-fns';
 
-import { NoteInsertHashButton } from '#components/autocomplete/NoteInsertHashButton';
 import { NoteTagAutocomplete } from '#components/autocomplete/NoteTagAutocomplete';
-import { InputField } from '#components/common/FormFields';
-import { Modal, ModalCloseButton, ModalHeader } from '#components/common/Modal';
+import { Modal } from '#components/common/Modal';
 import { SectionLabel } from '#components/forms';
 import { LabeledCheckbox } from '#components/forms/LabeledCheckbox';
 import { DateSelect } from '#components/select/DateSelect';
 import { useDateFormat } from '#hooks/useDateFormat';
 import type { Modal as ModalType } from '#modals/modalsSlice';
-
-const itemStyle: CSSProperties = {
-  fontSize: 17,
-  fontWeight: 400,
-  paddingTop: 8,
-  paddingBottom: 8,
-};
 
 type NoteAmendValue = Parameters<EditFieldModalProps['onSubmit']>[1];
 type NoteAmendMode = NonNullable<
@@ -82,15 +72,10 @@ export function EditFieldModal({
     }
   }
 
-  const { isNarrowWidth } = useResponsive();
   let label: string;
   let editor: (props: { close: () => void }) => ReactNode;
   let width: string | undefined;
   let height: number | 'auto' = 275;
-
-  const inputStyle: CSSProperties = {
-    ...(isNarrowWidth && itemStyle),
-  };
 
   const [noteAmend, onChangeMode] = useState<NoteAmendMode>('replace');
   const [noteFindReplace, setNoteFindReplace] = useState<
@@ -201,7 +186,6 @@ export function EditFieldModal({
                 onEnter={() => {
                   noteReplaceInputRef.current?.focus();
                 }}
-                style={inputStyle}
               />
               <Input
                 ref={noteReplaceInputRef}
@@ -229,33 +213,18 @@ export function EditFieldModal({
                   onSelectNote(noteFindReplace, noteAmend);
                   close();
                 }}
-                style={inputStyle}
               />
             </View>
           ) : (
             <>
-              {isNarrowWidth ? (
-                <InputField
-                  ref={noteInputRef}
-                  autoFocus
-                  iconEnd={<NoteInsertHashButton inputRef={noteInputRef} />}
-                  onEnter={value => {
-                    onSelectNote(value, noteAmend);
-                    close();
-                  }}
-                  style={inputStyle}
-                />
-              ) : (
-                <Input
-                  ref={noteInputRef}
-                  autoFocus
-                  onEnter={value => {
-                    onSelectNote(value, noteAmend);
-                    close();
-                  }}
-                  style={inputStyle}
-                />
-              )}
+              <Input
+                ref={noteInputRef}
+                autoFocus
+                onEnter={value => {
+                  onSelectNote(value, noteAmend);
+                  close();
+                }}
+              />
               <NoteTagAutocomplete inputRef={noteInputRef} />
             </>
           )}
@@ -271,7 +240,6 @@ export function EditFieldModal({
             onSelect(value);
             close();
           }}
-          style={inputStyle}
         />
       );
       break;
@@ -283,13 +251,11 @@ export function EditFieldModal({
   return (
     <Modal
       name="edit-field"
-      noAnimation={!isNarrowWidth}
+      noAnimation
       onClose={onClose}
       containerProps={{
         style: {
-          height: isNarrowWidth
-            ? 'calc(var(--visual-viewport-height) * 0.85)'
-            : height,
+          height,
           padding: '15px 10px',
           ...(width && { width }),
           backgroundColor: theme.menuAutoCompleteBackground,
@@ -297,29 +263,19 @@ export function EditFieldModal({
       }}
     >
       {({ state }) => (
-        <>
-          {isNarrowWidth && (
-            <ModalHeader
-              title={label}
-              rightContent={<ModalCloseButton onPress={() => state.close()} />}
-            />
-          )}
-          <View>
-            {!isNarrowWidth && (
-              <SectionLabel
-                title={label}
-                style={{
-                  alignSelf: 'center',
-                  color: theme.menuAutoCompleteText,
-                  marginBottom: 10,
-                }}
-              />
-            )}
-            <View style={{ flex: 1 }}>
-              {editor({ close: () => state.close() })}
-            </View>
+        <View>
+          <SectionLabel
+            title={label}
+            style={{
+              alignSelf: 'center',
+              color: theme.menuAutoCompleteText,
+              marginBottom: 10,
+            }}
+          />
+          <View style={{ flex: 1 }}>
+            {editor({ close: () => state.close() })}
           </View>
-        </>
+        </View>
       )}
     </Modal>
   );

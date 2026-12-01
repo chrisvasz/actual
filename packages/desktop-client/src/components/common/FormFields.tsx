@@ -23,7 +23,7 @@ export function FieldLabel({ title, flush, style }: FieldLabelProps) {
         marginTop: flush ? 0 : 25,
         fontSize: 14,
         color: theme.tableRowHeaderText,
-        padding: `0 ${styles.mobileEditingPadding}px`,
+        padding: `0 ${styles.largeControlPadding}px`,
         userSelect: 'none',
         ...style,
       }}
@@ -38,7 +38,7 @@ const valueStyle = {
   borderColor: theme.formInputBorder,
   marginLeft: 8,
   marginRight: 8,
-  height: styles.mobileMinHeight,
+  height: styles.largeControlHeight,
 };
 
 export const hideNativeDateIconClassName = css({

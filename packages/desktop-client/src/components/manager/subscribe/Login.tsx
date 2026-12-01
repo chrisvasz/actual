@@ -3,7 +3,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { Button, ButtonWithLoading } from '@actual-app/components/button';
-import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import { AnimatedLoading } from '@actual-app/components/icons/AnimatedLoading';
 import { SvgCheveronDown } from '@actual-app/components/icons/v1';
 import { BigInput } from '@actual-app/components/input';
@@ -28,7 +27,6 @@ import { Title, useBootstrapped } from './common';
 function PasswordLogin({ setError, dispatch }) {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const { isNarrowWidth } = useResponsive();
 
   async function onSubmitPassword() {
     if (password === '' || loading) {
@@ -53,7 +51,7 @@ function PasswordLogin({ setError, dispatch }) {
   return (
     <View
       style={{
-        flexDirection: isNarrowWidth ? 'column' : 'row',
+        flexDirection: 'row',
         marginTop: 5,
         gap: '1rem',
       }}
@@ -71,8 +69,7 @@ function PasswordLogin({ setError, dispatch }) {
         isLoading={loading}
         style={{
           fontSize: 15,
-          width: isNarrowWidth ? '100%' : 170,
-          ...(isNarrowWidth ? { padding: 10 } : null),
+          width: 170,
         }}
         onPress={onSubmitPassword}
       >
@@ -111,8 +108,6 @@ function HeaderLogin({ error }) {
 }
 
 export function Login() {
-  const { isNarrowWidth } = useResponsive();
-
   const dispatch = useDispatch();
   const defaultLoginMethod = useLoginMethod();
   const [method, setMethod] = useState(defaultLoginMethod);
@@ -210,7 +205,6 @@ export function Login() {
                 color: theme.pageTextLight,
                 paddingTop: 5,
                 width: 'fit-content',
-                ...(isNarrowWidth ? { padding: 10 } : null),
               }}
             >
               Select the login method <SvgCheveronDown width={12} height={12} />

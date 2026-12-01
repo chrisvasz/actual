@@ -2,13 +2,11 @@ import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { Button } from '@actual-app/components/button';
-import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import * as monthUtils from '@actual-app/core/shared/months';
 import { q } from '@actual-app/core/shared/query';
 
-import { Page } from '#components/Page';
 import { useLiveQuery } from '#hooks/useLiveQuery';
 
 import { ExpensesReport } from './ExpensesReport';
@@ -19,7 +17,6 @@ import { NetWorthReport } from './NetWorthReport';
 type ReportId = (typeof REPORT_SECTIONS)[number]['id'];
 
 export function Reports() {
-  const { isNarrowWidth } = useResponsive();
   const earliestMonth = useEarliestMonth(false);
   // Spending reports start with the budget: off-budget history, like an
   // imported 401(k), would only spread their averages over empty months
@@ -36,23 +33,6 @@ export function Reports() {
     fi: <FiReport earliestMonth={earliestBudgetMonth} />,
     'income-split': <IncomeSplitReport earliestMonth={earliestBudgetMonth} />,
   };
-
-  if (isNarrowWidth) {
-    return (
-      <Page header="Reports">
-        <View
-          data-testid="reports-page"
-          style={{ gap: 20, flexShrink: 0, paddingTop: 10, paddingBottom: 10 }}
-        >
-          {REPORT_SECTIONS.map(({ id }) => (
-            <View key={id} style={{ flexShrink: 0 }}>
-              {reportsById[id]}
-            </View>
-          ))}
-        </View>
-      </Page>
-    );
-  }
 
   // The report a reader is on: the last one whose top has passed a line a
   // third of the way down the scroll area, or the last report at the bottom

@@ -92,7 +92,6 @@ export type LocalPrefs = Partial<{
   'budget.categoryColumnWidth': number;
   'schedules.showCompleted': boolean;
   sidebarWidth: number;
-  'mobile.showSpentColumn': boolean;
   /** A preset key like `1Y`, or a custom range of `yyyy-MM` months */
   'reports.range': { preset: string } | { start: string; end: string };
   /** The months the runway report averages spending over, like `reports.range` */

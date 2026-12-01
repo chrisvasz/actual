@@ -1,6 +1,5 @@
 import type { JSX, Ref } from 'react';
 
-import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import { Input } from '@actual-app/components/input';
 import type { CSSProperties } from '@actual-app/components/styles';
 import { View } from '@actual-app/components/view';
@@ -22,8 +21,6 @@ import { DateSelect } from '#components/select/DateSelect';
 import { RecurringSchedulePicker } from '#components/select/RecurringSchedulePicker';
 import { useCategories } from '#hooks/useCategories';
 import { useDateFormat } from '#hooks/useDateFormat';
-import { pushModal } from '#modals/modalsSlice';
-import { useDispatch } from '#redux';
 
 import { AmountInput } from './AmountInput';
 import { PercentInput } from './PercentInput';
@@ -122,8 +119,6 @@ export const GenericInput = ({
   inputStyle,
   ...props
 }: GenericInputProps) => {
-  const dispatch = useDispatch();
-  const { isNarrowWidth } = useResponsive();
   const { grouped: categoryGroups } = useCategories();
   const dateFormat = useDateFormat() || 'MM/dd/yyyy';
 
@@ -150,33 +145,10 @@ export const GenericInput = ({
             <PayeeAutocomplete
               {...multiProps}
               showMakeTransfer={false}
-              openOnFocus={!isNarrowWidth}
-              updateOnValueChange={isNarrowWidth}
+              openOnFocus
               inputProps={{
                 ref,
                 ...(showPlaceholder ? { placeholder: 'nothing' } : null),
-                onClick: () => {
-                  if (!isNarrowWidth) {
-                    return;
-                  }
-
-                  dispatch(
-                    pushModal({
-                      modal: {
-                        name: 'payee-autocomplete',
-                        options: {
-                          onSelect: newValue => {
-                            if (props.multi === true) {
-                              props.onChange([...props.value, newValue]);
-                              return;
-                            }
-                            props.onChange(newValue);
-                          },
-                        },
-                      },
-                    }),
-                  );
-                },
               }}
             />
           );
@@ -192,35 +164,10 @@ export const GenericInput = ({
               content = (
                 <AccountAutocomplete
                   {...multiProps}
-                  openOnFocus={!isNarrowWidth}
-                  updateOnValueChange={isNarrowWidth}
+                  openOnFocus
                   inputProps={{
                     ref,
                     ...(showPlaceholder ? { placeholder: 'nothing' } : null),
-                    onClick: () => {
-                      if (!isNarrowWidth) {
-                        return;
-                      }
-
-                      dispatch(
-                        pushModal({
-                          modal: {
-                            name: 'account-autocomplete',
-                            options: {
-                              onSelect: newValue => {
-                                if (props.multi === true) {
-                                  props.onChange([...props.value, newValue]);
-                                  return;
-                                }
-                                props.onChange(newValue);
-                              },
-                              hiddenAccounts:
-                                props.multi === true ? props.value : undefined,
-                            },
-                          },
-                        }),
-                      );
-                    },
                   }}
                 />
               );
@@ -233,37 +180,11 @@ export const GenericInput = ({
             <CategoryAutocomplete
               {...multiProps}
               categoryGroups={categoryGroups}
-              openOnFocus={!isNarrowWidth}
-              updateOnValueChange={isNarrowWidth}
+              openOnFocus
               showHiddenCategories
               inputProps={{
                 ref,
                 ...(showPlaceholder ? { placeholder: 'nothing' } : null),
-                onClick: () => {
-                  if (!isNarrowWidth) {
-                    return;
-                  }
-
-                  dispatch(
-                    pushModal({
-                      modal: {
-                        name: 'category-autocomplete',
-                        options: {
-                          onSelect: newValue => {
-                            if (newValue === null) {
-                              return;
-                            }
-                            if (props.multi === true) {
-                              props.onChange([...props.value, newValue]);
-                              return;
-                            }
-                            props.onChange(newValue);
-                          },
-                        },
-                      },
-                    }),
-                  );
-                },
               }}
             />
           );
@@ -274,34 +195,11 @@ export const GenericInput = ({
             <CategoryGroupAutocomplete
               {...multiProps}
               categoryGroups={categoryGroups}
-              openOnFocus={!isNarrowWidth}
-              updateOnValueChange={isNarrowWidth}
+              openOnFocus
               showHiddenCategories
               inputProps={{
                 ref,
                 ...(showPlaceholder ? { placeholder: 'nothing' } : null),
-                onClick: () => {
-                  if (!isNarrowWidth) {
-                    return;
-                  }
-
-                  dispatch(
-                    pushModal({
-                      modal: {
-                        name: 'category-group-autocomplete',
-                        options: {
-                          onSelect: newValue => {
-                            if (props.multi === true) {
-                              props.onChange([...props.value, newValue]);
-                              return;
-                            }
-                            props.onChange(newValue);
-                          },
-                        },
-                      },
-                    }),
-                  );
-                },
               }}
             />
           );

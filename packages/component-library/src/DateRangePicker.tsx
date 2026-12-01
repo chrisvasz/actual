@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 
 import { Button } from '#Button';
-import { useResponsive } from '#hooks/useResponsive';
 import { Popover } from '#Popover';
 import type { CSSProperties } from '#styles';
 import { Text } from '#Text';
@@ -84,7 +83,6 @@ export function DateRangePicker({
   const effectiveMax = maxDate ?? NO_MAX;
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [isOpen, setIsOpen] = useState(false);
-  const { isNarrowWidth } = useResponsive();
 
   const allowsDay = granularities.includes('day');
   const showGranularityToggle = allowsDay && granularities.includes('month');
@@ -209,14 +207,13 @@ export function DateRangePicker({
         }}
         style={{ padding: 0 }}
       >
-        <View style={{ flexDirection: isNarrowWidth ? 'column' : 'row' }}>
+        <View style={{ flexDirection: 'row' }}>
           <View
             style={{
               padding: 15,
-              ...(hasSidebar &&
-                (isNarrowWidth
-                  ? { borderBottom: `1px solid ${theme.tableBorder}` }
-                  : { borderRight: `1px solid ${theme.tableBorder}` })),
+              ...(hasSidebar && {
+                borderRight: `1px solid ${theme.tableBorder}`,
+              }),
             }}
           >
             {isDay ? (

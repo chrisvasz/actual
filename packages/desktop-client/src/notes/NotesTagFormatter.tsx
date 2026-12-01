@@ -1,12 +1,8 @@
 import React, { Fragment } from 'react';
 
-import { useResponsive } from '@actual-app/components/hooks/useResponsive';
-
 import { DesktopLinkedNotes } from './DesktopLinkedNotes';
 import { DesktopTaggedNotes } from './DesktopTaggedNotes';
 import { parseNotes } from './linkParser';
-import { MobileLinkedNotes } from './MobileLinkedNotes';
-import { MobileTaggedNotes } from './MobileTaggedNotes';
 
 type NotesTagFormatterProps = {
   notes: string;
@@ -17,8 +13,6 @@ export function NotesTagFormatter({
   notes,
   onNotesTagClick,
 }: NotesTagFormatterProps) {
-  const { isNarrowWidth } = useResponsive();
-
   const segments = parseNotes(notes);
 
   return (
@@ -38,16 +32,6 @@ export function NotesTagFormatter({
             return <Fragment key={index}>{segment.content}</Fragment>;
 
           case 'tag':
-            if (isNarrowWidth) {
-              return (
-                <MobileTaggedNotes
-                  key={index}
-                  content={segment.content}
-                  tag={segment.tag}
-                  separator={separator}
-                />
-              );
-            }
             return (
               <DesktopTaggedNotes
                 key={index}
@@ -59,17 +43,6 @@ export function NotesTagFormatter({
             );
 
           case 'link':
-            if (isNarrowWidth) {
-              return (
-                <MobileLinkedNotes
-                  key={index}
-                  displayText={segment.displayText}
-                  url={segment.url}
-                  separator={separator}
-                  isFilePath={segment.isFilePath}
-                />
-              );
-            }
             return (
               <DesktopLinkedNotes
                 key={index}

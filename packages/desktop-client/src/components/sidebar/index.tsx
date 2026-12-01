@@ -1,6 +1,5 @@
 import React from 'react';
 
-import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import { View } from '@actual-app/components/view';
 import { useDebounceCallback } from 'usehooks-ts';
 
@@ -13,7 +12,6 @@ export function FloatableSidebar() {
   const [floatingSidebar] = useGlobalPref('floatingSidebar');
 
   const sidebar = useSidebar();
-  const { isNarrowWidth } = useResponsive();
 
   const sidebarShouldFloat = floatingSidebar || sidebar.alwaysFloats;
   const debouncedHideSidebar = useDebounceCallback(
@@ -21,7 +19,7 @@ export function FloatableSidebar() {
     350,
   );
 
-  return isNarrowWidth ? null : (
+  return (
     <View
       onMouseOver={
         sidebarShouldFloat

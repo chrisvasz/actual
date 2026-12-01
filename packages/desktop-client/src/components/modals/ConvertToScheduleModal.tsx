@@ -2,9 +2,7 @@ import React from 'react';
 
 import { Block } from '@actual-app/components/block';
 import { Button } from '@actual-app/components/button';
-import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import { InitialFocus } from '@actual-app/components/initial-focus';
-import { styles } from '@actual-app/components/styles';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 
@@ -22,13 +20,6 @@ export function ConvertToScheduleModal({
   daysUntilTransaction,
   upcomingDays,
 }: ConvertToScheduleModalProps) {
-  const { isNarrowWidth } = useResponsive();
-  const narrowButtonStyle = isNarrowWidth
-    ? {
-        height: styles.mobileMinHeight,
-      }
-    : {};
-
   return (
     <Modal
       name="convert-to-schedule"
@@ -65,8 +56,6 @@ export function ConvertToScheduleModal({
                 aria-label="Cancel"
                 style={{
                   marginRight: 10,
-                  ...narrowButtonStyle,
-                  ...(isNarrowWidth && { flex: 1 }),
                 }}
                 onPress={() => {
                   state.close();
@@ -79,10 +68,7 @@ export function ConvertToScheduleModal({
                 <Button
                   aria-label="Convert to Schedule"
                   variant="primary"
-                  style={{
-                    ...narrowButtonStyle,
-                    ...(isNarrowWidth && { flex: 1 }),
-                  }}
+                  style={{}}
                   onPress={() => {
                     state.close();
                     onConfirm();

@@ -2,7 +2,6 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import type { CSSProperties, Dispatch } from 'react';
 
 import { Button } from '@actual-app/components/button';
-import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import { SvgAdd, SvgSubtract } from '@actual-app/components/icons/v0';
 import { InitialFocus } from '@actual-app/components/initial-focus';
 import { Input } from '@actual-app/components/input';
@@ -18,7 +17,6 @@ import * as monthUtils from '@actual-app/core/shared/months';
 import type { RecurConfig, RecurPattern } from '@actual-app/core/types/models';
 import type { WithRequired } from '@actual-app/core/types/util';
 
-import { Modal } from '#components/common/Modal';
 import { Checkbox } from '#components/forms';
 import { useDateFormat } from '#hooks/useDateFormat';
 import { useLocale } from '#hooks/useLocale';
@@ -574,7 +572,6 @@ export function RecurringSchedulePicker({
   buttonStyle,
   onChange,
 }: RecurringSchedulePickerProps) {
-  const { isNarrowWidth } = useResponsive();
   const triggerRef = useRef(null);
   const [isOpen, setIsOpen] = useState(false);
   const dateFormat = useDateFormat() || 'MM/dd/yyyy';
@@ -608,30 +605,20 @@ export function RecurringSchedulePicker({
         {value ? recurringDescription : 'No recurring date'}
       </Button>
 
-      {isNarrowWidth ? (
-        <Modal
-          name="recurring-schedule-picker"
-          isOpen={isOpen}
-          onClose={() => setIsOpen(false)}
-        >
-          {tooltip}
-        </Modal>
-      ) : (
-        <Popover
-          triggerRef={triggerRef}
-          style={{
-            padding: 10,
-            minWidth: 380,
-            width: 'auto',
-            maxWidth: '100%',
-          }}
-          placement="bottom start"
-          isOpen={isOpen}
-          onOpenChange={() => setIsOpen(false)}
-        >
-          {tooltip}
-        </Popover>
-      )}
+      <Popover
+        triggerRef={triggerRef}
+        style={{
+          padding: 10,
+          minWidth: 380,
+          width: 'auto',
+          maxWidth: '100%',
+        }}
+        placement="bottom start"
+        isOpen={isOpen}
+        onOpenChange={() => setIsOpen(false)}
+      >
+        {tooltip}
+      </Popover>
     </View>
   );
 }

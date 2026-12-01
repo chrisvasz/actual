@@ -50,7 +50,7 @@ function Version() {
 }
 
 export function ManagementApp() {
-  useMetaThemeColor(theme.mobileConfigServerViewTheme);
+  useMetaThemeColor(theme.managerThemeColor);
 
   const files = useSelector(state => state.budgetfiles.allFiles);
   const isLoading = useSelector(state => state.app.loadingText !== null);

@@ -2,43 +2,27 @@
 import React, { Fragment, useEffect, useEffectEvent } from 'react';
 import { useLocation } from 'react-router';
 
-import * as monthUtils from '@actual-app/core/shared/months';
-
 import { useMetadataPref } from '#hooks/useMetadataPref';
 import { useModalState } from '#hooks/useModalState';
-import { SheetNameProvider } from '#hooks/useSheetName';
 import { closeModal } from '#modals/modalsSlice';
 import { useDispatch } from '#redux';
 
 import { AccountAutocompleteModal } from './modals/AccountAutocompleteModal';
 import { AccountDetailsModal } from './modals/AccountDetailsModal';
 import { AccountGroupsModal } from './modals/AccountGroupsModal';
-import { AccountMenuModal } from './modals/AccountMenuModal';
-import { BudgetPageMenuModal } from './modals/BudgetPageMenuModal';
 import { CategoryAutocompleteModal } from './modals/CategoryAutocompleteModal';
-import { CategoryGroupAutocompleteModal } from './modals/CategoryGroupAutocompleteModal';
-import { CategoryGroupMenuModal } from './modals/CategoryGroupMenuModal';
-import { CategoryMenuModal } from './modals/CategoryMenuModal';
 import { CloseAccountModal } from './modals/CloseAccountModal';
 import { ConfirmCategoryDeleteModal } from './modals/ConfirmCategoryDeleteModal';
 import { ConfirmDeleteModal } from './modals/ConfirmDeleteModal';
 import { ConfirmPayeesMergeModal } from './modals/ConfirmPayeesMergeModal';
 import { ConfirmTransactionEditModal } from './modals/ConfirmTransactionEditModal';
 import { ConvertToScheduleModal } from './modals/ConvertToScheduleModal';
-import { CoverModal } from './modals/CoverModal';
 import { CreateEncryptionKeyModal } from './modals/CreateEncryptionKeyModal';
 import { CreateLocalAccountModal } from './modals/CreateLocalAccountModal';
 import { EditFieldModal } from './modals/EditFieldModal';
 import { EditPolicyModal } from './modals/EditPolicyModal';
 import { EditRuleModal } from './modals/EditRuleModal';
-import { EnvelopeBalanceMenuModal } from './modals/EnvelopeBalanceMenuModal';
-import { EnvelopeBudgetMenuModal } from './modals/EnvelopeBudgetMenuModal';
-import { EnvelopeBudgetMonthMenuModal } from './modals/EnvelopeBudgetMonthMenuModal';
-import { EnvelopeBudgetSummaryModal } from './modals/EnvelopeBudgetSummaryModal';
-import { EnvelopeIncomeBalanceMenuModal } from './modals/EnvelopeIncomeBalanceMenuModal';
-import { EnvelopeToBudgetMenuModal } from './modals/EnvelopeToBudgetMenuModal';
 import { FixEncryptionKeyModal } from './modals/FixEncryptionKeyModal';
-import { HoldBufferModal } from './modals/HoldBufferModal';
 import { ImportTransactionsModal } from './modals/ImportTransactionsModal';
 import { KeyboardShortcutModal } from './modals/KeyboardShortcutModal';
 import { LoadBackupModal } from './modals/LoadBackupModal';
@@ -47,14 +31,10 @@ import { DuplicateFileModal } from './modals/manager/DuplicateFileModal';
 import { ImportActualModal } from './modals/manager/ImportActualModal';
 import { ManageRulesModal } from './modals/ManageRulesModal';
 import { MergeUnusedPayeesModal } from './modals/MergeUnusedPayeesModal';
-import { NewCategoryGroupModal } from './modals/NewCategoryGroupModal';
 import { NewCategoryModal } from './modals/NewCategoryModal';
-import { NotesModal } from './modals/NotesModal';
 import { OutOfSyncMigrationsModal } from './modals/OutOfSyncMigrationsModal';
 import { PayeeAutocompleteModal } from './modals/PayeeAutocompleteModal';
-import { ScheduledTransactionMenuModal } from './modals/ScheduledTransactionMenuModal';
 import { TransactionTableColumnsModal } from './modals/TransactionTableColumnsModal';
-import { TransferModal } from './modals/TransferModal';
 import { CategoryLearning } from './payees/CategoryLearning';
 import { DiscoverSchedules } from './schedules/DiscoverSchedules';
 import { PostsOfflineNotification } from './schedules/PostsOfflineNotification';
@@ -154,11 +134,6 @@ export function Modals() {
         case 'category-autocomplete':
           return <CategoryAutocompleteModal key={key} {...modal.options} />;
 
-        case 'category-group-autocomplete':
-          return (
-            <CategoryGroupAutocompleteModal key={key} {...modal.options} />
-          );
-
         case 'account-autocomplete':
           return <AccountAutocompleteModal key={key} {...modal.options} />;
 
@@ -170,19 +145,6 @@ export function Modals() {
 
         case 'new-category':
           return <NewCategoryModal key={key} {...modal.options} />;
-
-        case 'new-category-group':
-          return <NewCategoryGroupModal key={key} {...modal.options} />;
-
-        case 'envelope-budget-summary':
-          return (
-            <SheetNameProvider
-              key={key}
-              name={monthUtils.sheetForMonth(modal.options.month)}
-            >
-              <EnvelopeBudgetSummaryModal key={key} {...modal.options} />
-            </SheetNameProvider>
-          );
 
         case 'schedule-edit':
           return <ScheduleEditModal key={key} {...modal.options} />;
@@ -198,90 +160,6 @@ export function Modals() {
 
         case 'schedule-posts-offline-notification':
           return <PostsOfflineNotification key={key} />;
-
-        case 'account-menu':
-          return <AccountMenuModal key={key} {...modal.options} />;
-
-        case 'category-menu':
-          return <CategoryMenuModal key={key} {...modal.options} />;
-
-        case 'envelope-budget-menu':
-          return (
-            <SheetNameProvider
-              key={key}
-              name={monthUtils.sheetForMonth(modal.options.month)}
-            >
-              <EnvelopeBudgetMenuModal {...modal.options} />
-            </SheetNameProvider>
-          );
-
-        case 'category-group-menu':
-          return <CategoryGroupMenuModal key={key} {...modal.options} />;
-
-        case 'notes':
-          return <NotesModal key={key} {...modal.options} />;
-
-        case 'envelope-balance-menu':
-          return (
-            <SheetNameProvider
-              key={key}
-              name={monthUtils.sheetForMonth(modal.options.month)}
-            >
-              <EnvelopeBalanceMenuModal {...modal.options} />
-            </SheetNameProvider>
-          );
-
-        case 'envelope-income-balance-menu':
-          return (
-            <SheetNameProvider
-              key={key}
-              name={monthUtils.sheetForMonth(modal.options.month)}
-            >
-              <EnvelopeIncomeBalanceMenuModal {...modal.options} />
-            </SheetNameProvider>
-          );
-
-        case 'envelope-summary-to-budget-menu':
-          return (
-            <SheetNameProvider
-              key={key}
-              name={monthUtils.sheetForMonth(modal.options.month)}
-            >
-              <EnvelopeToBudgetMenuModal {...modal.options} />
-            </SheetNameProvider>
-          );
-
-        case 'hold-buffer':
-          return (
-            <SheetNameProvider
-              key={key}
-              name={monthUtils.sheetForMonth(modal.options.month)}
-            >
-              <HoldBufferModal {...modal.options} />
-            </SheetNameProvider>
-          );
-
-        case 'transfer':
-          return <TransferModal key={key} {...modal.options} />;
-
-        case 'cover':
-          return <CoverModal key={key} {...modal.options} />;
-
-        case 'scheduled-transaction-menu':
-          return <ScheduledTransactionMenuModal key={key} {...modal.options} />;
-
-        case 'budget-page-menu':
-          return <BudgetPageMenuModal key={key} {...modal.options} />;
-
-        case 'envelope-budget-month-menu':
-          return (
-            <SheetNameProvider
-              key={key}
-              name={monthUtils.sheetForMonth(modal.options.month)}
-            >
-              <EnvelopeBudgetMonthMenuModal {...modal.options} />
-            </SheetNameProvider>
-          );
 
         case 'delete-budget':
           return <DeleteFileModal key={key} {...modal.options} />;

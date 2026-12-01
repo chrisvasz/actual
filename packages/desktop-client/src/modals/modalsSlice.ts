@@ -1,13 +1,11 @@
 import { send } from '@actual-app/core/platform/client/connection';
 import { readSync } from '@actual-app/core/platform/client/live-reads';
-import type { IntegerAmount } from '@actual-app/core/shared/util';
 import type { File } from '@actual-app/core/types/file';
 import type {
   AccountEntity,
   CategoryEntity,
   CategoryGroupEntity,
   NewRuleEntity,
-  NoteEntity,
   PolicyEntity,
   RuleEntity,
   ScheduleEntity,
@@ -191,25 +189,11 @@ export type Modal =
   | {
       name: 'category-autocomplete';
       options: {
-        title?: string;
         categoryGroups?: CategoryGroupEntity[];
         onSelect: (categoryId: string | null, categoryName: string) => void;
         month?: string | undefined;
         showHiddenCategories?: boolean;
         showNoneOption?: boolean;
-        closeOnSelect?: boolean;
-        clearOnSelect?: boolean;
-        onClose?: () => void;
-      };
-    }
-  | {
-      name: 'category-group-autocomplete';
-      options: {
-        title?: string;
-        categoryGroups?: CategoryGroupEntity[];
-        onSelect: (categoryGroupId: string, categoryGroupName: string) => void;
-        month?: string | undefined;
-        showHiddenCategories?: boolean;
         closeOnSelect?: boolean;
         clearOnSelect?: boolean;
         onClose?: () => void;
@@ -230,12 +214,6 @@ export type Modal =
         onSelect: (payeeId: string) => void;
         importedPayee?: string;
         onClose?: () => void;
-      };
-    }
-  | {
-      name: 'budget-summary';
-      options: {
-        month: string;
       };
     }
   | {
@@ -260,183 +238,10 @@ export type Modal =
       name: 'schedule-posts-offline-notification';
     }
   | {
-      name: 'account-menu';
-      options: {
-        accountId: AccountEntity['id'];
-        onSave: (account: AccountEntity) => void;
-        onCloseAccount: (accountId: AccountEntity['id']) => void;
-        onReopenAccount: (accountId: AccountEntity['id']) => void;
-        onEditNotes: (id: NoteEntity['id']) => void;
-        onClose?: () => void;
-        onReconcile?: () => void;
-        onToggleRunningBalance?: () => void;
-        onToggleReconciled?: () => void;
-      };
-    }
-  | {
-      name: 'category-menu';
-      options: {
-        categoryId: CategoryEntity['id'];
-        onSave: (category: CategoryEntity) => void;
-        onEditNotes: (id: NoteEntity['id']) => void;
-        onDelete: (categoryId: CategoryEntity['id']) => void;
-        onToggleVisibility: (categoryId: CategoryEntity['id']) => void;
-        onClose?: () => void;
-      };
-    }
-  | {
-      name: 'envelope-budget-menu';
-      options: {
-        categoryId: CategoryEntity['id'];
-        month: string;
-        onUpdateBudget: (amount: number) => void;
-        onCopyLastMonthAverage: () => void;
-        onSetMonthsAverage: (numberOfMonths: number) => void;
-      };
-    }
-  | {
-      name: 'category-group-menu';
-      options: {
-        groupId: CategoryGroupEntity['id'];
-        onSave: (group: CategoryGroupEntity) => void;
-        onAddCategory: (
-          groupId: CategoryGroupEntity['id'],
-          isIncome: CategoryGroupEntity['is_income'],
-        ) => void;
-        onEditNotes: (id: NoteEntity['id']) => void;
-        onDelete: (groupId: CategoryGroupEntity['id']) => void;
-        onToggleVisibility: (groupId: CategoryGroupEntity['id']) => void;
-        onClose?: () => void;
-        onSortCategories?: (
-          groupId: CategoryGroupEntity['id'],
-          direction: 'asc' | 'desc',
-        ) => void;
-      };
-    }
-  | {
-      name: 'notes';
-      options: {
-        id: NoteEntity['id'];
-        name: string;
-        onSave: (id: NoteEntity['id'], contents: string) => void;
-      };
-    }
-  | {
-      name: 'envelope-budget-summary';
-      options: {
-        month: string;
-        onBudgetAction: (
-          month: string,
-          type: string,
-          args?: unknown,
-        ) => Promise<void>;
-      };
-    }
-  | {
-      name: 'new-category-group';
-      options: {
-        onValidate?: (value: string) => string | null;
-        onSubmit: (value: string) => Promise<void>;
-      };
-    }
-  | {
       name: 'new-category';
       options: {
         onValidate?: (value: string) => string | null;
         onSubmit: (value: string) => Promise<void>;
-      };
-    }
-  | {
-      name: 'envelope-balance-menu';
-      options: {
-        categoryId: CategoryEntity['id'];
-        month: string;
-        onCarryover?: (carryover: boolean) => void;
-        onTransfer?: () => void;
-        onCover?: () => void;
-      };
-    }
-  | {
-      name: 'envelope-income-balance-menu';
-      options: {
-        categoryId: CategoryEntity['id'];
-        month: string;
-        onCarryover: (carryover: boolean) => void;
-        onShowActivity: () => void;
-      };
-    }
-  | {
-      name: 'envelope-summary-to-budget-menu';
-      options: {
-        month: string;
-        onTransfer: () => void;
-        onCover: () => void;
-        onHoldBuffer: () => void;
-        onResetHoldBuffer: () => void;
-        onBudgetAction: (month: string, action: string, arg?: unknown) => void;
-      };
-    }
-  | {
-      name: 'transfer';
-      options: {
-        title: string;
-        amount: IntegerAmount;
-        categoryId?: CategoryEntity['id'];
-        month: string;
-        onSubmit: (
-          amount: IntegerAmount,
-          toCategoryId: CategoryEntity['id'],
-        ) => void;
-        showToBeBudgeted?: boolean;
-      };
-    }
-  | {
-      name: 'cover';
-      options: {
-        title: string;
-        amount?: IntegerAmount | null;
-        categoryId?: CategoryEntity['id'];
-        month: string;
-        showToBeBudgeted?: boolean;
-        onSubmit: (
-          amount: IntegerAmount,
-          fromCategoryId: CategoryEntity['id'],
-        ) => void;
-      };
-    }
-  | {
-      name: 'hold-buffer';
-      options: {
-        month: string;
-        onSubmit: (amount: number) => void;
-      };
-    }
-  | {
-      name: 'scheduled-transaction-menu';
-      options: {
-        transactionId: TransactionEntity['id'];
-        onPost: (
-          transactionId: TransactionEntity['id'],
-          today?: boolean,
-        ) => void;
-        onSkip: (transactionId: TransactionEntity['id']) => void;
-        onComplete: (transactionId: TransactionEntity['id']) => void;
-      };
-    }
-  | {
-      name: 'budget-page-menu';
-      options: {
-        onAddCategoryGroup: () => void;
-        onToggleHiddenCategories: () => void;
-        onSwitchBudgetFile: () => void;
-      };
-    }
-  | {
-      name: 'envelope-budget-month-menu';
-      options: {
-        month: string;
-        onBudgetAction: (month: string, action: string, arg?: unknown) => void;
-        onEditNotes: (id: NoteEntity['id']) => void;
       };
     }
   | {

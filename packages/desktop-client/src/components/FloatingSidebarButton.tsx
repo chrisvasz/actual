@@ -1,7 +1,6 @@
 import React from 'react';
 
 import { Button } from '@actual-app/components/button';
-import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import { SvgNavigationMenu } from '@actual-app/components/icons/v2';
 import { View } from '@actual-app/components/view';
 
@@ -19,9 +18,8 @@ export const FLOATING_SIDEBAR_BUTTON_ATTR = 'data-floating-sidebar-button';
  */
 export function FloatingSidebarButton() {
   const sidebar = useSidebar();
-  const { isNarrowWidth } = useResponsive();
 
-  if (isNarrowWidth || !sidebar.floating) {
+  if (!sidebar.floating) {
     return null;
   }
 

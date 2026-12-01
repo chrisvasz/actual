@@ -40,7 +40,6 @@ const syncNotifications: Partial<
 };
 
 export function listenForSyncEvent(store: AppStore) {
-  // TODO: Should this run on mobile too?
   const unlistenUnauthorized = listen('sync-event', async ({ type }) => {
     if (type === 'unauthorized') {
       store.dispatch(

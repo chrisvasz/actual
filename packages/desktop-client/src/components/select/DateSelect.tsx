@@ -25,7 +25,6 @@ import {
   I18nProvider,
 } from 'react-aria-components';
 
-import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import {
   SvgCheveronLeft,
   SvgCheveronRight,
@@ -47,7 +46,6 @@ import { css } from '@emotion/css';
 import { CalendarDate, isSameMonth } from '@internationalized/date';
 import { addDays, format, isValid, parse, parseISO, subDays } from 'date-fns';
 
-import { InputField } from '#components/common/FormFields';
 import { LabeledCheckbox } from '#components/forms/LabeledCheckbox';
 import { useLanguage } from '#hooks/useLocale';
 import { useMergedRefs } from '#hooks/useMergedRefs';
@@ -330,7 +328,7 @@ type DateSelectProps = {
   onTransferDateSyncChange?: (checked: boolean) => void;
 };
 
-function DateSelectDesktop({
+export function DateSelect({
   id,
   containerProps,
   inputProps,
@@ -585,32 +583,4 @@ function DateSelectDesktop({
       )}
     </View>
   );
-}
-
-function DateSelectMobile(props: DateSelectProps) {
-  const { style: inputStyle, ...restInputProps } = props.inputProps ?? {};
-  return (
-    <View>
-      <InputField
-        id={props.id}
-        type="date"
-        value={props.value ?? ''}
-        onChange={event => {
-          props.onSelect(event.target.value);
-        }}
-        style={{ height: 28, ...inputStyle }}
-        {...restInputProps}
-      />
-    </View>
-  );
-}
-
-export function DateSelect(props: DateSelectProps) {
-  const { isNarrowWidth } = useResponsive();
-
-  if (isNarrowWidth) {
-    return <DateSelectMobile {...props} />;
-  }
-
-  return <DateSelectDesktop {...props} />;
 }

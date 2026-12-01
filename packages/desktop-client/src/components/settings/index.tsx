@@ -1,9 +1,6 @@
 import React, { useEffect } from 'react';
 import type { ReactNode } from 'react';
 
-import { Button } from '@actual-app/components/button';
-import { useResponsive } from '@actual-app/components/hooks/useResponsive';
-import { Input } from '@actual-app/components/input';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { tokens } from '@actual-app/components/tokens';
@@ -12,9 +9,8 @@ import { listen } from '@actual-app/core/platform/client/connection';
 import { css } from '@emotion/css';
 
 import { getLatestAppVersion } from '#app/appSlice';
-import { closeBudget } from '#budgetfiles/budgetfilesSlice';
 import { Link } from '#components/common/Link';
-import { Checkbox, FormField, FormLabel } from '#components/forms';
+import { Checkbox } from '#components/forms';
 import { Page } from '#components/Page';
 import { useServerVersion } from '#components/ServerContext';
 import { useFeatureFlag } from '#hooks/useFeatureFlag';
@@ -167,13 +163,8 @@ function AdvancedAbout() {
 
 export function Settings() {
   const [floatingSidebar] = useGlobalPref('floatingSidebar');
-  const [budgetName] = useMetadataPref('budgetName');
   const dispatch = useDispatch();
   const isCurrencyExperimentalEnabled = useFeatureFlag('currency');
-
-  const onCloseBudget = () => {
-    void dispatch(closeBudget());
-  };
 
   useEffect(() => {
     const unlisten = listen('prefs-updated', () => {
@@ -190,13 +181,11 @@ export function Settings() {
     }
   }, [dispatch, isCurrencyExperimentalEnabled]);
 
-  const { isNarrowWidth } = useResponsive();
-
   return (
     <Page
       header="Settings"
       style={{
-        marginInline: floatingSidebar && !isNarrowWidth ? 'auto' : 0,
+        marginInline: floatingSidebar ? 'auto' : 0,
       }}
     >
       <View
@@ -209,29 +198,6 @@ export function Settings() {
           gap: 30,
         }}
       >
-        {isNarrowWidth && (
-          <View
-            style={{
-              gap: 10,
-              flexDirection: 'row',
-              alignItems: 'flex-end',
-              width: '100%',
-            }}
-          >
-            {/* The only spot to close a budget on mobile */}
-            <FormField style={{ flex: 1 }}>
-              <FormLabel title="Budget name" />
-              <Input
-                value={budgetName}
-                disabled
-                style={{ color: theme.buttonNormalDisabledText }}
-              />
-            </FormField>
-            <Button onPress={onCloseBudget} style={{ flexShrink: 0 }}>
-              Switch file
-            </Button>
-          </View>
-        )}
         <DeployedCommit />
         <About />
         <ServerSettings />

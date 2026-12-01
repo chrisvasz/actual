@@ -3,11 +3,9 @@ import React, { useState } from 'react';
 import { Form } from 'react-aria-components';
 
 import { ButtonWithLoading } from '@actual-app/components/button';
-import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import { InitialFocus } from '@actual-app/components/initial-focus';
 import { Input } from '@actual-app/components/input';
 import { Paragraph } from '@actual-app/components/paragraph';
-import { styles } from '@actual-app/components/styles';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
@@ -40,7 +38,6 @@ export function CreateEncryptionKeyModal({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const { isNarrowWidth } = useResponsive();
   const dispatch = useDispatch();
 
   const isRecreating = recreate;
@@ -177,8 +174,7 @@ export function CreateEncryptionKeyModal({
                 <Input
                   type={showPassword ? 'text' : 'password'}
                   style={{
-                    width: isNarrowWidth ? '100%' : '50%',
-                    height: isNarrowWidth ? styles.mobileMinHeight : undefined,
+                    width: '50%',
                   }}
                   onChangeValue={setPassword}
                 />
@@ -197,9 +193,7 @@ export function CreateEncryptionKeyModal({
             <ModalButtons style={{ marginTop: 20 }}>
               <ButtonWithLoading
                 type="submit"
-                style={{
-                  height: isNarrowWidth ? styles.mobileMinHeight : undefined,
-                }}
+                style={{}}
                 isLoading={loading}
                 variant="primary"
               >

@@ -3,7 +3,6 @@ import type { ComponentPropsWithoutRef, CSSProperties } from 'react';
 import { GridList, GridListItem } from 'react-aria-components';
 
 import { Button } from '@actual-app/components/button';
-import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import { AnimatedLoading } from '@actual-app/components/icons/AnimatedLoading';
 import {
   SvgCloudCheck,
@@ -443,12 +442,6 @@ export function BudgetFileSelection({
     : allFiles;
 
   const [creating, setCreating] = useState(false);
-  const { isNarrowWidth } = useResponsive();
-  const narrowButtonStyle = isNarrowWidth
-    ? {
-        height: styles.mobileMinHeight,
-      }
-    : {};
 
   const onCreate = ({ testMode = false } = {}) => {
     if (!creating) {
@@ -547,7 +540,6 @@ export function BudgetFileSelection({
           <Button
             variant="bare"
             style={{
-              ...narrowButtonStyle,
               marginLeft: 10,
               color: theme.pageTextLight,
             }}
@@ -562,7 +554,6 @@ export function BudgetFileSelection({
             variant="primary"
             onPress={() => onCreate()}
             style={{
-              ...narrowButtonStyle,
               marginLeft: 10,
             }}
           >
@@ -574,7 +565,6 @@ export function BudgetFileSelection({
               variant="primary"
               onPress={() => onCreate({ testMode: true })}
               style={{
-                ...narrowButtonStyle,
                 marginLeft: 10,
               }}
             >

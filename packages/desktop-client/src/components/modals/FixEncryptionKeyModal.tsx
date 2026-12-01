@@ -3,11 +3,9 @@ import React, { useState } from 'react';
 import { Form } from 'react-aria-components';
 
 import { Button, ButtonWithLoading } from '@actual-app/components/button';
-import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import { InitialFocus } from '@actual-app/components/initial-focus';
 import { BigInput } from '@actual-app/components/input';
 import { Paragraph } from '@actual-app/components/paragraph';
-import { styles } from '@actual-app/components/styles';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
@@ -37,7 +35,6 @@ export function FixEncryptionKeyModal({
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const { isNarrowWidth } = useResponsive();
 
   async function onUpdateKey(close: () => void) {
     if (password !== '' && !loading) {
@@ -132,8 +129,7 @@ export function FixEncryptionKeyModal({
                 <BigInput
                   type={showPassword ? 'text' : 'password'}
                   style={{
-                    width: isNarrowWidth ? '100%' : '50%',
-                    height: isNarrowWidth ? styles.mobileMinHeight : undefined,
+                    width: '50%',
                   }}
                   onChangeValue={setPassword}
                 />
@@ -153,7 +149,6 @@ export function FixEncryptionKeyModal({
               <Button
                 variant="normal"
                 style={{
-                  height: isNarrowWidth ? styles.mobileMinHeight : undefined,
                   marginRight: 10,
                 }}
                 onPress={() => state.close()}
@@ -163,9 +158,7 @@ export function FixEncryptionKeyModal({
               <ButtonWithLoading
                 type="submit"
                 variant="primary"
-                style={{
-                  height: isNarrowWidth ? styles.mobileMinHeight : undefined,
-                }}
+                style={{}}
                 isLoading={loading}
               >
                 {hasExistingKey ? 'Unlock budget file' : 'Create key'}
