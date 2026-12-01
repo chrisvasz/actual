@@ -5,6 +5,7 @@ import {
   DEFAULT_RETURN,
   fiAccountOf,
   formatSpan,
+  isInvestedByDefault,
   projectFi,
   weightedByBalance,
   withOverrides,
@@ -297,5 +298,25 @@ describe('formatSpan', () => {
     expect(formatSpan(12)).toBe('1 yr');
     expect(formatSpan(5)).toBe('5 mo');
     expect(formatSpan(0)).toBe('0 mo');
+  });
+});
+
+describe('isInvestedByDefault', () => {
+  it('counts the kinds with Projected settings', () => {
+    expect(isInvestedByDefault({ kind: '401k' } as AccountEntity)).toBe(true);
+    expect(isInvestedByDefault({ kind: 'investment' } as AccountEntity)).toBe(
+      true,
+    );
+  });
+
+  it('leaves out an HSA, which has no Projected settings to plan with', () => {
+    expect(isInvestedByDefault({ kind: 'hsa' } as AccountEntity)).toBe(false);
+  });
+
+  it('leaves out loans and plain accounts', () => {
+    expect(isInvestedByDefault({ kind: 'mortgage' } as AccountEntity)).toBe(
+      false,
+    );
+    expect(isInvestedByDefault({ kind: null } as AccountEntity)).toBe(false);
   });
 });

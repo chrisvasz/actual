@@ -13,7 +13,13 @@ import { AmountInput } from '#components/util/AmountInput';
 import { PercentInput } from '#components/util/PercentInput';
 import { useFormat } from '#hooks/useFormat';
 
-import { asOfMonth, computeLoanPayoff, extraForTarget } from './loanPayoff';
+import {
+  asOfMonth,
+  computeLoanPayoff,
+  extraForTarget,
+  interestSavedOf,
+  payoffProblemOf,
+} from './loanPayoff';
 import type { LoanProjection, MonthlySum } from './loanPayoff';
 import { LoanPayoffChart } from './LoanPayoffChart';
 import { ReportField } from './ReportField';
@@ -54,10 +60,8 @@ export function LoanPayoffPanel({
   const currentMonth = asOfMonth(sums, monthUtils.currentMonth());
   const [extra, setExtra] = useState(0);
 
-  const annualRate =
-    account.interest_rate != null && account.interest_rate > 0
-      ? account.interest_rate
-      : null;
+  // 0 is a rate too, for an interest-free loan
+  const annualRate = account.interest_rate;
   const minimum = account.minimum_payment;
   const data = computeLoanPayoff({
     sums,
@@ -94,25 +98,12 @@ export function LoanPayoffPanel({
           data.withExtra.payoffMonth,
         )
       : null;
-  // With extra, what it saves over the regular payment; without, what's
-  // already been saved over the original schedule at the pace paid so far
-  const interestSaved = data.withExtra
-    ? data.base?.totalInterest != null && data.withExtra.totalInterest != null
-      ? data.base.totalInterest - data.withExtra.totalInterest
-      : null
-    : data.original?.totalInterest != null &&
-        data.interestToDate != null &&
-        data.base?.totalInterest != null
-      ? data.original.totalInterest -
-        (data.interestToDate + data.base.totalInterest)
-      : null;
+  const interestSaved = interestSavedOf(data);
   const paymentText = format(minimum ?? 0, 'financial');
 
   const note = !hasTerms
     ? 'Set the interest rate and payment to see when it will be paid off.'
-    : data.base && !data.base.payoffMonth
-      ? "Your payment doesn't cover the interest."
-      : null;
+    : payoffProblemOf(data.base);
 
   return (
     // The loan's terms and what's left to pay, the what-if and its effect,
@@ -136,7 +127,7 @@ export function LoanPayoffPanel({
               value={annualRate ?? 0}
               max={30}
               onUpdatePercent={percent => {
-                const interest_rate = percent > 0 ? percent : null;
+                const interest_rate = Math.max(percent, 0);
                 if (interest_rate !== account.interest_rate) {
                   void updateAccount({
                     account: { id: account.id, interest_rate },
@@ -171,9 +162,7 @@ export function LoanPayoffPanel({
         </View>
         <ReportStat label="Principal paid" reserveNote>
           <FinancialText>
-            {data.start
-              ? format(Math.max(0, data.start.owed - data.owed), 'financial')
-              : '—'}
+            {data.start ? format(data.paidToDate, 'financial') : '—'}
           </FinancialText>
         </ReportStat>
         <ReportStat label="Remaining interest">

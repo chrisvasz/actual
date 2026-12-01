@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseTargetYear, projectBalance } from './balanceProjection';
+import {
+  expectedReturnFrom,
+  MAX_RETURN,
+  parseTargetYear,
+  plannedContributionFrom,
+  projectBalance,
+} from './balanceProjection';
 
 describe('projectBalance', () => {
   it('grows the balance by the yearly return over a whole year', () => {
@@ -86,5 +92,72 @@ describe('parseTargetYear', () => {
     expect(parseTargetYear('55')).toBeNull();
     expect(parseTargetYear('2055.5')).toBeNull();
     expect(parseTargetYear('next year')).toBeNull();
+  });
+});
+
+describe('projectBalance at a loss', () => {
+  it('shrinks the balance when fees outweigh the return', () => {
+    const projection = projectBalance({
+      balance: 100_000_00,
+      yearlyDeposits: 0,
+      annualReturn: -2,
+      targetYear: 2027,
+      today: '2026-12-15',
+    });
+    expect(projection?.projected).toBe(98_000_00);
+    expect(projection?.growth).toBe(-2_000_00);
+  });
+
+  it('bottoms out at nothing instead of NaN past a 100% loss', () => {
+    const projection = projectBalance({
+      balance: 100_000_00,
+      yearlyDeposits: 0,
+      annualReturn: -150,
+      targetYear: 2027,
+      today: '2026-12-15',
+    });
+    expect(projection?.projected).toBe(0);
+  });
+});
+
+describe('plannedContributionFrom', () => {
+  const followingLimit = {
+    planned_contribution: null,
+    contribution_limit: 2_450_000,
+  };
+
+  it('saves 0 for an account no longer paid into', () => {
+    expect(plannedContributionFrom(0, followingLimit)).toBe(0);
+  });
+
+  it('keeps following the limit when the limit is typed', () => {
+    expect(plannedContributionFrom(2_450_000, followingLimit)).toBe(null);
+  });
+
+  it('saves the limit once a contribution was planned', () => {
+    expect(
+      plannedContributionFrom(2_450_000, {
+        ...followingLimit,
+        planned_contribution: 1_000_000,
+      }),
+    ).toBe(2_450_000);
+  });
+
+  it('follows the limit again when cleared', () => {
+    expect(plannedContributionFrom(null, followingLimit)).toBe(null);
+  });
+});
+
+describe('expectedReturnFrom', () => {
+  it('saves a 0% return', () => {
+    expect(expectedReturnFrom(0)).toBe(0);
+  });
+
+  it('caps the return', () => {
+    expect(expectedReturnFrom(50)).toBe(MAX_RETURN);
+  });
+
+  it('clears the return when cleared', () => {
+    expect(expectedReturnFrom(null)).toBe(null);
   });
 });

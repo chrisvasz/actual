@@ -22,6 +22,18 @@ describe('resolveReportRange', () => {
     });
   });
 
+  it('resolves YTD in January to just January', () => {
+    expect(resolveReportRange({ preset: 'YTD' }, '2027-01', '2015-03')).toEqual(
+      { start: '2027-01', end: '2027-01' },
+    );
+  });
+
+  it('keeps "All" from starting after the current month', () => {
+    expect(resolveReportRange({ preset: 'all' }, '2026-10', '2026-12')).toEqual(
+      { start: '2026-10', end: '2026-10' },
+    );
+  });
+
   it('orders a custom range', () => {
     expect(
       resolveReportRange({ start: '2026-05', end: '2026-01' }, '2026-10', null),

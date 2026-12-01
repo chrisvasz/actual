@@ -1,0 +1,232 @@
+import { aqlQuery } from '#server/aql';
+import * as db from '#server/db';
+
+import {
+  contributionsFilter,
+  contributionsQuery,
+  monthlyExpenseSumsQuery,
+} from './reportQueries';
+
+beforeEach(global.emptyDatabase());
+
+type Sum = { category: string | null; month: string; amount: number };
+
+function sums(): Sum[] {
+  return aqlQuery(monthlyExpenseSumsQuery('2026-01', '2026-02')).data as Sum[];
+}
+
+function setUpBudget() {
+  db.insertAccount({ id: 'checking', name: 'Checking', offbudget: 0 });
+  db.insertAccount({ id: 'savings', name: 'Savings', offbudget: 0 });
+  db.insertAccount({ id: 'payroll', name: 'Payroll', offbudget: 1 });
+  db.insertPayee({ id: 'to-savings', name: '', transfer_acct: 'savings' });
+  db.insertPayee({ id: 'to-payroll', name: '', transfer_acct: 'payroll' });
+  db.insertPayee({ id: 'store', name: 'Store' });
+  db.insertCategoryGroup({ id: 'bills', name: 'Bills', is_income: 0 });
+  db.insertCategory({ id: 'rent', name: 'Rent', cat_group: 'bills' });
+}
+
+describe('monthlyExpenseSumsQuery', () => {
+  it('counts categorized spending and uncategorized money going out', () => {
+    setUpBudget();
+    db.insertTransaction({
+      account: 'checking',
+      date: '2026-01-05',
+      amount: -2000,
+      category: 'rent',
+    });
+    db.insertTransaction({
+      account: 'checking',
+      date: '2026-01-06',
+      amount: -300,
+      payee: 'store',
+    });
+
+    expect(sums()).toEqual(
+      expect.arrayContaining([
+        { category: 'rent', month: '2026-01', amount: -2000 },
+        { category: null, month: '2026-01', amount: -300 },
+      ]),
+    );
+  });
+
+  it('leaves out uncategorized money coming in, like net pay from Payroll', () => {
+    setUpBudget();
+    db.insertTransaction({
+      account: 'checking',
+      date: '2026-01-15',
+      amount: 5000,
+      payee: 'to-payroll',
+    });
+    db.insertTransaction({
+      account: 'checking',
+      date: '2026-01-16',
+      amount: 250,
+      payee: 'store',
+    });
+
+    expect(sums()).toEqual([]);
+  });
+
+  it('leaves out uncategorized transfers between on-budget accounts', () => {
+    setUpBudget();
+    db.insertTransaction({
+      account: 'checking',
+      date: '2026-01-15',
+      amount: -1000,
+      payee: 'to-savings',
+    });
+
+    expect(sums()).toEqual([]);
+  });
+
+  it('counts uncategorized money sent to an off-budget account', () => {
+    setUpBudget();
+    db.insertTransaction({
+      account: 'checking',
+      date: '2026-02-01',
+      amount: -700,
+      payee: 'to-payroll',
+    });
+
+    expect(sums()).toEqual([
+      { category: null, month: '2026-02', amount: -700 },
+    ]);
+  });
+
+  it('leaves out excluded payees and transfers from excluded accounts', () => {
+    setUpBudget();
+    db.insertPayee({ id: 'irs', name: 'IRS' });
+    db.insertTransaction({
+      account: 'checking',
+      date: '2026-01-10',
+      amount: -900,
+      category: 'rent',
+      payee: 'irs',
+    });
+    db.insertTransaction({
+      account: 'checking',
+      date: '2026-01-15',
+      amount: 5000,
+      category: 'rent',
+      payee: 'to-payroll',
+    });
+    db.insertTransaction({
+      account: 'checking',
+      date: '2026-01-20',
+      amount: -100,
+      category: 'rent',
+      payee: 'store',
+    });
+
+    const { data } = aqlQuery(
+      monthlyExpenseSumsQuery('2026-01', '2026-01', {
+        excludedPayees: ['irs'],
+        excludedTransferAccounts: ['payroll'],
+      }),
+    );
+    expect(data).toEqual([
+      { category: 'rent', month: '2026-01', amount: -100 },
+    ]);
+  });
+
+  it('leaves out starting balances and off-budget accounts', () => {
+    setUpBudget();
+    db.insertTransaction({
+      account: 'checking',
+      date: '2026-01-01',
+      amount: 2000000,
+      category: 'rent',
+      starting_balance_flag: true,
+    });
+    db.insertTransaction({
+      account: 'payroll',
+      date: '2026-01-15',
+      amount: -800,
+      category: 'rent',
+    });
+
+    expect(sums()).toEqual([]);
+  });
+});
+
+describe('contributionsQuery', () => {
+  function contributed(
+    account: Parameters<typeof contributionsQuery>[0],
+    marketPayee: string | null = null,
+  ) {
+    const { data } = aqlQuery(
+      contributionsQuery(account, '2026-01-01', '2026-12-31', marketPayee),
+    );
+    return (data as Array<{ amount: number | null }>)[0]?.amount ?? 0;
+  }
+
+  function setUp401k() {
+    db.insertAccount({ id: 'k', name: '401(k)', offbudget: 1 });
+    db.insertPayee({ id: 'payroll', name: 'Payroll' });
+    db.insertPayee({ id: 'match', name: 'Employer match' });
+    db.insertPayee({ id: 'market', name: 'Market change' });
+    const deposit = (amount: number, payee: string | null, extra = {}) =>
+      db.insertTransaction({
+        account: 'k',
+        date: '2026-03-01',
+        amount,
+        payee,
+        ...extra,
+      });
+    deposit(1000, 'payroll');
+    deposit(500, 'match');
+    deposit(300, 'market');
+    // A reconciliation adjustment has no payee
+    deposit(200, null);
+    deposit(-50, 'market');
+    deposit(9000, null, { starting_balance_flag: true });
+  }
+
+  it('counts only the contribution payer when one is set', () => {
+    setUp401k();
+    const account = {
+      id: 'k',
+      kind: '401k' as const,
+      contribution_payee: 'payroll',
+      match_payee: 'match',
+    };
+    expect(contributed(account, 'market')).toBe(1000);
+  });
+
+  it('leaves out the match and market changes without a payer', () => {
+    setUp401k();
+    const account = {
+      id: 'k',
+      kind: '401k' as const,
+      contribution_payee: null,
+      match_payee: 'match',
+    };
+    // Payroll and the reconciliation adjustment
+    expect(contributed(account, 'market')).toBe(1200);
+  });
+
+  it("counts an HSA's deposits but its market changes", () => {
+    setUp401k();
+    const account = {
+      id: 'k',
+      kind: 'hsa' as const,
+      contribution_payee: null,
+      // Ignored outside a 401(k)
+      match_payee: 'match',
+    };
+    expect(contributed(account, 'market')).toBe(1700);
+    expect(contributed(account)).toBe(2000);
+  });
+});
+
+describe('contributionsFilter', () => {
+  it('adds no condition with nothing to leave out', () => {
+    expect(
+      contributionsFilter(
+        { kind: 'hsa', contribution_payee: null, match_payee: null },
+        null,
+      ),
+    ).toEqual({});
+  });
+});

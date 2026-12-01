@@ -5,7 +5,11 @@ import type { AccountEntity } from '@actual-app/core/types/models';
 
 import { useUpdateAccount } from '#accounts';
 import { FinancialText } from '#components/FinancialText';
-import { parseTargetYear } from '#components/reports/balanceProjection';
+import {
+  expectedReturnFrom,
+  parseTargetYear,
+  plannedContributionFrom,
+} from '#components/reports/balanceProjection';
 import { MAX_FEE_RATE } from '#components/reports/fees';
 import { formatEstimate } from '#components/reports/formatEstimate';
 import { ReportStat } from '#components/reports/ReportStat';
@@ -23,7 +27,6 @@ import { SentenceField } from './SentenceField';
 import { useOpenPanel } from './useOpenPanel';
 import { WithdrawalsStat } from './WithdrawalsStat';
 
-const MAX_RETURN = 20;
 const MAX_WITHDRAWAL_RATE = 10;
 const MAX_TAX_RATE = 60;
 
@@ -133,14 +136,10 @@ export function AccountProjection({ account }: AccountProjectionProps) {
                 value={yearlyContribution}
                 onUpdate={yearly => {
                   // Left at the limit, it keeps following the limit
-                  const planned_contribution =
-                    yearly &&
-                    !(
-                      account.planned_contribution == null &&
-                      yearly === account.contribution_limit
-                    )
-                      ? yearly
-                      : null;
+                  const planned_contribution = plannedContributionFrom(
+                    yearly,
+                    account,
+                  );
                   save('planned_contribution', planned_contribution);
                 }}
               />
@@ -186,10 +185,7 @@ export function AccountProjection({ account }: AccountProjectionProps) {
                 value={account.expected_return}
                 placeholder="6"
                 onUpdate={percent => {
-                  const expected_return = percent
-                    ? Math.min(percent, MAX_RETURN)
-                    : null;
-                  save('expected_return', expected_return);
+                  save('expected_return', expectedReturnFrom(percent));
                 }}
               />
             </SentenceField>{' '}

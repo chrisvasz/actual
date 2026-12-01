@@ -161,8 +161,9 @@ test.describe('Categories', () => {
       .click();
     await expectNotScrolled();
 
-    // Long enough to scroll the field's text
-    await page.keyboard.press('End');
+    // Long enough to scroll the field's text. The name opens selected, and
+    // ArrowRight moves to its end on every platform; End doesn't on macOS
+    await page.keyboard.press('ArrowRight');
     await page.keyboard.type(' and everything else bought to eat');
     await expectNotScrolled();
 
@@ -206,6 +207,45 @@ test.describe('Categories', () => {
         ),
       );
     expect(rowNames[rowNames.indexOf('Travel') + 1]).toBe('Flights');
+  });
+
+  test("shows a group's hidden categories and lists them on hover", async () => {
+    await categoryNames
+      .getByText('Clothing', { exact: true })
+      .click({ button: 'right' });
+    await page.getByRole('menu').getByRole('button', { name: 'Hide' }).click();
+
+    const hidden = groupRow(budgetPage, 'Usual Expenses').getByRole('button', {
+      name: '1 hidden category. Show hidden categories',
+    });
+    await expect(hidden).toBeVisible();
+    await expect(
+      categoryNames.getByText('Clothing', { exact: true }),
+    ).toHaveCount(0);
+
+    await hidden.hover();
+    await expect(page.getByRole('tooltip')).toContainText('Clothing');
+
+    await hidden.click();
+    await expect(
+      categoryNames.getByText('Clothing', { exact: true }),
+    ).toBeVisible();
+  });
+
+  test('sets a goal on a category, with a note', async () => {
+    const row = categoryRow(budgetPage, 'Food');
+    // The chip shows while the category's name is hovered
+    await row.getByTestId('category-name').hover();
+    await row.getByRole('button', { name: 'Set goal' }).click();
+
+    await page.getByRole('textbox', { name: 'Goal amount' }).fill('400');
+    await page.getByRole('textbox', { name: 'Goal note' }).fill('Groceries');
+    // Closing the popover saves it
+    await page.mouse.click(5, 5);
+
+    const chip = row.getByRole('button', { name: 'Edit goal' });
+    await expect(chip).toBeVisible();
+    await expect(chip).toContainText('400');
   });
 });
 

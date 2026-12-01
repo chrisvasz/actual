@@ -32,6 +32,7 @@ import {
 import { ReportField } from './ReportField';
 import { ReportStat } from './ReportStat';
 import { useMonthlyExpenseSums } from './useMonthlyExpenseSums';
+import { useSplitGroups } from './useSplitGroups';
 import { useDepositsByPayee, useFeesByAccount } from './useYearContributions';
 import { DEFAULT_WITHDRAWAL_RATE } from './withdrawal';
 
@@ -50,7 +51,7 @@ type Assumptions = {
 };
 
 type FiReportProps = {
-  /** The month of the budget's first transaction, or null without any */
+  /** The month of the first on-budget transaction, or null without any */
   earliestMonth: string | null;
 };
 
@@ -67,6 +68,7 @@ export function FiReport({ earliestMonth }: FiReportProps) {
   const accounts = useAccounts();
   const { grouped: categoryGroups } = useCategories();
   const [storedExcluded] = useLocalPref('reports.expenses.excludedGroups');
+  const { savingGroups } = useSplitGroups();
   const [storedInvested, setStoredInvested] = useLocalPref(
     'reports.fi.accounts',
   );
@@ -91,9 +93,12 @@ export function FiReport({ earliestMonth }: FiReportProps) {
     sums: sums ?? [],
     budgets: [],
     categoryGroups,
-    excludedGroups: new Set(
-      Array.isArray(storedExcluded) ? storedExcluded : [],
-    ),
+    // As on Runway: saving groups are never spending, or money sent to an
+    // invested account would count as spending and as its deposit
+    excludedGroups: new Set([
+      ...(Array.isArray(storedExcluded) ? storedExcluded : []),
+      ...savingGroups,
+    ]),
   });
 
   const { data: balanceRows } = useLiveQuery<{
@@ -101,10 +106,14 @@ export function FiReport({ earliestMonth }: FiReportProps) {
     amount: number;
   }>(
     () =>
+      // Through this month, as on Net Worth
       q('transactions')
+        .filter({
+          date: { $lte: monthUtils.lastDayOfMonth(currentMonth) },
+        })
         .groupBy('account')
         .select(['account', { amount: { $sum: '$amount' } }]),
-    [],
+    [currentMonth],
   );
   const balances = new Map(
     (balanceRows ?? []).map(row => [row.account, row.amount]),
@@ -124,16 +133,13 @@ export function FiReport({ earliestMonth }: FiReportProps) {
   const invested = choices.filter(account => pickedIds.has(account.id));
   // A 401(k)'s match follows the last 12 months when it isn't set, as on
   // its Projected item
-  const yearAgo = monthUtils.firstDayOfMonth(
-    monthUtils.subMonths(currentMonth, 11),
-  );
-  const recentDeposits = useDepositsByPayee(yearAgo, monthUtils.currentDay());
+  const feeStart = feeWindowStart(monthUtils.currentDay());
+  const recentDeposits = useDepositsByPayee(feeStart, monthUtils.currentDay());
   const matches = invested.map(account =>
     yearlyMatchOf(account, recentDeposits),
   );
   // Fees come off each account's return, the last year's rate when it isn't
   // set, as on its Projected item
-  const feeStart = feeWindowStart(monthUtils.currentDay());
   const recentFees = useFeesByAccount(
     invested,
     feeStart,
