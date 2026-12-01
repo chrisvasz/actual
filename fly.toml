@@ -15,7 +15,8 @@ primary_region = "dfw"
   ACTUAL_DATA_DIR = "/data"
   # Off-site backup to Google Drive (packages/sync-server/src/backup/drive-backup.ts);
   # its status shows in Settings and, when failing, in the sidebar.
-  # The OAuth token is a secret: fly secrets set RCLONE_CONFIG_GDRIVE_TOKEN=...
+  # Secrets: RCLONE_CONFIG_GDRIVE_CLIENT_ID and _CLIENT_SECRET (our own Google
+  # OAuth client; rclone's shared one is being retired) and _TOKEN.
   # drive.file limits rclone to files it created, not the rest of the Drive.
   RCLONE_CONFIG_GDRIVE_TYPE = "drive"
   RCLONE_CONFIG_GDRIVE_SCOPE = "drive.file"
