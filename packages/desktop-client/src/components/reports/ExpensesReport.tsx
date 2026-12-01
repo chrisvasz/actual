@@ -36,6 +36,7 @@ import {
 import { ReportRangePicker } from './ReportRangePicker';
 import { ReportStat } from './ReportStat';
 import { useMonthlyExpenseSums } from './useMonthlyExpenseSums';
+import { useSplitGroups } from './useSplitGroups';
 
 const GROUP_COLORS = [
   theme.chartQual1,
@@ -54,7 +55,7 @@ const monthsFormat = new Intl.NumberFormat(undefined, {
 });
 
 type ExpensesReportProps = {
-  /** The month of the budget's first transaction, or null without any */
+  /** The month of the first on-budget transaction, or null without any */
   earliestMonth: string | null;
 };
 
@@ -76,7 +77,13 @@ export function ExpensesReport({ earliestMonth }: ExpensesReportProps) {
   const [storedRunwayAccounts, setRunwayAccounts] = useLocalPref(
     'reports.expenses.runwayAccounts',
   );
-  const excluded = new Set(Array.isArray(storedExcluded) ? storedExcluded : []);
+  // Saving groups are never spending, as on Income split; the user's own
+  // exclusions come on top
+  const { savingGroups } = useSplitGroups();
+  const excluded = new Set([
+    ...(Array.isArray(storedExcluded) ? storedExcluded : []),
+    ...savingGroups,
+  ]);
   const runwayAccounts = new Set(
     Array.isArray(storedRunwayAccounts) ? storedRunwayAccounts : [],
   );
@@ -120,10 +127,15 @@ export function ExpensesReport({ earliestMonth }: ExpensesReportProps) {
     amount: number;
   }>(
     () =>
+      // Through this month, as on Net Worth: a payment entered ahead isn't
+      // gone yet
       q('transactions')
+        .filter({
+          date: { $lte: monthUtils.lastDayOfMonth(currentMonth) },
+        })
         .groupBy('account')
         .select(['account', { amount: { $sum: '$amount' } }]),
-    [],
+    [currentMonth],
   );
   const balances = new Map(
     (balanceRows ?? []).map(row => [row.account, row.amount]),
@@ -309,8 +321,20 @@ export function ExpensesReport({ earliestMonth }: ExpensesReportProps) {
                   ? 'All groups'
                   : `${countedGroupCount} of ${expenseGroups.length} groups`
               }
-              description="Uncheck groups that aren't spending, like transfers to savings."
-              items={expenseGroups}
+              description="Uncheck groups that aren't spending. Groups counted as saving on Income split are never spending."
+              items={expenseGroups.map(group =>
+                savingGroups.has(group.id)
+                  ? {
+                      ...group,
+                      disabled: true,
+                      note: (
+                        <Text style={{ color: theme.pageTextLight }}>
+                          Saving
+                        </Text>
+                      ),
+                    }
+                  : group,
+              )}
               checked={
                 new Set(
                   expenseGroups
@@ -318,7 +342,16 @@ export function ExpensesReport({ earliestMonth }: ExpensesReportProps) {
                     .map(group => group.id),
                 )
               }
-              onToggle={id => setExcluded(toggle(excluded, id))}
+              onToggle={id =>
+                setExcluded(
+                  toggle(
+                    new Set(
+                      Array.isArray(storedExcluded) ? storedExcluded : [],
+                    ),
+                    id,
+                  ),
+                )
+              }
             />
           </ReportField>
         </View>
@@ -348,7 +381,11 @@ export function ExpensesReport({ earliestMonth }: ExpensesReportProps) {
                 range={range}
                 start={start}
                 end={end}
-                minMonth={earliestMonth ?? currentMonth}
+                minMonth={
+                  earliestMonth && earliestMonth < lastComplete
+                    ? earliestMonth
+                    : lastComplete
+                }
                 maxMonth={currentMonth}
                 onChange={setStoredRange}
                 buttonStyle={{

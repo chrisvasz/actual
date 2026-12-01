@@ -57,9 +57,12 @@ export function niceScale(
   }
   const roughStep = (max - min) / 4;
   const magnitude = 10 ** Math.floor(Math.log10(roughStep));
-  const step =
+  // Amounts are whole cents, so a step under one would repeat ticks
+  const step = Math.max(
     [1, 2, 2.5, 5, 10].map(n => n * magnitude).find(n => n >= roughStep) ??
-    10 * magnitude;
+      10 * magnitude,
+    1,
+  );
   const niceMin = Math.floor(min / step) * step;
   const niceMax = Math.ceil(max / step) * step;
   const ticks: number[] = [];

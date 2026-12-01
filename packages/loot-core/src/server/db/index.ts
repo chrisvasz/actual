@@ -48,6 +48,7 @@ import type {
   DbClockMessage,
   DbPayee,
   DbPayeeMapping,
+  DbPreference,
   DbTag,
   DbTransaction,
   DbViewTransaction,
@@ -673,9 +674,21 @@ export function mergePayees(target: DbPayee['id'], ids: Array<DbPayee['id']>) {
           update('accounts', { id: account.id, [field]: target });
         }
       }
+
+      // So does the Net Worth report's market payee, or merging it away
+      // would quietly start counting market changes again
+      const marketPayee = first<Pick<DbPreference, 'value'>>(
+        'SELECT value FROM preferences WHERE id = ?',
+        [MARKET_PAYEE_PREF],
+      );
+      if (marketPayee?.value && ids.includes(marketPayee.value)) {
+        update('preferences', { id: MARKET_PAYEE_PREF, value: target });
+      }
     }
   });
 }
+
+const MARKET_PAYEE_PREF = 'reports.market-payee';
 
 // The account settings that point at a payee
 const ACCOUNT_PAYEE_FIELDS = [

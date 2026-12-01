@@ -14,14 +14,17 @@ import { NetWorthReport } from './NetWorthReport';
 
 export function Reports() {
   const { isNarrowWidth } = useResponsive();
-  const earliestMonth = useEarliestMonth();
+  const earliestMonth = useEarliestMonth(false);
+  // Spending reports start with the budget: off-budget history, like an
+  // imported 401(k), would only spread their averages over empty months
+  const earliestBudgetMonth = useEarliestMonth(true);
 
   const reports = (
     <View data-testid="reports-page" style={{ gap: 20, flexShrink: 0 }}>
       <NetWorthReport earliestMonth={earliestMonth} />
-      <ExpensesReport earliestMonth={earliestMonth} />
-      <FiReport earliestMonth={earliestMonth} />
-      <IncomeSplitReport earliestMonth={earliestMonth} />
+      <ExpensesReport earliestMonth={earliestBudgetMonth} />
+      <FiReport earliestMonth={earliestBudgetMonth} />
+      <IncomeSplitReport earliestMonth={earliestBudgetMonth} />
     </View>
   );
 
@@ -52,16 +55,22 @@ export function Reports() {
   );
 }
 
-/** The month of the budget's first transaction, or null without any. */
-function useEarliestMonth(): string | null {
+/**
+ * The month of the budget's first transaction, or of its first on-budget one
+ * with `onBudgetOnly`; null without any.
+ */
+function useEarliestMonth(onBudgetOnly: boolean): string | null {
   const { data } = useLiveQuery<{ date: string }>(
     () =>
       q('transactions')
-        .filter({ date: { $ne: null } })
+        .filter({
+          date: { $ne: null },
+          ...(onBudgetOnly && { 'account.offbudget': false }),
+        })
         .orderBy({ date: 'asc' })
         .limit(1)
         .select('date'),
-    [],
+    [onBudgetOnly],
   );
   const date = data?.[0]?.date;
   return date ? monthUtils.monthFromDate(date) : null;

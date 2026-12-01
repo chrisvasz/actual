@@ -7,6 +7,7 @@ import { useLiveQuery } from '#hooks/useLiveQuery';
 import { projectBalance } from './balanceProjection';
 import type { BalanceProjection } from './balanceProjection';
 import { feeRateFrom, feeRateOf, feeWindowStart } from './fees';
+import { yearlyContributionOf } from './financialIndependence';
 import { useFeesBetween, useMatchBetween } from './useYearContributions';
 
 type BalanceProjections = {
@@ -19,7 +20,7 @@ type BalanceProjections = {
    * cents: its set match, or the last 12 months' when it's not set
    */
   yearlyMatch: number;
-  /** A 401(k)'s match deposited over the last 12 months, counting this one */
+  /** A 401(k)'s match deposited over the 365 days ending today */
   recentMatch: number;
   /**
    * The yearly fee rate taken off the return, a percentage: its set rate, or
@@ -45,27 +46,27 @@ export function useBalanceProjections(
   account: AccountEntity,
 ): BalanceProjections {
   const accountId = account.id;
+  const today = monthUtils.currentDay();
+  // Through this month, as on Net Worth: deposits entered ahead aren't in
+  // yet, and the planned contributions already stand for them
+  const monthEnd = monthUtils.lastDayOfMonth(monthUtils.currentMonth());
   const { data } = useLiveQuery<{ amount: number | null }>(
     () =>
       q('transactions')
-        .filter({ account: accountId })
+        .filter({ account: accountId, date: { $lte: monthEnd } })
         .options({ splits: 'none' })
         .select([{ amount: { $sum: '$amount' } }]),
-    [accountId],
+    [accountId, monthEnd],
   );
   const balance = data?.[0]?.amount ?? 0;
-  const yearlyContribution =
-    account.planned_contribution ?? account.contribution_limit ?? 0;
-  const today = monthUtils.currentDay();
-  const yearAgo = monthUtils.firstDayOfMonth(
-    monthUtils.subMonths(monthUtils.currentMonth(), 11),
-  );
-  const recentMatch = useMatchBetween(account, yearAgo, today);
+  const yearlyContribution = yearlyContributionOf(account);
+  // The match and fees are measured over the 365 days ending today, so a
+  // monthly match counts twelve times and a quarterly or yearly fee once,
+  // whatever the day
+  const feeStart = feeWindowStart(today);
+  const recentMatch = useMatchBetween(account, feeStart, today);
   const yearlyMatch =
     account.kind === '401k' ? (account.employer_match ?? recentMatch) : 0;
-  // Fees are measured over the 365 days ending today, so a quarterly or
-  // yearly fee is counted once whatever the day
-  const feeStart = feeWindowStart(today);
   const recentFees = useFeesBetween(account, feeStart, today);
   const { data: startData } = useLiveQuery<{ amount: number | null }>(
     () =>

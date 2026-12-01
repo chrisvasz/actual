@@ -15,6 +15,8 @@ type ChecklistItem = {
   name: string;
   /** Shown at the right of the item, like a balance */
   note?: ReactNode;
+  /** Shown but can't be toggled here, like a choice made elsewhere */
+  disabled?: boolean;
 };
 
 type ChecklistPickerProps = {
@@ -62,7 +64,8 @@ export function ChecklistPicker({
                   alignItems: 'center',
                   gap: 12,
                   fontSize: 13,
-                  cursor: 'pointer',
+                  cursor: item.disabled ? 'default' : 'pointer',
+                  color: item.disabled ? theme.pageTextLight : undefined,
                 }}
               >
                 <span
@@ -70,6 +73,7 @@ export function ChecklistPicker({
                 >
                   <Checkbox
                     checked={checked.has(item.id)}
+                    disabled={item.disabled}
                     onChange={() => onToggle(item.id)}
                   />
                   {item.name}

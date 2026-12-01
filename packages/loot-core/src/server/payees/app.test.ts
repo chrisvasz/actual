@@ -126,6 +126,35 @@ describe('payees app', () => {
       });
     });
 
+    it("moves the Net Worth report's market payee to the merge target", async () => {
+      const mergedId = db.insertPayee({ name: 'Market Change' });
+      const targetId = db.insertPayee({ name: 'Market' });
+      db.update('preferences', { id: 'reports.market-payee', value: mergedId });
+
+      await app.handlers['payees-merge']({ targetId, mergeIds: [mergedId] });
+
+      expect(
+        db.first<{ value: string }>(
+          "SELECT value FROM preferences WHERE id = 'reports.market-payee'",
+        )?.value,
+      ).toBe(targetId);
+    });
+
+    it('leaves an unrelated market payee alone on a merge', async () => {
+      const mergedId = db.insertPayee({ name: 'Merged' });
+      const targetId = db.insertPayee({ name: 'Target' });
+      const marketId = db.insertPayee({ name: 'Market' });
+      db.update('preferences', { id: 'reports.market-payee', value: marketId });
+
+      await app.handlers['payees-merge']({ targetId, mergeIds: [mergedId] });
+
+      expect(
+        db.first<{ value: string }>(
+          "SELECT value FROM preferences WHERE id = 'reports.market-payee'",
+        )?.value,
+      ).toBe(marketId);
+    });
+
     it('reports a merge as a change to a table the counts read', async () => {
       const mergedId = db.insertPayee({ name: 'Merged' });
       const targetId = db.insertPayee({ name: 'Target' });

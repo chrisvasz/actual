@@ -144,7 +144,7 @@ export class Navigation {
     await fillReactInput(this.page.getByLabel('Balance'), String(data.balance));
 
     if (data.offBudget) {
-      await this.page.getByLabel('Off budget').click();
+      await this.page.getByRole('checkbox', { name: 'Off budget' }).click();
     }
 
     await clickReactAriaButton(

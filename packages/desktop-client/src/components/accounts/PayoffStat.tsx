@@ -45,7 +45,9 @@ export function PayoffStat({ account }: PayoffStatProps) {
     ? 'Add terms'
     : base?.payoffMonth
       ? monthUtils.format(base.payoffMonth, 'MMM yyyy')
-      : 'Never';
+      : base?.coversInterest
+        ? '50+ yrs'
+        : 'Never';
 
   return (
     <PanelChip

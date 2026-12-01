@@ -92,6 +92,28 @@ describe('setBudget', () => {
     await undo();
     expect(getBudget({ category: 'cat1', month })).toBe(0);
   });
+
+  it('writes no row when budgeting 0 to a month with none', async () => {
+    setBudget({ category: 'cat1', month: '2024-02', amount: 0 });
+    expect(
+      db.all('SELECT * FROM zero_budgets WHERE category = ?', ['cat1']),
+    ).toEqual([]);
+  });
+
+  it('records each real edit, back to 0 included', async () => {
+    const month = '2024-02';
+    for (const amount of [0, 100, 0]) {
+      await withUndo(async () =>
+        setBudget({ category: 'cat1', month, amount }),
+      );
+    }
+    expect(getBudget({ category: 'cat1', month })).toBe(0);
+
+    await undo();
+    expect(getBudget({ category: 'cat1', month })).toBe(100);
+    await undo();
+    expect(getBudget({ category: 'cat1', month })).toBe(0);
+  });
 });
 
 describe('setCategoryCarryover', () => {

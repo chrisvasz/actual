@@ -2,24 +2,16 @@ import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import * as monthUtils from '@actual-app/core/shared/months';
-import { q } from '@actual-app/core/shared/query';
 
 import { FinancialText } from '#components/FinancialText';
 import { useCategories } from '#hooks/useCategories';
 import { useFormat } from '#hooks/useFormat';
-import { useLiveQuery } from '#hooks/useLiveQuery';
 import { useLocalPref } from '#hooks/useLocalPref';
 
 import { ChecklistPicker } from './ChecklistPicker';
 import { ColorSwatch } from './ColorSwatch';
 import { countedMonths } from './expenses';
-import type { MonthlyCategorySum } from './expenses';
-import {
-  computeIncomeSplit,
-  guessSplitGroups,
-  shareOf,
-  SPLIT_PARTS,
-} from './incomeSplit';
+import { computeIncomeSplit, shareOf, SPLIT_PARTS } from './incomeSplit';
 import type { SplitPart } from './incomeSplit';
 import {
   IncomeSplitChart,
@@ -33,6 +25,8 @@ import {
   resolveReportRange,
 } from './reportRange';
 import { ReportRangePicker } from './ReportRangePicker';
+import { useMonthlyExpenseSums } from './useMonthlyExpenseSums';
+import { useSplitGroups } from './useSplitGroups';
 
 const COLORS: Record<SplitPart, string> = {
   giving: theme.chartQual3,
@@ -53,20 +47,8 @@ type IncomeSplitReportProps = {
 export function IncomeSplitReport({ earliestMonth }: IncomeSplitReportProps) {
   const format = useFormat();
   const { grouped: categoryGroups } = useCategories();
-  const [storedGiving, setGiving] = useLocalPref('reports.split.givingGroups');
-  const [storedSaving, setSaving] = useLocalPref('reports.split.savingGroups');
+  const { givingGroups, savingGroups, setGiving, setSaving } = useSplitGroups();
   const [storedRange, setStoredRange] = useLocalPref('reports.split.range');
-
-  // Until groups are picked, go by their names
-  const guess = guessSplitGroups(categoryGroups);
-  const givingGroups = new Set(
-    Array.isArray(storedGiving) ? storedGiving : guess.giving,
-  );
-  const savingGroups = new Set(
-    (Array.isArray(storedSaving) ? storedSaving : guess.saving).filter(
-      id => !givingGroups.has(id),
-    ),
-  );
 
   const range = parseReportRange(storedRange);
   const currentMonth = monthUtils.currentMonth();
@@ -77,31 +59,7 @@ export function IncomeSplitReport({ earliestMonth }: IncomeSplitReportProps) {
   const firstMonth = months[0] ?? lastComplete;
   const lastMonth = months[months.length - 1] ?? lastComplete;
 
-  const { data: sums } = useLiveQuery<MonthlyCategorySum>(
-    () =>
-      q('transactions')
-        .filter({
-          'account.offbudget': false,
-          date: {
-            $gte: monthUtils.firstDayOfMonth(firstMonth),
-            $lte: monthUtils.lastDayOfMonth(lastMonth),
-          },
-          // Uncategorized transfers between on-budget accounts move money
-          // around the budget without spending it
-          $or: [
-            { category: { $ne: null } },
-            { 'payee.transfer_acct': null },
-            { 'payee.transfer_acct.offbudget': true },
-          ],
-        })
-        .groupBy(['category', { $month: '$date' }])
-        .select([
-          'category',
-          { month: { $month: '$date' } },
-          { amount: { $sum: '$amount' } },
-        ]),
-    [firstMonth, lastMonth],
-  );
+  const sums = useMonthlyExpenseSums(firstMonth, lastMonth);
 
   const split = computeIncomeSplit({
     months,
@@ -180,7 +138,11 @@ export function IncomeSplitReport({ earliestMonth }: IncomeSplitReportProps) {
               range={range}
               start={start}
               end={end}
-              minMonth={earliestMonth ?? currentMonth}
+              minMonth={
+                earliestMonth && earliestMonth < lastComplete
+                  ? earliestMonth
+                  : lastComplete
+              }
               maxMonth={lastComplete}
               onChange={setStoredRange}
               buttonStyle={{

@@ -4,12 +4,11 @@ import type { AccountEntity, AccountKind } from '@actual-app/core/types/models';
 import type { PayeeDeposits } from './useYearContributions';
 import { afterTaxShare, DEFAULT_WITHDRAWAL_RATE } from './withdrawal';
 
-/** Account kinds counted as invested until the user picks their own */
-export const INVESTED_KINDS: readonly AccountKind[] = [
-  '401k',
-  'hsa',
-  'investment',
-];
+/**
+ * Account kinds counted as invested until the user picks their own: those
+ * with Projected settings. An HSA has none, so it isn't counted unless picked.
+ */
+export const INVESTED_KINDS: readonly AccountKind[] = ['401k', 'investment'];
 
 /** The yearly return, after inflation, for accounts that don't set one */
 export const DEFAULT_RETURN = 5;
