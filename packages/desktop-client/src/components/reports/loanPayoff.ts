@@ -13,6 +13,11 @@ export type LoanProjection = {
   owed: number[];
   /** Null when the payment never pays the loan off */
   payoffMonth: string | null;
+  /**
+   * Whether the payment covers each month's interest. A payment that does
+   * can still leave the loan unpaid when the projection stops, 50 years out.
+   */
+  coversInterest: boolean;
   /** Interest still to pay, or null when it's never paid off */
   totalInterest: number | null;
   /** Interest paid from the projection's start through each month */
@@ -31,6 +36,16 @@ export type LoanPayoffData = {
    * opened, doesn't count against it.
    */
   paidInRange: number;
+  /**
+   * Principal paid down from `start` through the current month, leaving out
+   * new borrowing like a second draw on the loan
+   */
+  paidToDate: number;
+  /**
+   * Whether more was borrowed after `start`, which the original schedule,
+   * built from what was first owed, knows nothing about
+   */
+  borrowedAgain: boolean;
   /**
    * The projection at the minimum payment. Null until the loan has both an
    * interest rate and a minimum payment, or once nothing is owed.
@@ -110,6 +125,15 @@ export function computeLoanPayoff({
       : null;
   const minimum =
     minimumPayment != null && minimumPayment > 0 ? minimumPayment : null;
+  const sinceStart = loanStart
+    ? owedAtMonthEnds(
+        sums,
+        monthUtils.rangeInclusive(
+          loanStart.month,
+          currentMonth > loanStart.month ? currentMonth : loanStart.month,
+        ),
+      )
+    : [];
 
   return {
     months,
@@ -120,6 +144,14 @@ export function computeLoanPayoff({
         total +
         Math.max(0, (i === 0 ? owedBeforeRange : history[i - 1]) - value),
       0,
+    ),
+    paidToDate: sinceStart.reduce(
+      (total, value, i) =>
+        i === 0 ? total : total + Math.max(0, sinceStart[i - 1] - value),
+      0,
+    ),
+    borrowedAgain: sinceStart.some(
+      (value, i) => i > 0 && value > sinceStart[i - 1],
     ),
     base: minimum != null ? project(minimum) : null,
     withExtra: minimum != null && extra > 0 ? project(minimum + extra) : null,
@@ -221,10 +253,12 @@ export function projectPayoff({
   let remaining = owed;
   let totalInterest = 0;
   let month = currentMonth;
+  let coversInterest = true;
   while (remaining > 0 && months.length < MAX_PROJECTED_MONTHS) {
     const interest = monthlyInterest(remaining, annualRate);
     const principal = Math.min(remaining, payment - interest);
     if (principal <= 0) {
+      coversInterest = false;
       break;
     }
     totalInterest += interest;
@@ -239,6 +273,7 @@ export function projectPayoff({
     months,
     owed: projected,
     payoffMonth: isPaidOff ? month : null,
+    coversInterest,
     totalInterest: isPaidOff ? totalInterest : null,
     interest: interestPaid,
   };
@@ -295,4 +330,42 @@ export function extraForTarget({
     }
   }
   return high;
+}
+
+/**
+ * Interest saved, in integer cents. With extra, what the extra saves over the
+ * regular payment. Without, what's been saved so far over the original
+ * schedule by paying ahead of it: null when the loan is behind that schedule,
+ * like after forbearance, or when more was borrowed later, since the schedule
+ * can't tell either from a different loan.
+ */
+export function interestSavedOf(data: LoanPayoffData): number | null {
+  if (data.withExtra) {
+    return data.base?.totalInterest != null &&
+      data.withExtra.totalInterest != null
+      ? data.base.totalInterest - data.withExtra.totalInterest
+      : null;
+  }
+  if (
+    data.borrowedAgain ||
+    data.original?.totalInterest == null ||
+    data.interestToDate == null ||
+    data.base?.totalInterest == null
+  ) {
+    return null;
+  }
+  const saved =
+    data.original.totalInterest -
+    (data.interestToDate + data.base.totalInterest);
+  return saved >= 0 ? saved : null;
+}
+
+/** Why a loan's projection doesn't pay it off, or null when it does */
+export function payoffProblemOf(base: LoanProjection | null): string | null {
+  if (!base || base.payoffMonth) {
+    return null;
+  }
+  return base.coversInterest
+    ? "At this payment it won't be paid off within 50 years."
+    : "Your payment doesn't cover the interest.";
 }

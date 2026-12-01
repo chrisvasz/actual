@@ -19,6 +19,7 @@ import { useMetadataPref } from '#hooks/useMetadataPref';
 import { loadPrefs, saveSyncedPrefs } from '#prefs/prefsSlice';
 import { useDispatch, useSelector } from '#redux';
 
+import { BackupSettings } from './Backup';
 import { CurrencySettings } from './Currency';
 import { DeployedCommit } from './DeployedCommit';
 import { EncryptionSettings } from './Encryption';
@@ -200,6 +201,7 @@ export function Settings() {
         <DeployedCommit />
         <About />
         <ServerSettings />
+        <BackupSettings />
         <HelpSettings />
         <ThemeSettings />
         <FormatSettings />

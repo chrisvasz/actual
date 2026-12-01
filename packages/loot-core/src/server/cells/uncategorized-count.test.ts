@@ -195,6 +195,55 @@ describe('countUncategorizedTransactions', () => {
     expect(countUncategorizedTransactions()).toBe(expected);
   });
 
+  it('counts a hand-built budget exactly', () => {
+    sql(
+      "INSERT INTO category_groups (id, name, is_income) VALUES ('group', 'group', 0)",
+    );
+    account('on', 0);
+    account('on2', 0);
+    account('off', 1);
+    category('live');
+    payee('plain', null);
+    payee('to-on', 'on2');
+    payee('to-off', 'off');
+
+    // Needs a category
+    transaction({ description: 'plain' });
+    transaction({ description: 'to-off' });
+    // Doesn't: categorized, a transfer between on-budget accounts,
+    // off-budget, or deleted
+    transaction({ category: 'live' });
+    transaction({ description: 'to-on' });
+    transaction({ acct: 'off' });
+    transaction({ tombstone: 1 });
+    // A split counts its uncategorized lines, never the parent
+    const parent = transaction({ isParent: 1 });
+    transaction({ isChild: 1, parent_id: parent });
+    transaction({ isChild: 1, parent_id: parent, category: 'live' });
+
+    expect(countUncategorizedTransactions()).toBe(3);
+    expect(countWithAql()).toBe(3);
+  });
+
+  it('recounts after a transaction moves off-budget or gets a category', () => {
+    sql(
+      "INSERT INTO category_groups (id, name, is_income) VALUES ('group', 'group', 0)",
+    );
+    account('on', 0);
+    account('off', 1);
+    category('live');
+    const first = transaction({});
+    const second = transaction({});
+    expect(countUncategorizedTransactions()).toBe(2);
+
+    sql("UPDATE transactions SET acct = 'off' WHERE id = ?", [first]);
+    expect(countUncategorizedTransactions()).toBe(1);
+
+    sql("UPDATE transactions SET category = 'live' WHERE id = ?", [second]);
+    expect(countUncategorizedTransactions()).toBe(0);
+    expect(countWithAql()).toBe(0);
+  });
+
   it('counts a cell bound to the query', () => {
     // The client binds the same query, from the same function
     expect(getFullRun(uncategorizedCountQuery().serialize())).toBe(

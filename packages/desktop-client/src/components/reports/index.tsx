@@ -17,7 +17,10 @@ import { NetWorthReport } from './NetWorthReport';
 type ReportId = (typeof REPORT_SECTIONS)[number]['id'];
 
 export function Reports() {
-  const earliestMonth = useEarliestMonth();
+  const earliestMonth = useEarliestMonth(false);
+  // Spending reports start with the budget: off-budget history, like an
+  // imported 401(k), would only spread their averages over empty months
+  const earliestBudgetMonth = useEarliestMonth(true);
   const scrollRef = useRef<HTMLDivElement>(null);
   const sectionRefs = useRef<Partial<Record<ReportId, HTMLDivElement | null>>>(
     {},
@@ -26,9 +29,9 @@ export function Reports() {
 
   const reportsById: Record<ReportId, ReactNode> = {
     'net-worth': <NetWorthReport earliestMonth={earliestMonth} />,
-    expenses: <ExpensesReport earliestMonth={earliestMonth} />,
-    fi: <FiReport earliestMonth={earliestMonth} />,
-    'income-split': <IncomeSplitReport earliestMonth={earliestMonth} />,
+    expenses: <ExpensesReport earliestMonth={earliestBudgetMonth} />,
+    fi: <FiReport earliestMonth={earliestBudgetMonth} />,
+    'income-split': <IncomeSplitReport earliestMonth={earliestBudgetMonth} />,
   };
 
   // The report a reader is on: the last one whose top has passed a line a
@@ -150,16 +153,22 @@ export function Reports() {
   );
 }
 
-/** The month of the budget's first transaction, or null without any. */
-function useEarliestMonth(): string | null {
+/**
+ * The month of the budget's first transaction, or of its first on-budget one
+ * with `onBudgetOnly`; null without any.
+ */
+function useEarliestMonth(onBudgetOnly: boolean): string | null {
   const { data } = useLiveQuery<{ date: string }>(
     () =>
       q('transactions')
-        .filter({ date: { $ne: null } })
+        .filter({
+          date: { $ne: null },
+          ...(onBudgetOnly && { 'account.offbudget': false }),
+        })
         .orderBy({ date: 'asc' })
         .limit(1)
         .select('date'),
-    [],
+    [onBudgetOnly],
   );
   const date = data?.[0]?.date;
   return date ? monthUtils.monthFromDate(date) : null;

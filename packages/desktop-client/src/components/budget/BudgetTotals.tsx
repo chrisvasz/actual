@@ -126,7 +126,8 @@ export const BudgetTotals = memo(function BudgetTotals({
       <RenderMonths>
         <MonthComponent />
       </RenderMonths>
-      <TableFrame borderRadius="4px 4px 0 0" hasShadow />
+      {/* Positioned frames stop at the padding box; cover the bottom border too */}
+      <TableFrame borderRadius="4px 4px 0 0" hasShadow bottom={1} />
     </View>
   );
 });

@@ -90,8 +90,12 @@ export function AccountDetailsModal({ accountId }: AccountDetailsModalProps) {
             account: {
               id: accountId,
               kind: kind || null,
+              // 0 is a rate too, for an interest-free loan; it's a term once
+              // there's a payment
               interest_rate:
-                isLoan && rate > 0 ? Math.min(rate, MAX_RATE) : null,
+                isLoan && (rate > 0 || minimumAmount > 0)
+                  ? Math.min(Math.max(rate, 0), MAX_RATE)
+                  : null,
               minimum_payment:
                 isLoan && minimumAmount > 0 ? minimumAmount : null,
               contribution_limit: hasLimit ? undefined : null,

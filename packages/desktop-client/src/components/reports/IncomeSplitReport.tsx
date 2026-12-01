@@ -15,7 +15,6 @@ import { usePayees } from '#hooks/usePayees';
 import { ChecklistPicker } from './ChecklistPicker';
 import { ColorSwatch } from './ColorSwatch';
 import { countedMonths } from './expenses';
-import type { MonthlyCategorySum } from './expenses';
 import { computeIncomeSplit, shareOf, SPLIT_PARTS } from './incomeSplit';
 import type { MonthlyAmount, SplitPart } from './incomeSplit';
 import {
@@ -30,6 +29,8 @@ import {
   resolveReportRange,
 } from './reportRange';
 import { ReportRangePicker } from './ReportRangePicker';
+import { useMonthlyExpenseSums } from './useMonthlyExpenseSums';
+import { useSplitGroups } from './useSplitGroups';
 
 const COLORS: Record<SplitPart, string> = {
   taxes: theme.chartQual4,
@@ -54,8 +55,7 @@ export function IncomeSplitReport({ earliestMonth }: IncomeSplitReportProps) {
   const { grouped: categoryGroups } = useCategories();
   const accounts = useAccounts();
   const payees = usePayees();
-  const [storedGiving, setGiving] = useLocalPref('reports.split.givingGroups');
-  const [storedSaving, setSaving] = useLocalPref('reports.split.savingGroups');
+  const { givingGroups, savingGroups, setGiving, setSaving } = useSplitGroups();
   const [storedTaxPayees, setTaxPayees] = useLocalPref(
     'reports.split.taxPayees',
   );
@@ -64,10 +64,6 @@ export function IncomeSplitReport({ earliestMonth }: IncomeSplitReportProps) {
   );
   const [storedRange, setStoredRange] = useLocalPref('reports.split.range');
 
-  const givingGroups = new Set(listOf(storedGiving));
-  const savingGroups = new Set(
-    listOf(storedSaving).filter(id => !givingGroups.has(id)),
-  );
   // Payees merged away or deleted no longer match anything, so they're
   // dropped rather than left picked out of sight
   const payeeItems = payees
@@ -111,34 +107,12 @@ export function IncomeSplitReport({ earliestMonth }: IncomeSplitReportProps) {
   // Tax payees count as taxes wherever they are, whatever their category
   const notTaxes = taxPayeeIds.map(id => ({ payee: { $ne: id } }));
 
-  const { data: sums } = useLiveQuery<MonthlyCategorySum>(
-    () =>
-      q('transactions')
-        .filter({
-          'account.offbudget': false,
-          date: dates,
-          // Uncategorized transfers between on-budget accounts move money
-          // around the budget without spending it
-          $or: [
-            { category: { $ne: null } },
-            { 'payee.transfer_acct': null },
-            { 'payee.transfer_acct.offbudget': true },
-          ],
-          // A paycheck account's take-home pay is counted from the whole
-          // paycheck instead
-          $and: [
-            ...notTaxes,
-            ...paycheckIds.map(id => ({ 'payee.transfer_acct': { $ne: id } })),
-          ],
-        })
-        .groupBy(['category', { $month: '$date' }])
-        .select([
-          'category',
-          { month: { $month: '$date' } },
-          { amount: { $sum: '$amount' } },
-        ]),
-    [firstMonth, lastMonth, taxPayeeIds.join(), paycheckIds.join()],
-  );
+  // A paycheck account's take-home pay is counted from the whole paycheck
+  // instead, and tax payees count as taxes whatever their category
+  const sums = useMonthlyExpenseSums(firstMonth, lastMonth, {
+    excludedPayees: taxPayeeIds,
+    excludedTransferAccounts: paycheckIds,
+  });
 
   const { data: taxes } = useLiveQuery<MonthlyAmount>(
     () =>
@@ -249,7 +223,11 @@ export function IncomeSplitReport({ earliestMonth }: IncomeSplitReportProps) {
               range={range}
               start={start}
               end={end}
-              minMonth={earliestMonth ?? currentMonth}
+              minMonth={
+                earliestMonth && earliestMonth < lastComplete
+                  ? earliestMonth
+                  : lastComplete
+              }
               maxMonth={lastComplete}
               onChange={setStoredRange}
               buttonStyle={{

@@ -247,6 +247,9 @@ export async function importBuffer(fileData, buffer, localId?: string) {
     groupId: fileData.groupId,
     lastUploaded: monthUtils.currentDay(),
     encryptKeyId: fileData.encryptMeta ? fileData.encryptMeta.keyId : null,
+    // The server's name wins: a budget restored from a backup is renamed
+    // there, and keeping the archive's name would rename it back on upload.
+    ...(fileData.name ? { budgetName: fileData.name } : {}),
   };
   const budgetDir = fs.getBudgetDir(id);
   if (await fs.exists(budgetDir)) {

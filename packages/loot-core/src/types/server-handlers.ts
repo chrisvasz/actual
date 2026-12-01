@@ -1,5 +1,32 @@
 import type { QueryState } from '#shared/query';
 
+// Mirrors BackupStatus in the sync server's src/backup/drive-backup.ts.
+export type BackupStatus = {
+  state: 'disabled' | 'ok' | 'pending' | 'retrying' | 'failing' | 'stale';
+  remote: string;
+  schedule: string;
+  failedNights: number;
+  lastSuccessAt: number | null;
+  lastSuccessFile: string | null;
+  lastErrorAt: number | null;
+  lastError: string | null;
+};
+
+// Mirrors BackupEntry and BackupBudget in the sync server's
+// src/backup/drive-restore.ts.
+export type BackupEntry = {
+  name: string;
+  takenAt: string;
+  size: number;
+};
+
+export type BackupBudget = {
+  fileId: string;
+  name: string;
+  isEncrypted: boolean;
+  isDeleted: boolean;
+};
+
 export type ServerHandlers = {
   undo: () => Promise<void>;
   redo: () => Promise<void>;
@@ -17,6 +44,22 @@ export type ServerHandlers = {
   >;
 
   'get-server-url': () => Promise<string | null>;
+
+  'backup-list': () => Promise<{ error: string } | { data: BackupEntry[] }>;
+
+  'backup-list-budgets': (arg: {
+    backup: string;
+  }) => Promise<{ error: string } | { data: BackupBudget[] }>;
+
+  'backup-restore-budget': (arg: {
+    backup: string;
+    fileId: string;
+  }) => Promise<{ error: string } | { data: { fileId: string; name: string } }>;
+
+  'get-backup-status': () => Promise<
+    | { error: 'no-server' | 'not-logged-in' | 'network-failure' }
+    | { status: BackupStatus }
+  >;
 
   'set-server-url': (arg: {
     url: string;

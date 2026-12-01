@@ -2,7 +2,9 @@ import {
   asOfMonth,
   computeLoanPayoff,
   extraForTarget,
+  interestSavedOf,
   owedAtMonthEnds,
+  payoffProblemOf,
   projectPayoff,
 } from './loanPayoff';
 
@@ -32,6 +34,7 @@ describe('projectPayoff', () => {
       months: ['2026-12', '2027-01'],
       owed: [5000, 0],
       payoffMonth: '2027-01',
+      coversInterest: true,
       totalInterest: 100 + 50,
       interest: [100, 150],
     });
@@ -217,5 +220,138 @@ describe('extraForTarget', () => {
     expect(
       projectPayoff({ ...loan, payment: loan.payment + extra }).payoffMonth,
     ).toBe('2026-12');
+  });
+});
+
+describe('interestSavedOf', () => {
+  const terms = { annualRate: 12, minimumPayment: 100_000 };
+
+  it('counts what paying ahead of the original schedule saved', () => {
+    const sums = [
+      { month: '2026-01', amount: -1_000_000 },
+      // A large extra payment of principal
+      { month: '2026-02', amount: 500_000 },
+    ];
+    const data = computeLoanPayoff({
+      sums,
+      start: '2026-01',
+      end: '2026-02',
+      currentMonth: '2026-02',
+      ...terms,
+    });
+    expect(interestSavedOf(data)).toBeGreaterThan(0);
+  });
+
+  it('shows nothing when the loan fell behind its schedule', () => {
+    // Twelve months without any principal paid, like forbearance
+    const sums = [{ month: '2025-01', amount: -1_000_000 }];
+    const data = computeLoanPayoff({
+      sums,
+      start: '2025-01',
+      end: '2026-01',
+      currentMonth: '2026-01',
+      ...terms,
+    });
+    expect(
+      data.original!.totalInterest! -
+        (data.interestToDate! + data.base!.totalInterest!),
+    ).toBeLessThan(0);
+    expect(interestSavedOf(data)).toBeNull();
+  });
+
+  it('shows nothing once more was borrowed', () => {
+    const sums = [
+      { month: '2026-01', amount: -1_000_000 },
+      { month: '2026-02', amount: 20_000 },
+      { month: '2026-03', amount: -1_000_000 },
+    ];
+    const data = computeLoanPayoff({
+      sums,
+      start: '2026-01',
+      end: '2026-04',
+      currentMonth: '2026-04',
+      ...terms,
+    });
+    expect(data.borrowedAgain).toBe(true);
+    expect(interestSavedOf(data)).toBeNull();
+  });
+
+  it('compares the extra with the regular payment when there is extra', () => {
+    const data = computeLoanPayoff({
+      sums: [{ month: '2026-01', amount: -1_000_000 }],
+      start: '2026-01',
+      end: '2026-01',
+      currentMonth: '2026-01',
+      ...terms,
+      extra: 50_000,
+    });
+    expect(interestSavedOf(data)).toBe(
+      data.base!.totalInterest! - data.withExtra!.totalInterest!,
+    );
+  });
+});
+
+describe('paidToDate', () => {
+  it('counts principal paid since the loan began, not new borrowing', () => {
+    // A student loan drawn twice, with a payment after each draw
+    const sums = [
+      { month: '2026-01', amount: -1_000_000 },
+      { month: '2026-02', amount: 20_000 },
+      { month: '2026-09', amount: -1_000_000 },
+      { month: '2026-10', amount: 20_000 },
+    ];
+    const data = computeLoanPayoff({
+      sums,
+      start: '2026-06',
+      end: '2026-11',
+      currentMonth: '2026-11',
+      annualRate: 5,
+      minimumPayment: 20_000,
+    });
+    expect(data.paidToDate).toBe(40_000);
+    expect(data.borrowedAgain).toBe(true);
+  });
+
+  it("is 0 in the loan's first month", () => {
+    const data = computeLoanPayoff({
+      sums: [{ month: '2026-01', amount: -1_000_000 }],
+      start: '2026-01',
+      end: '2026-01',
+      currentMonth: '2026-01',
+      annualRate: 5,
+      minimumPayment: 20_000,
+    });
+    expect(data.paidToDate).toBe(0);
+    expect(data.borrowedAgain).toBe(false);
+  });
+});
+
+describe('payoffProblemOf', () => {
+  const loan = { owed: 30_000_000, currentMonth: '2026-11', annualRate: 6 };
+
+  it("says the payment doesn't cover the interest when it doesn't", () => {
+    // 6% of 300,000 is 1,500 a month in interest
+    const base = projectPayoff({ ...loan, payment: 150_000 });
+    expect(base.coversInterest).toBe(false);
+    expect(payoffProblemOf(base)).toBe(
+      "Your payment doesn't cover the interest.",
+    );
+  });
+
+  it('says it runs past 50 years when the payment barely covers interest', () => {
+    const base = projectPayoff({ ...loan, payment: 150_100 });
+    expect(base.payoffMonth).toBeNull();
+    expect(base.coversInterest).toBe(true);
+    expect(base.months).toHaveLength(600);
+    expect(payoffProblemOf(base)).toBe(
+      "At this payment it won't be paid off within 50 years.",
+    );
+  });
+
+  it('has no problem when the loan gets paid off', () => {
+    expect(payoffProblemOf(projectPayoff({ ...loan, payment: 200_000 }))).toBe(
+      null,
+    );
+    expect(payoffProblemOf(null)).toBeNull();
   });
 });
