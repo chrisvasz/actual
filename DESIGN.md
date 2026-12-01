@@ -94,7 +94,7 @@ All hex values in this file (frontmatter included) are the light-theme palette m
 
 ### Primary
 
-- **Actual Purple** (#8719e0): The single brand accent. Primary buttons, selected rows and borders, active navigation, mobile header. Hover lightens to **Lifted Purple** (#a368fc).
+- **Actual Purple** (#8719e0): The single brand accent. Primary buttons, selected rows and borders, active navigation. Hover lightens to **Lifted Purple** (#a368fc).
 
 ### Neutral
 
@@ -168,7 +168,7 @@ Utilitarian and quick: compact paddings, instant state feedback, built for daily
 
 - **Style:** White background, 1px border, 4px radius, 5px padding
 - **Focus:** Border switches to the selected accent; big inputs drop the border and take the ambient shadow instead
-- **Big variant:** 10px padding for mobile and prominent forms (40px minimum touch height on mobile)
+- **Big variant:** 10px padding for prominent forms such as sign-in and encryption keys
 
 ### Cards / Containers
 
@@ -180,7 +180,6 @@ Utilitarian and quick: compact paddings, instant state feedback, built for daily
 ### Navigation
 
 - **Sidebar:** Surface White background with a 2px Navy Mist right edge, navy text; hover tints the row light navy, selection marked with a light purple background and purple text. Accounts sit in collapsible on-budget, off-budget and closed groups. Custom light themes that style the sidebar fall back to a Navy Ink sidebar
-- **Mobile:** Purple header, white nav bar, purple selected item
 
 ### Pills / Chips
 
@@ -199,7 +198,7 @@ The core surface of the app. White rows on 1px Navy Mist borders, Frost hover, p
 - **Do** keep components compact and quick: 4px radii, 5-10px paddings, instant hover/press states.
 - **Do** reuse the existing component library (`@actual-app/components`) before writing new UI.
 - **Do** keep Actual Purple scarce: primary action and selection only.
-- **Do** respect the breakpoints: 512px (small), 730px (medium), 1100px (wide); mobile touch targets are at least 40px tall.
+- **Do** respect the breakpoints: 512px (small), 730px (medium), 1100px (wide).
 
 ### Don't:
 

@@ -50,7 +50,7 @@ beforeEach(() => {
   document.body.style.backgroundColor = '';
   document.documentElement.style.backgroundColor = '';
   removeThemeColorMeta();
-  clearCssVar('--color-mobileViewTheme');
+  clearCssVar('--color-appThemeColor');
 });
 
 afterEach(() => {
@@ -92,10 +92,10 @@ describe('useMetaThemeColor', () => {
 
   describe('when color is a CSS var()', () => {
     it('resolves the var via getComputedStyle and sets meta and body', () => {
-      setCssVar('--color-mobileViewTheme', '  #fedcba  ');
+      setCssVar('--color-appThemeColor', '  #fedcba  ');
       const getComputedStyleSpy = vi.spyOn(window, 'getComputedStyle');
 
-      renderThemeColor('var(--color-mobileViewTheme)');
+      renderThemeColor('var(--color-appThemeColor)');
 
       expect(getComputedStyleSpy).toHaveBeenCalledWith(
         document.documentElement,
@@ -105,7 +105,7 @@ describe('useMetaThemeColor', () => {
     });
 
     it('uses default when resolved var is empty', () => {
-      renderThemeColor('var(--color-mobileViewTheme)');
+      renderThemeColor('var(--color-appThemeColor)');
 
       expect(getThemeColorMeta()).toBe(DEFAULT_THEME_COLOR);
       expect(document.body.style.backgroundColor).toBe('rgb(92, 61, 187)');
@@ -114,40 +114,40 @@ describe('useMetaThemeColor', () => {
 
   describe('theme reactivity', () => {
     it('re-runs effect when activeTheme changes', () => {
-      setCssVar('--color-mobileViewTheme', '#111');
-      const { rerender } = renderThemeColor('var(--color-mobileViewTheme)');
+      setCssVar('--color-appThemeColor', '#111');
+      const { rerender } = renderThemeColor('var(--color-appThemeColor)');
       expect(document.body.style.backgroundColor).toBe('rgb(17, 17, 17)');
 
-      setCssVar('--color-mobileViewTheme', '#222');
+      setCssVar('--color-appThemeColor', '#222');
       vi.mocked(useTheme).mockReturnValue(['dark', vi.fn()]);
       rerender();
       expect(document.body.style.backgroundColor).toBe('rgb(34, 34, 34)');
     });
 
     it('re-runs effect when darkThemePreference changes', () => {
-      setCssVar('--color-mobileViewTheme', '#aaa');
-      const { rerender } = renderThemeColor('var(--color-mobileViewTheme)');
+      setCssVar('--color-appThemeColor', '#aaa');
+      const { rerender } = renderThemeColor('var(--color-appThemeColor)');
       expect(document.body.style.backgroundColor).toBe('rgb(170, 170, 170)');
 
-      setCssVar('--color-mobileViewTheme', '#bbb');
+      setCssVar('--color-appThemeColor', '#bbb');
       vi.mocked(usePreferredDarkTheme).mockReturnValue(['midnight', vi.fn()]);
       rerender();
       expect(document.body.style.backgroundColor).toBe('rgb(187, 187, 187)');
     });
 
     it('refreshes meta colour and body background when customCssOverride changes while mounted', () => {
-      setCssVar('--color-mobileViewTheme', '#111');
-      const { result } = renderThemeColor('var(--color-mobileViewTheme)');
+      setCssVar('--color-appThemeColor', '#111');
+      const { result } = renderThemeColor('var(--color-appThemeColor)');
       expect(getThemeColorMeta()).toBe('#111');
       expect(document.body.style.backgroundColor).toBe('rgb(17, 17, 17)');
 
       act(() => {
         // Supply the updated CSS; the preference subscription must trigger
         // the colour refresh without remounting or changing the hook argument.
-        setCssVar('--color-mobileViewTheme', '#222');
+        setCssVar('--color-appThemeColor', '#222');
         result.current.dispatch(
           mergeGlobalPrefs({
-            customCssOverride: ':root { --color-mobileViewTheme: #222; }',
+            customCssOverride: ':root { --color-appThemeColor: #222; }',
           }),
         );
       });
@@ -183,12 +183,12 @@ describe('useMetaThemeColor', () => {
         })),
       });
 
-      setCssVar('--color-mobileViewTheme', '#111');
-      renderThemeColor('var(--color-mobileViewTheme)');
+      setCssVar('--color-appThemeColor', '#111');
+      renderThemeColor('var(--color-appThemeColor)');
       expect(document.body.style.backgroundColor).toBe('rgb(17, 17, 17)');
       expect(listeners.size).toBe(1);
 
-      setCssVar('--color-mobileViewTheme', '#222');
+      setCssVar('--color-appThemeColor', '#222');
       matches = true;
       act(() => {
         listeners.forEach(listener => listener());

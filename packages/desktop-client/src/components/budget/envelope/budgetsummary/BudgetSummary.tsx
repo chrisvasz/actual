@@ -17,7 +17,6 @@ import { useEnvelopeBudget } from '#components/budget/envelope/EnvelopeBudgetCon
 import { NotesButton } from '#components/NotesButton';
 import { useLocale } from '#hooks/useLocale';
 import { SheetNameProvider } from '#hooks/useSheetName';
-import { useUndo } from '#hooks/useUndo';
 
 import { BudgetMonthMenu } from './BudgetMonthMenu';
 import { ToBudget } from './ToBudget';
@@ -37,7 +36,6 @@ export const BudgetSummary = memo(({ month }: BudgetSummaryProps) => {
 
   const [menuOpen, setMenuOpen] = useState(false);
   const triggerRef = useRef(null);
-  const { showUndoNotification } = useUndo();
 
   function onMenuOpen() {
     setMenuOpen(true);
@@ -56,8 +54,6 @@ export const BudgetSummary = memo(({ month }: BudgetSummaryProps) => {
   const ExpandOrCollapseIcon = collapsed
     ? SvgArrowButtonDown1
     : SvgArrowButtonUp1;
-
-  const displayMonth = monthUtils.format(month, "MMMM ''yy", locale);
 
   return (
     <View
@@ -176,26 +172,14 @@ export const BudgetSummary = memo(({ month }: BudgetSummaryProps) => {
                   onCopyLastMonthBudget={() => {
                     onBudgetAction(month, 'copy-last');
                     onMenuClose();
-                    showUndoNotification({
-                      message: `${displayMonth} budgets have all been set to last month's budgeted amounts.`,
-                    });
                   }}
                   onSetBudgetsToZero={() => {
                     onBudgetAction(month, 'set-zero');
                     onMenuClose();
-                    showUndoNotification({
-                      message: `${displayMonth} budgets have all been set to zero.`,
-                    });
                   }}
                   onSetMonthsAverage={numberOfMonths => {
                     onBudgetAction(month, `set-${numberOfMonths}-avg`);
                     onMenuClose();
-                    showUndoNotification({
-                      message:
-                        numberOfMonths === 12
-                          ? `${displayMonth} budgets have all been set to yearly average.`
-                          : `${displayMonth} budgets have all been set to ${numberOfMonths} month average.`,
-                    });
                   }}
                 />
               </Popover>

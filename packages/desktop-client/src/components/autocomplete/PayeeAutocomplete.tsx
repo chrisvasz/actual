@@ -11,9 +11,7 @@ import type {
 } from 'react';
 
 import { Button } from '@actual-app/components/button';
-import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import { SvgAdd, SvgBookmark } from '@actual-app/components/icons/v1';
-import { styles } from '@actual-app/components/styles';
 import { Text } from '@actual-app/components/text';
 import { TextOneLine } from '@actual-app/components/text-one-line';
 import { theme } from '@actual-app/components/theme';
@@ -554,13 +552,7 @@ function CreatePayeeButton({
   style,
   ...props
 }: CreatePayeeButtonProps) {
-  const { isNarrowWidth } = useResponsive();
-  const narrowStyle = isNarrowWidth
-    ? {
-        ...styles.mobileMenuItem,
-      }
-    : {};
-  const iconSize = isNarrowWidth ? 14 : 8;
+  const iconSize = 8;
 
   return (
     <View
@@ -581,7 +573,6 @@ function CreatePayeeButton({
         ':active': {
           backgroundColor: 'rgba(100, 100, 100, .25)',
         },
-        ...narrowStyle,
         ...style,
       }}
       {...props}
@@ -627,15 +618,7 @@ function PayeeItem({
   embedded,
   ...props
 }: PayeeItemProps) {
-  const { isNarrowWidth } = useResponsive();
-  const narrowStyle = isNarrowWidth
-    ? {
-        ...styles.mobileMenuItem,
-        borderRadius: 0,
-        borderTop: `1px solid ${theme.pillBorder}`,
-      }
-    : {};
-  const iconSize = isNarrowWidth ? 14 : 8;
+  const iconSize = 8;
   let paddingLeftOverFromIcon = 20;
   let itemIcon = undefined;
   if (item.favorite) {
@@ -688,7 +671,6 @@ function PayeeItem({
           border: 'none',
           font: 'inherit',
           textAlign: 'left',
-          ...narrowStyle,
         }),
       )}
       data-testid={`${item.name}-payee-item`}

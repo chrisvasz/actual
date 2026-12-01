@@ -9,9 +9,7 @@ import type {
   SVGProps,
 } from 'react';
 
-import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import { SvgSplit } from '@actual-app/components/icons/v0';
-import { styles } from '@actual-app/components/styles';
 import { Text } from '@actual-app/components/text';
 import { TextOneLine } from '@actual-app/components/text-one-line';
 import { theme } from '@actual-app/components/theme';
@@ -348,14 +346,6 @@ function CategoryItem({
   showBalances,
   ...props
 }: CategoryItemProps) {
-  const { isNarrowWidth } = useResponsive();
-  const narrowStyle = isNarrowWidth
-    ? {
-        ...styles.mobileMenuItem,
-        borderRadius: 0,
-        borderTop: `1px solid ${theme.pillBorder}`,
-      }
-    : {};
   const balanceBinding = envelopeBudget.catBalance(item.id);
   const balance = useSheetValue<'envelope-budget', typeof balanceBinding>(
     balanceBinding,
@@ -383,7 +373,6 @@ function CategoryItem({
           borderRadius: embedded ? 4 : 0,
           border: 'none',
           font: 'inherit',
-          ...narrowStyle,
         }),
       )}
       data-testid={`${item.name}-category-item`}

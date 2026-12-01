@@ -1,7 +1,6 @@
 import React from 'react';
 
 import { Button } from '@actual-app/components/button';
-import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import { SvgLogo } from '@actual-app/components/icons/logo';
 import { Paragraph } from '@actual-app/components/paragraph';
 import { styles } from '@actual-app/components/styles';
@@ -37,7 +36,6 @@ export function WelcomeScreen() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const serverURL = useServerURL();
-  const { isNarrowWidth } = useResponsive();
   const isReducedMotion = useReducedMotion();
 
   const entranceClass = (delay: number) =>
@@ -47,14 +45,13 @@ export function WelcomeScreen() {
     fontSize: 15,
     padding: '12px 15px',
     flexShrink: 0,
-    ...(isNarrowWidth && { minHeight: styles.mobileMinHeight }),
   };
 
   return (
     <View
       style={{
         alignItems: 'center',
-        gap: isNarrowWidth ? 25 : 12,
+        gap: 12,
         width: '100%',
         maxWidth: 480,
         fontSize: 15,
@@ -114,7 +111,7 @@ export function WelcomeScreen() {
       >
         <Button
           variant="primary"
-          autoFocus={!isNarrowWidth}
+          autoFocus
           style={buttonStyle}
           onPress={() => dispatch(createBudget({}))}
         >
@@ -140,7 +137,7 @@ export function WelcomeScreen() {
         className={entranceClass(450)}
         style={{
           alignItems: 'center',
-          gap: isNarrowWidth ? 12 : 5,
+          gap: 5,
           flexShrink: 0,
           marginTop: 10,
         }}

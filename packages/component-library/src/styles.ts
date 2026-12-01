@@ -6,8 +6,6 @@ import { tokens } from './tokens';
 // oxlint-disable-next-line typescript/no-explicit-any
 export type CSSProperties = Record<string, any>;
 
-const MOBILE_MIN_HEIGHT = 40;
-
 const shadowLarge = {
   boxShadow: '0 15px 30px 0 rgba(0,0,0,0.11), 0 5px 15px 0 rgba(0,0,0,0.08)',
 };
@@ -17,16 +15,8 @@ export const styles: CSSProperties = {
   cardShadow: '0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24)',
   monthRightPadding: 5,
   menuBorderRadius: 4,
-  mobileMinHeight: MOBILE_MIN_HEIGHT,
-  mobileMenuItem: {
-    fontSize: 17,
-    fontWeight: 400,
-    paddingTop: 8,
-    paddingBottom: 8,
-    height: MOBILE_MIN_HEIGHT,
-    minHeight: MOBILE_MIN_HEIGHT,
-  },
-  mobileEditingPadding: 12,
+  largeControlHeight: 40,
+  largeControlPadding: 12,
   altMenuMaxHeight: 250,
   altMenuText: {
     fontSize: 13,
@@ -171,12 +161,6 @@ export const styles: CSSProperties = {
     backgroundColor: theme.pillBackground,
     borderRadius: 4,
     padding: '3px 5px',
-  },
-  mobileListItem: {
-    borderBottom: `1px solid ${theme.tableBorder}`,
-    backgroundColor: theme.tableBackground,
-    padding: 16,
-    cursor: 'pointer',
   },
   tableContainer: {
     flex: 1,

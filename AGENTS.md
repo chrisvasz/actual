@@ -467,7 +467,6 @@ Run `yarn lint` to check. All rules — including the custom `actual/*` rules
 - Use Playwright test runner
 - Visual regression snapshots in `*-snapshots/` directories
 - Page models in `e2e/page-models/` for reusable page interactions
-- Mobile tests have `.mobile.test.ts` suffix
 
 ### Visual Regression Tests (VRT)
 

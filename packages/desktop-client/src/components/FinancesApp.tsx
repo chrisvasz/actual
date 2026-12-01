@@ -1,7 +1,6 @@
-import React, { Suspense, useEffect, useEffectEvent, useRef } from 'react';
+import React, { Suspense, useEffect, useEffectEvent } from 'react';
 import { useHref, useLocation } from 'react-router';
 
-import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import * as undo from '@actual-app/core/platform/client/undo';
@@ -9,7 +8,6 @@ import * as undo from '@actual-app/core/platform/client/undo';
 import { getLatestAppVersion, sync } from '#app/appSlice';
 import { useMetaThemeColor } from '#hooks/useMetaThemeColor';
 import { useNewsNotification } from '#hooks/useNewsNotification';
-import { ScrollProvider } from '#hooks/useScrollListener';
 import { addNotification } from '#notifications/notificationsSlice';
 import { useDispatch } from '#redux';
 
@@ -24,7 +22,6 @@ import {
 import { GlobalKeys } from './GlobalKeys';
 import { KeptBudgetPage } from './KeptBudgetPage';
 import { Notifications } from './Notifications';
-import { MobilePageHeaderProvider, MobilePageHeaderSlot } from './Page';
 import { FloatableSidebar } from './sidebar';
 
 /**
@@ -48,8 +45,7 @@ function RouterBehaviors() {
 }
 
 export function FinancesApp() {
-  const { isNarrowWidth } = useResponsive();
-  useMetaThemeColor(theme.mobileViewTheme);
+  useMetaThemeColor(theme.appThemeColor);
 
   const dispatch = useDispatch();
 
@@ -90,8 +86,6 @@ export function FinancesApp() {
     void dispatch(getLatestAppVersion());
   }, [dispatch]);
 
-  const scrollableRef = useRef<HTMLDivElement>(null);
-
   return (
     <View style={{ height: '100%' }}>
       <RouterBehaviors />
@@ -117,39 +111,30 @@ export function FinancesApp() {
             width: '100%',
           }}
         >
-          <ScrollProvider
-            isDisabled={!isNarrowWidth}
-            scrollableRef={scrollableRef}
+          <View
+            style={{
+              flex: 1,
+              overflow: 'auto',
+              position: 'relative',
+              // Pages pad their top by this (see `styles.page`); make
+              // room for the floating sidebar button only while it shows.
+              [`&:has([${FLOATING_SIDEBAR_BUTTON_ATTR}])`]: {
+                '--page-top-inset': '36px',
+              },
+            }}
           >
-            <MobilePageHeaderProvider>
-              <View
-                ref={scrollableRef}
-                style={{
-                  flex: 1,
-                  overflow: 'auto',
-                  position: 'relative',
-                  // Pages pad their top by this (see `styles.page`); make
-                  // room for the floating sidebar button only while it shows.
-                  [`&:has([${FLOATING_SIDEBAR_BUTTON_ATTR}])`]: {
-                    '--page-top-inset': '36px',
-                  },
-                }}
-              >
-                <FloatingSidebarButton />
-                <Notifications />
-                {isNarrowWidth && <MobilePageHeaderSlot />}
+            <FloatingSidebarButton />
+            <Notifications />
 
-                <KeptBudgetPage />
-                {/* One boundary above every route, never remounted.
+            <KeptBudgetPage />
+            {/* One boundary above every route, never remounted.
                       Navigations run in a transition, so a screen whose code
                       is still loading keeps the current one up until it's
                       ready; the fallback only shows on a direct load. */}
-                <Suspense fallback={null}>
-                  <FinancesAppRoutes />
-                </Suspense>
-              </View>
-            </MobilePageHeaderProvider>
-          </ScrollProvider>
+            <Suspense fallback={null}>
+              <FinancesAppRoutes />
+            </Suspense>
+          </View>
         </View>
       </View>
     </View>

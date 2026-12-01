@@ -34,8 +34,6 @@ packages/component-library/dist
 packages/loot-core/lib-dist
 **/.tsbuildinfo
 packages/sync-server/coverage
-bundle.mobile.js
-bundle.mobile.js.map
 
 # Yarn
 .pnp.*

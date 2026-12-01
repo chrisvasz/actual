@@ -1,15 +1,9 @@
 import React from 'react';
 
-import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import { theme } from '@actual-app/components/theme';
 
 import { PayeeAutocomplete } from '#components/autocomplete/PayeeAutocomplete';
-import {
-  Modal,
-  ModalCloseButton,
-  ModalHeader,
-  ModalTitle,
-} from '#components/common/Modal';
+import { Modal } from '#components/common/Modal';
 import { useAccounts } from '#hooks/useAccounts';
 import { useNavigate } from '#hooks/useNavigate';
 import { usePayees } from '#hooks/usePayees';
@@ -29,9 +23,8 @@ export function PayeeAutocompleteModal({
   const accounts = useAccounts();
   const navigate = useNavigate();
 
-  const { isNarrowWidth } = useResponsive();
   const defaultAutocompleteProps = {
-    containerProps: { style: { height: isNarrowWidth ? '90vh' : 275 } },
+    containerProps: { style: { height: 275 } },
   };
 
   const onManagePayees = () => navigate('/payees');
@@ -39,51 +32,31 @@ export function PayeeAutocompleteModal({
   return (
     <Modal
       name="payee-autocomplete"
-      noAnimation={!isNarrowWidth}
+      noAnimation
       onClose={onClose}
       containerProps={{
         style: {
-          height: isNarrowWidth
-            ? 'calc(var(--visual-viewport-height) * 0.85)'
-            : 275,
+          height: 275,
           backgroundColor: theme.menuAutoCompleteBackground,
         },
       }}
     >
       {({ state }) => (
-        <>
-          {isNarrowWidth && (
-            <ModalHeader
-              title={
-                <ModalTitle
-                  title="Payee"
-                  getStyle={() => ({ color: theme.menuAutoCompleteText })}
-                />
-              }
-              rightContent={
-                <ModalCloseButton
-                  onPress={() => state.close()}
-                  style={{ color: theme.menuAutoCompleteText }}
-                />
-              }
-            />
-          )}
-          <PayeeAutocomplete
-            payees={payees}
-            accounts={accounts}
-            focused
-            embedded
-            closeOnBlur={false}
-            onClose={() => state.close()}
-            onManagePayees={onManagePayees}
-            showManagePayees={!isNarrowWidth}
-            showMakeTransfer={!isNarrowWidth}
-            importedPayee={importedPayee}
-            {...defaultAutocompleteProps}
-            onSelect={onSelect}
-            value={null}
-          />
-        </>
+        <PayeeAutocomplete
+          payees={payees}
+          accounts={accounts}
+          focused
+          embedded
+          closeOnBlur={false}
+          onClose={() => state.close()}
+          onManagePayees={onManagePayees}
+          showManagePayees
+          showMakeTransfer
+          importedPayee={importedPayee}
+          {...defaultAutocompleteProps}
+          onSelect={onSelect}
+          value={null}
+        />
       )}
     </Modal>
   );

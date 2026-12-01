@@ -46,15 +46,6 @@ import { View } from '@actual-app/components/view';
 // | DropHighlightPosContext    | Not needed (DropIndicator handles this)   |
 //
 // ===========================================================================
-// Components Already Migrated (using useDragAndDrop + GridList/ListBox)
-// ===========================================================================
-//
-// Mobile:
-// - ExpenseGroupList.tsx → GridList + useDragAndDrop
-// - ExpenseCategoryList.tsx → GridList + useDragAndDrop
-// - AccountsPage.tsx (AccountList) → ListBox + useDragAndDrop
-//
-// ===========================================================================
 // Components Still Using react-dnd (To Migrate)
 // ===========================================================================
 //

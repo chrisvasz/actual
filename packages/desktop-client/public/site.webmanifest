@@ -73,13 +73,6 @@
       "label": "Actual Budget Homepage",
       "type": "image/png",
       "sizes": "1280x720"
-    },
-    {
-      "src": "/screenshot_narrow.png",
-      "form_factor": "narrow",
-      "label": "Actual Budget Mobile Homepage",
-      "type": "image/png",
-      "sizes": "350x600"
     }
   ],
   "theme_color": "#5c3dbb",

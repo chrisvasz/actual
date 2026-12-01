@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 
 import { Button } from '@actual-app/components/button';
-import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import {
   SvgAdd,
   SvgDelete,
@@ -369,7 +368,6 @@ function formatAmount(amount, format) {
 }
 
 function ScheduleDescription({ id }) {
-  const { isNarrowWidth } = useResponsive();
   const dateFormat = useDateFormat() || 'MM/dd/yyyy';
   const format = useFormat();
   const scheduleQuery = useMemo(
@@ -431,7 +429,7 @@ function ScheduleDescription({ id }) {
           Next: {monthUtils.format(schedule.next_date, dateFormat)}
         </Text>
       </SpaceBetween>
-      {!isNarrowWidth && <StatusBadge status={status} />}
+      <StatusBadge status={status} />
     </View>
   );
 }

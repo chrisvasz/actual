@@ -8,7 +8,6 @@ import type {
 } from 'react';
 
 import { Button } from '@actual-app/components/button';
-import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import { SvgRemove } from '@actual-app/components/icons/v2';
 import { Input } from '@actual-app/components/input';
 import { Popover } from '@actual-app/components/popover';
@@ -48,7 +47,6 @@ type CommonAutocompleteProps<T extends AutocompleteItem> = {
   clearOnSelect?: boolean;
   closeOnBlur?: boolean;
   closeOnSelect?: boolean;
-  updateOnValueChange?: boolean;
   onClose?: () => void;
 };
 
@@ -233,7 +231,6 @@ function SingleAutocomplete<T extends AutocompleteItem>({
   clearOnSelect = false,
   closeOnBlur = true,
   closeOnSelect = !clearOnSelect,
-  updateOnValueChange = false,
   onClose,
   value: initialValue,
 }: SingleAutocompleteProps<T>) {
@@ -282,18 +279,9 @@ function SingleAutocomplete<T extends AutocompleteItem>({
   const triggerRef = useRef(null);
   const itemsViewRef = useRef(null);
 
-  const { isNarrowWidth } = useResponsive();
-  const narrowInputStyle =
-    embedded && isNarrowWidth
-      ? {
-          ...styles.mobileMenuItem,
-        }
-      : {};
-
   inputProps = {
     ...inputProps,
     style: {
-      ...narrowInputStyle,
       ...inputProps.style,
     },
   };
@@ -303,16 +291,6 @@ function SingleAutocomplete<T extends AutocompleteItem>({
   useEffect(() => {
     setSelectedItem(findItem(strict, suggestions, initialValue));
   }, [initialValue, suggestions, strict]);
-
-  // Sometimes (khem, khem.. on mobile) we want to force update
-  // the "value" field (which is also used as a search term) if
-  // the initial value changes.
-  useEffect(() => {
-    if (updateOnValueChange) {
-      const item = findItem(strict, suggestions, initialValue);
-      setValue(item ? getItemName(item) : '');
-    }
-  }, [strict, suggestions, initialValue, updateOnValueChange]);
 
   function resetState(newValue?: string) {
     const val = newValue === undefined ? initialValue : newValue;

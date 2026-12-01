@@ -4,7 +4,6 @@ import { animated, to, useSpring } from 'react-spring';
 import { useSwipeable } from 'react-swipeable';
 
 import { Button, ButtonWithLoading } from '@actual-app/components/button';
-import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import { AnimatedLoading } from '@actual-app/components/icons/AnimatedLoading';
 import { SvgDelete } from '@actual-app/components/icons/v0';
 import { SpaceBetween } from '@actual-app/components/space-between';
@@ -137,11 +136,6 @@ function Notification({
       ),
     [message, messageActions, onRemove, setOverlayLoading],
   );
-
-  const { isNarrowWidth } = useResponsive();
-  const narrowStyle: CSSProperties = isNarrowWidth
-    ? { minHeight: styles.mobileMinHeight }
-    : {};
 
   // Calculate stacking properties based on index (scales for any number of notifications)
   const scale = 1.0 - index * SCALE_MULTIPLIER;
@@ -320,7 +314,6 @@ function Notification({
                         ? theme.errorBackground
                         : theme.warningBackground,
                   },
-                  ...narrowStyle,
                 })}
               >
                 {button.title}
@@ -372,7 +365,6 @@ function Notification({
 
 export function Notifications({ style }: { style?: CSSProperties }) {
   const dispatch = useDispatch();
-  const { isNarrowWidth } = useResponsive();
   const notifications = useSelector(state => state.notifications.notifications);
   const notificationInset = useSelector(state => state.notifications.inset);
 
@@ -389,9 +381,9 @@ export function Notifications({ style }: { style?: CSSProperties }) {
         bottom: notificationInset?.bottom || 20,
         top: notificationInset?.top,
         right: notificationInset?.right || 13,
-        left: notificationInset?.left || (isNarrowWidth ? 13 : undefined),
+        left: notificationInset?.left,
         zIndex: MODAL_Z_INDEX - 1,
-        width: isNarrowWidth ? undefined : 400,
+        width: 400,
         ...style,
       }}
     >

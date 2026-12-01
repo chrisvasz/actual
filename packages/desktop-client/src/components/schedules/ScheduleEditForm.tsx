@@ -2,7 +2,6 @@
 import React from 'react';
 
 import { Button } from '@actual-app/components/button';
-import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import { InitialFocus } from '@actual-app/components/initial-focus';
 import { Input } from '@actual-app/components/input';
 import type { Menu } from '@actual-app/components/menu';
@@ -118,7 +117,6 @@ export function ScheduleEditForm({
 }: ScheduleEditFormProps) {
   const locale = useLocale();
   const dateFormat = useDateFormat() || 'MM/dd/yyyy';
-  const { isNarrowWidth } = useResponsive();
 
   return (
     <>
@@ -141,7 +139,7 @@ export function ScheduleEditForm({
         <SpaceBetween
           style={{
             marginTop: 20,
-            display: isNarrowWidth ? 'grid' : 'flex',
+            display: 'flex',
             gridTemplateColumns: '1fr 1fr',
           }}
         >
@@ -316,7 +314,7 @@ export function ScheduleEditForm({
         <SpaceBetween
           style={{
             marginTop: 20,
-            display: isNarrowWidth ? 'grid' : 'flex',
+            display: 'flex',
             gridTemplateColumns: '1fr 1fr',
           }}
         >

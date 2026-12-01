@@ -3,9 +3,7 @@ import React from 'react';
 
 import { Block } from '@actual-app/components/block';
 import { Button } from '@actual-app/components/button';
-import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import { InitialFocus } from '@actual-app/components/initial-focus';
-import { styles } from '@actual-app/components/styles';
 import { View } from '@actual-app/components/view';
 
 import { Modal, ModalCloseButton, ModalHeader } from '#components/common/Modal';
@@ -21,13 +19,6 @@ export function ConfirmTransactionEditModal({
   onConfirm,
   confirmReason,
 }: ConfirmTransactionEditModalProps) {
-  const { isNarrowWidth } = useResponsive();
-  const narrowButtonStyle = isNarrowWidth
-    ? {
-        height: styles.mobileMinHeight,
-      }
-    : {};
-
   return (
     <Modal
       name="confirm-transaction-edit"
@@ -92,7 +83,6 @@ export function ConfirmTransactionEditModal({
                 aria-label="Cancel"
                 style={{
                   marginRight: 10,
-                  ...narrowButtonStyle,
                 }}
                 onPress={() => {
                   state.close();
@@ -107,7 +97,6 @@ export function ConfirmTransactionEditModal({
                   variant="primary"
                   style={{
                     marginRight: 10,
-                    ...narrowButtonStyle,
                   }}
                   onPress={() => {
                     state.close();

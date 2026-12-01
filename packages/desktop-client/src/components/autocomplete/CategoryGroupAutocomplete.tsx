@@ -7,8 +7,6 @@ import type {
   ReactNode,
 } from 'react';
 
-import { useResponsive } from '@actual-app/components/hooks/useResponsive';
-import { styles } from '@actual-app/components/styles';
 import { TextOneLine } from '@actual-app/components/text-one-line';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
@@ -161,15 +159,6 @@ function CategoryGroupItem({
   embedded,
   ...props
 }: CategoryGroupItemProps) {
-  const { isNarrowWidth } = useResponsive();
-  const narrowStyle = isNarrowWidth
-    ? {
-        ...styles.mobileMenuItem,
-        borderRadius: 0,
-        borderTop: `1px solid ${theme.pillBorder}`,
-      }
-    : {};
-
   return (
     <button
       type="button"
@@ -188,7 +177,6 @@ function CategoryGroupItem({
           borderRadius: embedded ? 4 : 0,
           border: 'none',
           font: 'inherit',
-          ...narrowStyle,
         }),
       )}
       data-testid={`${item.name}-category-group-item`}

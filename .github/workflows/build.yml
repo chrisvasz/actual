@@ -22,7 +22,7 @@ concurrency:
   cancel-in-progress: true
 
 # The fork only deploys the web app and sync server, so the upstream api,
-# crdt, cli and mobile package builds are left out.
+# crdt and cli package builds are left out.
 jobs:
   web:
     runs-on: ubuntu-latest
