@@ -2,8 +2,10 @@ import type { QueryState } from '#shared/query';
 
 // Mirrors BackupStatus in the sync server's src/backup/drive-backup.ts.
 export type BackupStatus = {
-  state: 'disabled' | 'ok' | 'pending' | 'failing' | 'stale';
+  state: 'disabled' | 'ok' | 'pending' | 'retrying' | 'failing' | 'stale';
   remote: string;
+  schedule: string;
+  failedNights: number;
   lastSuccessAt: number | null;
   lastSuccessFile: string | null;
   lastErrorAt: number | null;

@@ -6,7 +6,7 @@ import path from 'node:path';
 import Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { createDriveBackup } from './drive-backup';
+import { createDriveBackup, lastScheduledAt } from './drive-backup';
 
 const HOUR = 60 * 60 * 1000;
 const env = {
@@ -31,6 +31,11 @@ async function fakeRclone(args: string[]) {
   }
   if (args[0] === 'copyto') {
     fs.copyFileSync(args[1], path.join(remoteDir, path.basename(args[2])));
+  } else if (args[0] === 'deletefile') {
+    fs.rmSync(path.join(remoteDir, path.basename(args[1])));
+  } else if (args[0] === 'lsjson') {
+    const entries = uploads().map(name => ({ Name: name, Size: 1 }));
+    return { stdout: JSON.stringify(entries) };
   }
   return { stdout: '' };
 }
@@ -55,7 +60,16 @@ function touch(file: string, contents: string) {
 }
 
 function uploads() {
-  return fs.readdirSync(remoteDir);
+  return fs.readdirSync(remoteDir).sort();
+}
+
+function change() {
+  touch(path.join(dataDir, 'user-files', 'file-1.blob'), String(touches));
+}
+
+// Moves the clock to hh:mm UTC on the given day of December 2026.
+function setClock(day: number, time: string) {
+  clock = Date.parse(`2026-12-${String(day).padStart(2, '0')}T${time}:00Z`);
 }
 
 beforeEach(() => {
@@ -123,28 +137,132 @@ describe('drive backup', () => {
     });
   });
 
-  it('skips unchanged data, and backs up changes once they settle', async () => {
+  it('backs up right away the first time, then once a night when changed', async () => {
     const backup = makeBackup();
     await backup.checkNow();
     expect(uploads()).toHaveLength(1);
 
+    // Same day: later changes wait for the night.
+    change();
     clock += 2 * HOUR;
     await backup.checkNow();
     expect(uploads()).toHaveLength(1);
 
-    // Still being edited, and the last backup is under an hour old: wait.
-    touch(path.join(dataDir, 'user-files', 'file-1.blob'), 'changed');
+    setClock(1, '03:05');
     await backup.checkNow();
     expect(uploads()).toHaveLength(2);
-    touch(path.join(dataDir, 'user-files', 'file-1.blob'), 'again');
-    clock += 30 * 1000;
-    await backup.checkNow();
-    expect(uploads()).toHaveLength(2);
+    expect(uploads()[1]).toBe('actual-2026-12-01T03-05-00Z.tar.gz');
 
-    // Quiet for a few minutes: back it up before the machine goes idle.
-    clock += 5 * 60 * 1000;
+    // Nothing changed by the next night: no backup.
+    setClock(2, '03:05');
     await backup.checkNow();
-    expect(uploads()).toHaveLength(3);
+    expect(uploads()).toHaveLength(2);
+    expect(backup.getStatus()).toMatchObject({
+      state: 'ok',
+      schedule: '03:00 UTC',
+    });
+  });
+
+  it('retries a failed night hourly, and alerts after three nights', async () => {
+    const backup = makeBackup();
+    await backup.checkNow();
+    change();
+    rcloneStderr = 'Starting\nFailed to copy: invalid_grant';
+
+    setClock(1, '03:05');
+    await backup.checkNow();
+    expect(backup.getStatus()).toMatchObject({
+      state: 'retrying',
+      failedNights: 1,
+      lastError: 'Failed to copy: invalid_grant',
+    });
+
+    // Within the hour: no retry. After it: a retry, still the same night.
+    setClock(1, '03:30');
+    await backup.checkNow();
+    expect(rcloneCalls.filter(call => call[0] === 'copyto')).toHaveLength(2);
+    setClock(1, '04:10');
+    await backup.checkNow();
+    expect(rcloneCalls.filter(call => call[0] === 'copyto')).toHaveLength(3);
+    expect(backup.getStatus()).toMatchObject({
+      state: 'retrying',
+      failedNights: 1,
+    });
+
+    setClock(2, '03:05');
+    await backup.checkNow();
+    expect(backup.getStatus()).toMatchObject({
+      state: 'retrying',
+      failedNights: 2,
+    });
+    setClock(3, '03:05');
+    await backup.checkNow();
+    expect(backup.getStatus()).toMatchObject({
+      state: 'failing',
+      failedNights: 3,
+    });
+
+    rcloneStderr = null;
+    setClock(3, '04:10');
+    await backup.checkNow();
+    expect(backup.getStatus()).toMatchObject({ state: 'ok', failedNights: 0 });
+  });
+
+  it('prunes old backups but always keeps the newest ten', async () => {
+    for (let day = 1; day <= 12; day++) {
+      fs.writeFileSync(
+        path.join(
+          remoteDir,
+          `actual-2026-01-${String(day).padStart(2, '0')}T03-00-00Z.tar.gz`,
+        ),
+        'old',
+      );
+    }
+    fs.writeFileSync(path.join(remoteDir, 'notes.txt'), 'not a backup');
+
+    const backup = makeBackup({ ...env, BACKUP_RETENTION_DAYS: '180' });
+    await backup.checkNow();
+
+    // 13 backups, all but today's past 180 days: the oldest 3 go.
+    expect(uploads()).toEqual([
+      ...Array.from(
+        { length: 9 },
+        (_, i) =>
+          `actual-2026-01-${String(i + 4).padStart(2, '0')}T03-00-00Z.tar.gz`,
+      ),
+      'actual-2026-11-30T12-01-00Z.tar.gz',
+      'notes.txt',
+    ]);
+  });
+
+  it('finds the last scheduled time in a time zone', () => {
+    const at3am = { hour: 3, minute: 0 };
+    // 08:30 UTC is 02:30 in Chicago (CST): the last 03:00 was yesterday.
+    expect(
+      new Date(
+        lastScheduledAt(
+          Date.parse('2026-12-02T08:30:00Z'),
+          at3am,
+          'America/Chicago',
+        ),
+      ).toISOString(),
+    ).toBe('2026-12-01T09:00:00.000Z');
+    // In summer (CDT), 03:00 Chicago is 08:00 UTC.
+    expect(
+      new Date(
+        lastScheduledAt(
+          Date.parse('2026-07-02T08:30:00Z'),
+          at3am,
+          'America/Chicago',
+        ),
+      ).toISOString(),
+    ).toBe('2026-07-02T08:00:00.000Z');
+    // Rolls back across a month boundary.
+    expect(
+      new Date(
+        lastScheduledAt(Date.parse('2026-12-01T01:00:00Z'), at3am, 'UTC'),
+      ).toISOString(),
+    ).toBe('2026-11-30T03:00:00.000Z');
   });
 
   it('leaves login sessions out of the uploaded account database', async () => {
@@ -196,38 +314,23 @@ describe('drive backup', () => {
     ).toMatchObject({ lastSuccessFile: uploads()[0] });
   });
 
-  it('reports a missing token as a failure', async () => {
+  it('reports a missing token as a failed night', async () => {
     const backup = makeBackup({ RCLONE_CONFIG_GDRIVE_TYPE: 'drive' });
     await backup.checkNow();
     expect(backup.getStatus()).toMatchObject({
-      state: 'failing',
+      state: 'retrying',
+      failedNights: 1,
       lastError:
         'RCLONE_CONFIG_GDRIVE_TOKEN is not set, so nothing can be uploaded.',
     });
   });
 
-  it('reports a failed upload, then recovers on the next check', async () => {
-    rcloneStderr = 'Starting\nFailed to copy: invalid_grant';
+  it('reports changes left without a backup for three nights as stale', async () => {
     const backup = makeBackup();
     await backup.checkNow();
-    expect(backup.getStatus()).toMatchObject({
-      state: 'failing',
-      lastError: 'Failed to copy: invalid_grant',
-      lastErrorAt: clock,
-    });
+    change();
 
-    rcloneStderr = null;
-    clock += 5 * 60 * 1000;
-    await backup.checkNow();
-    expect(backup.getStatus().state).toBe('ok');
-  });
-
-  it('reports changes left without a backup for a day as stale', async () => {
-    const backup = makeBackup();
-    await backup.checkNow();
-    touch(path.join(dataDir, 'user-files', 'file-1.blob'), 'changed');
-
-    clock += 23 * HOUR;
+    clock += 72 * HOUR;
     expect(backup.getStatus().state).toBe('ok');
     clock += 2 * HOUR;
     expect(backup.getStatus().state).toBe('stale');

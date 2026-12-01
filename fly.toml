@@ -19,6 +19,9 @@ primary_region = "dfw"
   # drive.file limits rclone to files it created, not the rest of the Drive.
   RCLONE_CONFIG_GDRIVE_TYPE = "drive"
   RCLONE_CONFIG_GDRIVE_SCOPE = "drive.file"
+  # Back up nightly at this local time, when anything changed.
+  BACKUP_TIME = "03:00"
+  BACKUP_TIMEZONE = "America/Chicago"
 
 # Matches by NAME, not id. `fly volumes list -a chopstick-budget` must show
 # exactly one `actual_data` row — a freshly created machine takes an

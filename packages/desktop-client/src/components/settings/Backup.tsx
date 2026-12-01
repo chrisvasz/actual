@@ -42,7 +42,8 @@ export function BackupSettings() {
     <Setting primaryAction={<BackupRestore />}>
       <Text>
         <strong>Off-site backup</strong> copies the server's data to{' '}
-        {describeRemote(status.remote)} a few minutes after it changes.
+        {describeRemote(status.remote)} every night at {status.schedule}, if
+        anything changed.
       </Text>
       {isBackupFailing(status) && (
         <Alert
@@ -52,6 +53,20 @@ export function BackupSettings() {
           style={{ boxShadow: 'none' }}
         >
           {failureMessage(status)}
+        </Alert>
+      )}
+      {status.state === 'retrying' && (
+        <Alert
+          icon={SvgExclamationSolid}
+          color={theme.warningText}
+          backgroundColor={theme.warningBackground}
+          style={{ boxShadow: 'none' }}
+        >
+          <strong>
+            {nights(status.failedNights)} in a row failed to back up
+          </strong>
+          {lastError(status)}. It will retry every hour, and warns in the
+          sidebar after {ALERT_AFTER_NIGHTS} failed nights.
         </Alert>
       )}
       <Text style={{ color: theme.pageTextSubdued }}>
@@ -65,22 +80,32 @@ function failureMessage(status: BackupStatus) {
   if (status.state === 'stale') {
     return (
       <>
-        <strong>Backup overdue.</strong> Changes made over a day ago have not
-        been backed up yet.
+        <strong>Backup overdue.</strong> Changes have gone {ALERT_AFTER_NIGHTS}{' '}
+        nights without a backup.
       </>
     );
   }
   return (
     <>
-      <strong>Backup failing</strong>
-      {status.lastErrorAt != null && <> since {ago(status.lastErrorAt)}</>}
-      {status.lastError && (
-        <>
-          : <span style={{ fontFamily: 'monospace' }}>{status.lastError}</span>
-        </>
-      )}
+      <strong>Backup failing for {nights(status.failedNights)} in a row</strong>
+      {lastError(status)}
     </>
   );
+}
+
+function lastError(status: BackupStatus) {
+  if (!status.lastError) {
+    return null;
+  }
+  return (
+    <>
+      : <span style={{ fontFamily: 'monospace' }}>{status.lastError}</span>
+    </>
+  );
+}
+
+function nights(count: number) {
+  return count === 1 ? '1 night' : `${count} nights`;
 }
 
 function lastSuccess(status: BackupStatus) {
@@ -96,6 +121,9 @@ function lastSuccess(status: BackupStatus) {
     </>
   );
 }
+
+// Mirrors ALERT_AFTER_NIGHTS in the sync server's drive-backup.ts.
+const ALERT_AFTER_NIGHTS = 3;
 
 function ago(time: number) {
   return formatDistanceToNow(time, { addSuffix: true });

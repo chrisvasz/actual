@@ -25,22 +25,17 @@ import {
 } from '#util/paths';
 
 import {
+  BACKUP_NAME,
   backupRemote,
+  backupTakenAt,
   COMMAND_TIMEOUT_MS,
+  listBackupArchives,
   run,
   runRclone,
 } from './drive-backup';
-import type { Rclone } from './drive-backup';
+import type { BackupEntry, Rclone } from './drive-backup';
 
-const BACKUP_NAME =
-  /^actual-(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-\d{2}Z\.tar\.gz$/;
-
-export type BackupEntry = {
-  name: string;
-  // ISO timestamp the backup was taken, read from its name.
-  takenAt: string;
-  size: number;
-};
+export type { BackupEntry };
 
 export type BackupBudget = {
   fileId: string;
@@ -88,28 +83,8 @@ export function createDriveRestore({
     return result;
   }
 
-  async function listBackups(): Promise<BackupEntry[]> {
-    const { stdout } = await rclone(['lsjson', remote, '--files-only']);
-    const entries: unknown = JSON.parse(stdout);
-    if (!Array.isArray(entries)) {
-      throw new Error('Unexpected listing from Drive.');
-    }
-    return entries
-      .flatMap(entry =>
-        entry &&
-        typeof entry.Name === 'string' &&
-        typeof entry.Size === 'number' &&
-        BACKUP_NAME.test(entry.Name)
-          ? [
-              {
-                name: entry.Name,
-                takenAt: takenAt(entry.Name),
-                size: entry.Size,
-              },
-            ]
-          : [],
-      )
-      .sort((a, b) => b.name.localeCompare(a.name));
+  function listBackups(): Promise<BackupEntry[]> {
+    return listBackupArchives(rclone, remote);
   }
 
   async function fetchBackup(name: string) {
@@ -206,7 +181,7 @@ export function createDriveRestore({
         ? path.join(dir, 'data', 'user-files', `group-${row.group_id}.sqlite`)
         : null;
 
-    const name = `${row.name ?? 'Untitled budget'} (restored from ${takenAt(backup).slice(0, 10)})`;
+    const name = `${row.name ?? 'Untitled budget'} (restored from ${backupTakenAt(backup).slice(0, 10)})`;
     try {
       fs.mkdirSync(path.dirname(newBlob), { recursive: true });
       fs.copyFileSync(blobPath(dir, row.id), newBlob);
@@ -256,9 +231,4 @@ function isRegularFile(file: string, root: string) {
   } catch {
     return false;
   }
-}
-
-function takenAt(name: string) {
-  const match = BACKUP_NAME.exec(name);
-  return match ? `${match[1]}T${match[2]}:${match[3]}:00Z` : '';
 }

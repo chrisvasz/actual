@@ -7,12 +7,18 @@
 // neither variable set the backup is off and reports `disabled`; with the type
 // set but no token it reports a failure, so a lost secret does not go quiet.
 //
-// A backup runs when the data changed since the last one and either the data
-// has been quiet for a couple of minutes (so a burst of edits is backed up
-// before the machine goes idle and Fly suspends it) or BACKUP_MIN_INTERVAL_HOURS
-// have passed during steady editing. Checks run every few minutes on wall-clock
-// time, and a status request triggers one if the last is overdue, so a machine
-// that was suspended catches up as soon as someone opens the app.
+// A backup runs once a night, at BACKUP_TIME (default 03:00) in BACKUP_TIMEZONE
+// (default UTC), and only when the data changed since the last one. The very
+// first backup runs right away, so a new setup can be checked the same day. A
+// failed night is retried hourly until it succeeds; the status only turns to
+// `failing` after ALERT_AFTER_NIGHTS nights in a row have failed.
+//
+// Checks run every few minutes on wall-clock time, and a status request
+// triggers one if the last is overdue, so a machine that was suspended over
+// the scheduled time catches up as soon as someone opens the app.
+//
+// Archives older than BACKUP_RETENTION_DAYS (default 180) are deleted, but the
+// newest KEEP_AT_LEAST always stay, however old.
 //
 // Session tokens are removed from the uploaded copy of account.sqlite, so an
 // archive cannot be used to sign in to the live server.
@@ -39,23 +45,51 @@ export function backupRemote(env: NodeJS.ProcessEnv = process.env) {
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
 const CHECK_EVERY_MS = 5 * MINUTE;
-// Data unchanged for this long is backed up without waiting out the interval.
-const QUIET_FOR_MS = 2 * MINUTE;
+// How soon a failed night's backup is tried again.
+const RETRY_EVERY_MS = HOUR;
+// Nights in a row that must fail before the status reports `failing`.
+export const ALERT_AFTER_NIGHTS = 3;
+// Changed data with no backup for this many nights is overdue, as when the
+// scheduled backups never got to run.
+const STALE_AFTER_MS = ALERT_AFTER_NIGHTS * DAY + HOUR;
+// The newest archives kept regardless of BACKUP_RETENTION_DAYS.
+export const KEEP_AT_LEAST = 10;
 // A hung upload would otherwise block every later check.
 export const COMMAND_TIMEOUT_MS = 10 * MINUTE;
-// Data that changed and still has no backup after this long is overdue.
-const STALE_AFTER_MS = 24 * HOUR;
+
+export const BACKUP_NAME =
+  /^actual-(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})Z\.tar\.gz$/;
+
+export type BackupEntry = {
+  name: string;
+  // ISO timestamp the backup was taken, read from its name.
+  takenAt: string;
+  size: number;
+};
 
 // SQLite's -wal/-shm/-journal companions are folded into the .sqlite copy by
 // the backup API, so copying them separately would only add stale pages.
 const SQLITE_COMPANION = /\.sqlite-(wal|shm|journal)$/;
 
-export type BackupState = 'disabled' | 'ok' | 'pending' | 'failing' | 'stale';
+// `retrying`: the last attempt failed, but not yet for ALERT_AFTER_NIGHTS
+// nights in a row.
+export type BackupState =
+  | 'disabled'
+  | 'ok'
+  | 'pending'
+  | 'retrying'
+  | 'failing'
+  | 'stale';
 
 export type BackupStatus = {
   state: BackupState;
   remote: string;
+  // When the nightly backup runs, e.g. "03:00 America/Chicago".
+  schedule: string;
+  // Nights in a row whose backup has failed.
+  failedNights: number;
   lastSuccessAt: number | null;
   lastSuccessFile: string | null;
   lastErrorAt: number | null;
@@ -69,6 +103,7 @@ type PersistedState = {
   lastDataChange: number;
   lastErrorAt: number | null;
   lastError: string | null;
+  failedNights: number;
 };
 
 type BackupOptions = {
@@ -86,7 +121,10 @@ export function createDriveBackup({
   rclone = runRclone,
 }: BackupOptions) {
   const remote = backupRemote(env);
-  const minIntervalMs = Number(env.BACKUP_MIN_INTERVAL_HOURS ?? 1) * HOUR;
+  const schedule = parseTime(env.BACKUP_TIME ?? '03:00');
+  const timeZone = env.BACKUP_TIMEZONE ?? 'UTC';
+  // Throws on an unknown zone, so a typo fails at startup, not at 3am.
+  new Intl.DateTimeFormat('en-US', { timeZone });
   const retentionDays = Number(env.BACKUP_RETENTION_DAYS ?? 180);
   const stateFile = path.join(dataDir, '.drive-backup-state.json');
   const usesDrive = remote.startsWith('gdrive:');
@@ -149,6 +187,7 @@ export function createDriveBackup({
       lastDataChange: numberOrNull(parsed.lastDataChange) ?? 0,
       lastErrorAt: numberOrNull(parsed.lastErrorAt),
       lastError: stringOrNull(parsed.lastError),
+      failedNights: numberOrNull(parsed.failedNights) ?? 0,
     };
     return memoryState;
   }
@@ -214,19 +253,13 @@ export function createDriveBackup({
         lastSuccessAt: now(),
         lastSuccessFile: name,
         lastDataChange: dataChange,
+        failedNights: 0,
       });
       console.log(`[drive-backup] uploaded ${name} to ${remote}`);
 
       // Pruning is housekeeping: a failure here does not undo the upload.
       try {
-        await rclone([
-          'delete',
-          remote,
-          '--min-age',
-          `${retentionDays}d`,
-          // Trashed files still count against the Drive's storage.
-          '--drive-use-trash=false',
-        ]);
+        await prune();
       } catch (error) {
         console.log(`[drive-backup] pruning failed: ${describeError(error)}`);
       }
@@ -235,10 +268,32 @@ export function createDriveBackup({
     }
   }
 
-  function recordFailure(error: unknown) {
+  // Deletes archives past the retention period, except the newest few.
+  async function prune() {
+    const cutoff = now() - retentionDays * DAY;
+    const backups = await listBackupArchives(rclone, remote);
+    for (const backup of backups.slice(KEEP_AT_LEAST)) {
+      if (Date.parse(backup.takenAt) < cutoff) {
+        await rclone([
+          'deletefile',
+          `${remote}/${backup.name}`,
+          // Trashed files still count against the Drive's storage.
+          '--drive-use-trash=false',
+        ]);
+      }
+    }
+  }
+
+  function recordFailure(error: unknown, isNewNight: boolean) {
     const message = describeError(error);
     console.log(`[drive-backup] backup failed, will retry: ${message}`);
-    const state = { ...readState(), lastErrorAt: now(), lastError: message };
+    const previous = readState();
+    const state = {
+      ...previous,
+      lastErrorAt: now(),
+      lastError: message,
+      failedNights: previous.failedNights + (isNewNight ? 1 : 0),
+    };
     try {
       writeState(state);
     } catch (writeError) {
@@ -251,25 +306,34 @@ export function createDriveBackup({
 
   async function check() {
     lastCheckAt = now();
+    const state = readState();
+    const night = lastScheduledAt(now(), schedule, timeZone);
+    // Tonight's backup already ran, or the very first one is still to come.
+    if (state.lastSuccessAt != null && state.lastSuccessAt >= night) {
+      return;
+    }
+    const hasFailedTonight =
+      hasFailed(state) &&
+      state.lastErrorAt != null &&
+      state.lastErrorAt >= night;
+    if (
+      hasFailedTonight &&
+      state.lastErrorAt != null &&
+      now() - state.lastErrorAt < RETRY_EVERY_MS
+    ) {
+      return;
+    }
+
     try {
-      const state = readState();
-      const dataChange = latestChange();
-      const isChanged = dataChange > state.lastDataChange;
-      const isDue =
-        state.lastSuccessAt == null ||
-        now() - state.lastSuccessAt >= minIntervalMs ||
-        now() - dataChange >= QUIET_FOR_MS;
-      // After a failure, retry on the next check instead of waiting, so a
-      // fixed problem clears quickly.
-      if (!isChanged || !(isDue || hasFailed(state))) {
+      if (latestChange() <= state.lastDataChange) {
         return;
       }
       if (configError) {
         throw new Error(configError);
       }
-      await backUp(dataChange);
+      await backUp(latestChange());
     } catch (error) {
-      recordFailure(error);
+      recordFailure(error, !hasFailedTonight);
     }
   }
 
@@ -284,6 +348,8 @@ export function createDriveBackup({
     const state = readState();
     const base = {
       remote,
+      schedule: `${env.BACKUP_TIME ?? '03:00'} ${timeZone}`,
+      failedNights: state.failedNights,
       lastSuccessAt: state.lastSuccessAt,
       lastSuccessFile: state.lastSuccessFile,
       lastErrorAt: state.lastErrorAt,
@@ -293,7 +359,11 @@ export function createDriveBackup({
       return { ...base, state: 'disabled' };
     }
     if (hasFailed(state)) {
-      return { ...base, state: 'failing' };
+      return {
+        ...base,
+        state:
+          state.failedNights >= ALERT_AFTER_NIGHTS ? 'failing' : 'retrying',
+      };
     }
     if (state.lastSuccessAt == null) {
       return { ...base, state: 'pending' };
@@ -350,6 +420,116 @@ export function createDriveBackup({
 }
 
 const ACCOUNT_DB = `${path.sep}account.sqlite`;
+
+// The backup archives in the remote folder, newest first.
+export async function listBackupArchives(
+  rclone: Rclone,
+  remote: string,
+): Promise<BackupEntry[]> {
+  const { stdout } = await rclone(['lsjson', remote, '--files-only']);
+  const entries: unknown = JSON.parse(stdout);
+  if (!Array.isArray(entries)) {
+    throw new Error('Unexpected listing from Drive.');
+  }
+  return entries
+    .flatMap(entry =>
+      entry &&
+      typeof entry.Name === 'string' &&
+      typeof entry.Size === 'number' &&
+      BACKUP_NAME.test(entry.Name)
+        ? [
+            {
+              name: entry.Name,
+              takenAt: backupTakenAt(entry.Name),
+              size: entry.Size,
+            },
+          ]
+        : [],
+    )
+    .sort((a, b) => b.name.localeCompare(a.name));
+}
+
+export function backupTakenAt(name: string) {
+  const match = BACKUP_NAME.exec(name);
+  return match ? `${match[1]}T${match[2]}:${match[3]}:${match[4]}Z` : '';
+}
+
+function parseTime(time: string) {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(time);
+  const hour = Number(match?.[1]);
+  const minute = Number(match?.[2]);
+  if (!match || hour > 23 || minute > 59) {
+    throw new Error(`BACKUP_TIME must look like 03:00, not "${time}".`);
+  }
+  return { hour, minute };
+}
+
+// The latest moment at or before `now` that is hour:minute on the clock in
+// timeZone.
+export function lastScheduledAt(
+  now: number,
+  { hour, minute }: { hour: number; minute: number },
+  timeZone: string,
+) {
+  const today = zonedParts(now, timeZone);
+  const atToday = zonedTime(today, hour, minute, timeZone);
+  if (atToday <= now) {
+    return atToday;
+  }
+  // Date.UTC rolls day 0 back into the previous month.
+  return zonedTime({ ...today, day: today.day - 1 }, hour, minute, timeZone);
+}
+
+type DateParts = { year: number; month: number; day: number };
+
+function zonedParts(time: number, timeZone: string) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
+    second: 'numeric',
+  }).formatToParts(time);
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find(part => part.type === type)?.value);
+  return {
+    year: get('year'),
+    month: get('month'),
+    day: get('day'),
+    hour: get('hour'),
+    minute: get('minute'),
+    second: get('second'),
+  };
+}
+
+// How far timeZone's clock is ahead of UTC at `time`.
+function zoneOffset(time: number, timeZone: string) {
+  const p = zonedParts(time, timeZone);
+  const asUtc = Date.UTC(
+    p.year,
+    p.month - 1,
+    p.day,
+    p.hour,
+    p.minute,
+    p.second,
+  );
+  return asUtc - Math.floor(time / 1000) * 1000;
+}
+
+function zonedTime(
+  { year, month, day }: DateParts,
+  hour: number,
+  minute: number,
+  timeZone: string,
+) {
+  const asUtc = Date.UTC(year, month - 1, day, hour, minute);
+  // Twice, so a guess that lands across a DST change settles on the right side.
+  const guess = asUtc - zoneOffset(asUtc, timeZone);
+  return asUtc - zoneOffset(guess, timeZone);
+}
 
 function hasFailed(state: PersistedState) {
   return (
