@@ -73,9 +73,12 @@ export function AmountInput({
   const getDisplayValue = useCallback(
     (value: number, isEditing: boolean) => {
       const absoluteValue = Math.abs(value || 0);
-      return isEditing
-        ? format.forEdit(absoluteValue)
-        : format(absoluteValue, 'financial');
+      if (!isEditing) {
+        return format(absoluteValue, 'financial');
+      }
+      // A zero is left blank while editing, so what's typed replaces it
+      // wherever the caret lands, rather than being added after a 0.00
+      return absoluteValue === 0 ? '' : format.forEdit(absoluteValue);
     },
     [format],
   );
@@ -205,6 +208,7 @@ export function AmountInput({
         ref={mergedRef}
         inputMode="decimal"
         value={value}
+        placeholder={isFocused ? format.forEdit(0) : undefined}
         disabled={disabled}
         style={{ ...inputStyle, ...styles.tnum }}
         className={cx(
@@ -222,7 +226,7 @@ export function AmountInput({
         )}
         onFocus={e => {
           setIsFocused(true);
-          setValue(format.forEdit(Math.abs(initialValue ?? 0)));
+          setValue(getDisplayValue(initialValue, true));
           setTimeout(() => innerRef.current?.select(), 0);
           onFocus?.(e);
         }}

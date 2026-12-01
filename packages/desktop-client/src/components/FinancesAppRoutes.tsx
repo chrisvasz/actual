@@ -2,6 +2,7 @@ import { ErrorBoundary } from 'react-error-boundary';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
 
 import { FeatureErrorFallback } from './FeatureErrorFallback';
+import { InsurancePage } from './insurance/InsurancePage';
 import { NotificationsPage } from './news/NotificationsPage';
 import { Reports } from './reports';
 import { WideComponent } from './responsive';
@@ -73,6 +74,17 @@ export function FinancesAppRoutes() {
         }
       />
       <Route path="/tags" element={<ManageTagsPage />} />
+      <Route
+        path="/insurance"
+        element={
+          <ErrorBoundary
+            FallbackComponent={FeatureErrorFallback}
+            resetKeys={[location.pathname]}
+          >
+            <InsurancePage />
+          </ErrorBoundary>
+        }
+      />
       <Route path="/notifications" element={<NotificationsPage />} />
       <Route path="/settings" element={<Settings />} />
 

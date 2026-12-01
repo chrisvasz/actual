@@ -29,6 +29,7 @@ import { CoverModal } from './modals/CoverModal';
 import { CreateEncryptionKeyModal } from './modals/CreateEncryptionKeyModal';
 import { CreateLocalAccountModal } from './modals/CreateLocalAccountModal';
 import { EditFieldModal } from './modals/EditFieldModal';
+import { EditPolicyModal } from './modals/EditPolicyModal';
 import { EditRuleModal } from './modals/EditRuleModal';
 import { EnvelopeBalanceMenuModal } from './modals/EnvelopeBalanceMenuModal';
 import { EnvelopeBudgetMenuModal } from './modals/EnvelopeBudgetMenuModal';
@@ -97,6 +98,9 @@ export function Modals() {
 
         case 'account-details':
           return <AccountDetailsModal key={key} {...modal.options} />;
+
+        case 'edit-policy':
+          return <EditPolicyModal key={key} {...modal.options} />;
 
         case 'close-account':
           return <CloseAccountModal key={key} {...modal.options} />;

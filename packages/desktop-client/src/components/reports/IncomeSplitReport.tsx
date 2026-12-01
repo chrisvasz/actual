@@ -2,17 +2,21 @@ import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import * as monthUtils from '@actual-app/core/shared/months';
+import { q } from '@actual-app/core/shared/query';
 
 import { FinancialText } from '#components/FinancialText';
+import { useAccounts } from '#hooks/useAccounts';
 import { useCategories } from '#hooks/useCategories';
 import { useFormat } from '#hooks/useFormat';
+import { useLiveQuery } from '#hooks/useLiveQuery';
 import { useLocalPref } from '#hooks/useLocalPref';
+import { usePayees } from '#hooks/usePayees';
 
 import { ChecklistPicker } from './ChecklistPicker';
 import { ColorSwatch } from './ColorSwatch';
 import { countedMonths } from './expenses';
 import { computeIncomeSplit, shareOf, SPLIT_PARTS } from './incomeSplit';
-import type { SplitPart } from './incomeSplit';
+import type { MonthlyAmount, SplitPart } from './incomeSplit';
 import {
   IncomeSplitChart,
   percentFormat,
@@ -29,6 +33,7 @@ import { useMonthlyExpenseSums } from './useMonthlyExpenseSums';
 import { useSplitGroups } from './useSplitGroups';
 
 const COLORS: Record<SplitPart, string> = {
+  taxes: theme.chartQual4,
   giving: theme.chartQual3,
   spending: theme.chartQual1,
   saving: theme.chartQual2,
@@ -40,15 +45,52 @@ type IncomeSplitReportProps = {
 };
 
 /**
- * Where income went: how much of it was given, spent and saved, over the
- * range and month by month (year by year past two years). Saving is what
- * income left after the other two, so the three always make up all of it.
+ * Where income went: how much of it went to taxes, was given, spent and
+ * saved, over the range and month by month (year by year past two years).
+ * Saving is what income left after the others, so the four always make up
+ * all of it.
  */
 export function IncomeSplitReport({ earliestMonth }: IncomeSplitReportProps) {
   const format = useFormat();
   const { grouped: categoryGroups } = useCategories();
+  const accounts = useAccounts();
+  const payees = usePayees();
   const { givingGroups, savingGroups, setGiving, setSaving } = useSplitGroups();
+  const [storedTaxPayees, setTaxPayees] = useLocalPref(
+    'reports.split.taxPayees',
+  );
+  const [storedPaychecks, setPaychecks] = useLocalPref(
+    'reports.split.paycheckAccounts',
+  );
   const [storedRange, setStoredRange] = useLocalPref('reports.split.range');
+
+  // Payees merged away or deleted no longer match anything, so they're
+  // dropped rather than left picked out of sight
+  const payeeItems = payees
+    .filter(payee => !payee.transfer_acct)
+    .map(({ id, name }) => ({ id, name }));
+  const taxPayees = new Set(
+    listOf(storedTaxPayees).filter(id =>
+      payeeItems.some(payee => payee.id === id),
+    ),
+  );
+  const paycheckAccountItems = accounts
+    .filter(account => account.offbudget)
+    .filter(
+      account =>
+        !account.closed || listOf(storedPaychecks).includes(account.id),
+    )
+    .map(({ id, name, closed }) => ({
+      id,
+      name: closed ? `${name} (closed)` : name,
+    }));
+  const paycheckAccounts = new Set(
+    listOf(storedPaychecks).filter(id =>
+      paycheckAccountItems.some(account => account.id === id),
+    ),
+  );
+  const taxPayeeIds = [...taxPayees].sort();
+  const paycheckIds = [...paycheckAccounts].sort();
 
   const range = parseReportRange(storedRange);
   const currentMonth = monthUtils.currentMonth();
@@ -58,12 +100,51 @@ export function IncomeSplitReport({ earliestMonth }: IncomeSplitReportProps) {
   const months = countedMonths(start, end, currentMonth, earliestMonth);
   const firstMonth = months[0] ?? lastComplete;
   const lastMonth = months[months.length - 1] ?? lastComplete;
+  const dates = {
+    $gte: monthUtils.firstDayOfMonth(firstMonth),
+    $lte: monthUtils.lastDayOfMonth(lastMonth),
+  };
+  // Tax payees count as taxes wherever they are, whatever their category
+  const notTaxes = taxPayeeIds.map(id => ({ payee: { $ne: id } }));
 
-  const sums = useMonthlyExpenseSums(firstMonth, lastMonth);
+  // A paycheck account's take-home pay is counted from the whole paycheck
+  // instead, and tax payees count as taxes whatever their category
+  const sums = useMonthlyExpenseSums(firstMonth, lastMonth, {
+    excludedPayees: taxPayeeIds,
+    excludedTransferAccounts: paycheckIds,
+  });
+
+  const { data: taxes } = useLiveQuery<MonthlyAmount>(
+    () =>
+      taxPayeeIds.length === 0
+        ? null
+        : q('transactions')
+            .filter({ date: dates, payee: { $oneof: taxPayeeIds } })
+            .groupBy([{ $month: '$date' }])
+            .select([
+              { month: { $month: '$date' } },
+              { amount: { $sum: '$amount' } },
+            ]),
+    [firstMonth, lastMonth, taxPayeeIds.join()],
+  );
+
+  // Money into and out of paycheck accounts, apart from taxes and transfers.
+  // Summed apart by direction: a premium split off a paycheck often keeps
+  // the employer as its payee, and mustn't net out against the gross pay.
+  const { data: paycheckIn } = useLiveQuery<MonthlyAmount>(
+    () => paycheckQuery(paycheckIds, dates, notTaxes, { $gt: 0 }),
+    [firstMonth, lastMonth, taxPayeeIds.join(), paycheckIds.join()],
+  );
+  const { data: paycheckOut } = useLiveQuery<MonthlyAmount>(
+    () => paycheckQuery(paycheckIds, dates, notTaxes, { $lt: 0 }),
+    [firstMonth, lastMonth, taxPayeeIds.join(), paycheckIds.join()],
+  );
 
   const split = computeIncomeSplit({
     months,
     sums: sums ?? [],
+    taxes: taxes ?? [],
+    paycheck: [...(paycheckIn ?? []), ...(paycheckOut ?? [])],
     categoryGroups,
     givingGroups,
     savingGroups,
@@ -81,13 +162,17 @@ export function IncomeSplitReport({ earliestMonth }: IncomeSplitReportProps) {
     return [...next];
   }
 
-  function summary(picked: ReadonlySet<string>) {
-    const names = expenseGroups.filter(group => picked.has(group.id));
+  function summary(
+    items: readonly { id: string; name: string }[],
+    picked: ReadonlySet<string>,
+    noun: string,
+  ) {
+    const names = items.filter(item => picked.has(item.id));
     return names.length === 0
       ? 'None'
       : names.length === 1
         ? names[0].name
-        : `${names.length} groups`;
+        : `${names.length} ${noun}`;
   }
 
   const hasIncome = split.total.income > 0;
@@ -163,10 +248,35 @@ export function IncomeSplitReport({ earliestMonth }: IncomeSplitReportProps) {
             gap: 12,
           }}
         >
+          <ReportField label="Paychecks in" htmlFor="split-paychecks">
+            <ChecklistPicker
+              id="split-paychecks"
+              summary={summary(
+                paycheckAccountItems,
+                paycheckAccounts,
+                'accounts',
+              )}
+              description="Off-budget accounts that record whole paychecks: gross pay in, then taxes, deductions and take-home pay out. Income counts the gross pay instead of the take-home pay."
+              items={paycheckAccountItems}
+              checked={paycheckAccounts}
+              onToggle={id => setPaychecks(toggle(paycheckAccounts, id))}
+            />
+          </ReportField>
+          <ReportField label="Count as taxes" htmlFor="split-taxes">
+            <ChecklistPicker
+              id="split-taxes"
+              summary={summary(payeeItems, taxPayees, 'payees')}
+              description="Payees you pay taxes to, in any account. Refunds from them lower taxes."
+              items={payeeItems}
+              checked={taxPayees}
+              onToggle={id => setTaxPayees(toggle(taxPayees, id))}
+              searchLabel="Search payees"
+            />
+          </ReportField>
           <ReportField label="Count as giving" htmlFor="split-giving">
             <ChecklistPicker
               id="split-giving"
-              summary={summary(givingGroups)}
+              summary={summary(expenseGroups, givingGroups, 'groups')}
               description="Groups you give through, like charities or church."
               items={expenseGroups}
               checked={givingGroups}
@@ -181,7 +291,7 @@ export function IncomeSplitReport({ earliestMonth }: IncomeSplitReportProps) {
           <ReportField label="Count as saving" htmlFor="split-saving">
             <ChecklistPicker
               id="split-saving"
-              summary={summary(savingGroups)}
+              summary={summary(expenseGroups, savingGroups, 'groups')}
               description="Groups that move money into savings or investments. Income nobody spent or gave counts as saving too."
               items={expenseGroups.filter(group => !givingGroups.has(group.id))}
               checked={savingGroups}
@@ -241,4 +351,38 @@ export function IncomeSplitReport({ earliestMonth }: IncomeSplitReportProps) {
       )}
     </View>
   );
+}
+
+/** A stored list of ids, or none when what's stored isn't one. */
+function listOf(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((id): id is string => typeof id === 'string')
+    : [];
+}
+
+/**
+ * Each month's total going one way through `accounts`, the paycheck
+ * accounts, leaving out taxes, transfers and opening balances; null without
+ * any accounts.
+ */
+function paycheckQuery(
+  accounts: string[],
+  dates: { $gte: string; $lte: string },
+  notTaxes: { payee: { $ne: string } }[],
+  direction: { $gt: 0 } | { $lt: 0 },
+) {
+  if (accounts.length === 0) {
+    return null;
+  }
+  return q('transactions')
+    .filter({
+      account: { $oneof: accounts },
+      date: dates,
+      amount: direction,
+      starting_balance_flag: false,
+      'payee.transfer_acct': null,
+      $and: notTaxes,
+    })
+    .groupBy([{ $month: '$date' }])
+    .select([{ month: { $month: '$date' } }, { amount: { $sum: '$amount' } }]);
 }

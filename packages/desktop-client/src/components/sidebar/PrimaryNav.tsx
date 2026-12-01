@@ -1,5 +1,6 @@
 import {
   SvgReports,
+  SvgShield,
   SvgTag,
   SvgTuning,
   SvgUserGroup,
@@ -23,6 +24,7 @@ export function PrimaryNav() {
       <NavRow title="Payees" Icon={SvgUserGroup} to="/payees" />
       <NavRow title="Rules" Icon={SvgTuning} to="/rules" />
       <NavRow title="Tags" Icon={SvgTag} to="/tags" />
+      <NavRow title="Insurance" Icon={SvgShield} to="/insurance" />
     </View>
   );
 }

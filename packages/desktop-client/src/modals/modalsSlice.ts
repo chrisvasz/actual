@@ -8,6 +8,7 @@ import type {
   CategoryGroupEntity,
   NewRuleEntity,
   NoteEntity,
+  PolicyEntity,
   RuleEntity,
   ScheduleEntity,
   TransactionEntity,
@@ -54,6 +55,13 @@ export type Modal =
       name: 'account-details';
       options: {
         accountId: AccountEntity['id'];
+      };
+    }
+  | {
+      name: 'edit-policy';
+      options: {
+        policyId: PolicyEntity['id'] | null;
+        onSaved?: (id: PolicyEntity['id']) => void;
       };
     }
   | {

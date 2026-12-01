@@ -1,7 +1,4 @@
-import { useCategories } from '#hooks/useCategories';
 import { useLocalPref } from '#hooks/useLocalPref';
-
-import { guessSplitGroups } from './incomeSplit';
 
 type SplitGroups = {
   /** Expense groups that count as giving */
@@ -18,22 +15,21 @@ type SplitGroups = {
 
 /**
  * The expense groups picked as giving and as saving on the Income split
- * report, or guessed from their names until they're picked. A group is never
- * both: giving wins.
+ * report; none until they're picked. A group is never both: giving wins.
  */
 export function useSplitGroups(): SplitGroups {
-  const { grouped: categoryGroups } = useCategories();
   const [storedGiving, setGiving] = useLocalPref('reports.split.givingGroups');
   const [storedSaving, setSaving] = useLocalPref('reports.split.savingGroups');
 
-  const guess = guessSplitGroups(categoryGroups);
-  const givingGroups = new Set(
-    Array.isArray(storedGiving) ? storedGiving : guess.giving,
-  );
+  const givingGroups = new Set(idsOf(storedGiving));
   const savingGroups = new Set(
-    (Array.isArray(storedSaving) ? storedSaving : guess.saving).filter(
-      id => !givingGroups.has(id),
-    ),
+    idsOf(storedSaving).filter(id => !givingGroups.has(id)),
   );
   return { givingGroups, savingGroups, setGiving, setSaving };
+}
+
+function idsOf(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((id): id is string => typeof id === 'string')
+    : [];
 }

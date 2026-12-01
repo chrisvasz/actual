@@ -94,6 +94,42 @@ describe('monthlyExpenseSumsQuery', () => {
     ]);
   });
 
+  it('leaves out excluded payees and transfers from excluded accounts', () => {
+    setUpBudget();
+    db.insertPayee({ id: 'irs', name: 'IRS' });
+    db.insertTransaction({
+      account: 'checking',
+      date: '2026-01-10',
+      amount: -900,
+      category: 'rent',
+      payee: 'irs',
+    });
+    db.insertTransaction({
+      account: 'checking',
+      date: '2026-01-15',
+      amount: 5000,
+      category: 'rent',
+      payee: 'to-payroll',
+    });
+    db.insertTransaction({
+      account: 'checking',
+      date: '2026-01-20',
+      amount: -100,
+      category: 'rent',
+      payee: 'store',
+    });
+
+    const { data } = aqlQuery(
+      monthlyExpenseSumsQuery('2026-01', '2026-01', {
+        excludedPayees: ['irs'],
+        excludedTransferAccounts: ['payroll'],
+      }),
+    );
+    expect(data).toEqual([
+      { category: 'rent', month: '2026-01', amount: -100 },
+    ]);
+  });
+
   it('leaves out starting balances and off-budget accounts', () => {
     setUpBudget();
     db.insertTransaction({

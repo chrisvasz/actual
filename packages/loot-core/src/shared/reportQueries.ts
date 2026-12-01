@@ -9,9 +9,26 @@ import { q } from './query';
  * balances, which aren't income; uncategorized transfers between on-budget
  * accounts, which move money around the budget without spending it; and
  * uncategorized money coming in, like a paycheck not yet given a category,
- * which isn't a refund of any spending.
+ * which isn't a refund of any spending. Also left out: transactions with
+ * `excludedPayees`, and transfers from `excludedTransferAccounts`.
  */
-export function monthlyExpenseSumsQuery(firstMonth: string, lastMonth: string) {
+export function monthlyExpenseSumsQuery(
+  firstMonth: string,
+  lastMonth: string,
+  {
+    excludedPayees = [],
+    excludedTransferAccounts = [],
+  }: {
+    excludedPayees?: readonly string[];
+    excludedTransferAccounts?: readonly string[];
+  } = {},
+) {
+  const exclusions = [
+    ...excludedPayees.map(id => ({ payee: { $ne: id } })),
+    ...excludedTransferAccounts.map(id => ({
+      'payee.transfer_acct': { $ne: id },
+    })),
+  ];
   return q('transactions')
     .filter({
       'account.offbudget': false,
@@ -34,6 +51,7 @@ export function monthlyExpenseSumsQuery(firstMonth: string, lastMonth: string) {
           ],
         },
       ],
+      ...(exclusions.length > 0 && { $and: exclusions }),
     })
     .groupBy(['category', { $month: '$date' }])
     .select([

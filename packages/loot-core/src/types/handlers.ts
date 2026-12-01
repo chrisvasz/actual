@@ -8,6 +8,7 @@ import type { FiltersHandlers } from '#server/filters/app';
 import type { FormulasHandlers } from '#server/formulas/app';
 import type { NotesHandlers } from '#server/notes/app';
 import type { PayeesHandlers } from '#server/payees/app';
+import type { PoliciesHandlers } from '#server/policies/app';
 import type { PreferencesHandlers } from '#server/preferences/app';
 import type { RulesHandlers } from '#server/rules/app';
 import type { SchedulesHandlers } from '#server/schedules/app';
@@ -33,6 +34,7 @@ export type Handlers = {} & ServerHandlers &
   AccountHandlers &
   AccountGroupsHandlers &
   PayeesHandlers &
+  PoliciesHandlers &
   SyncHandlers &
   BudgetFileHandlers &
   EncryptionHandlers &

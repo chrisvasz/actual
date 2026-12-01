@@ -11,10 +11,26 @@ import type { MonthlyCategorySum } from './expenses';
 export function useMonthlyExpenseSums(
   firstMonth: string,
   lastMonth: string,
+  {
+    excludedPayees = [],
+    excludedTransferAccounts = [],
+  }: {
+    excludedPayees?: readonly string[];
+    excludedTransferAccounts?: readonly string[];
+  } = {},
 ): readonly MonthlyCategorySum[] | null {
   const { data } = useLiveQuery<MonthlyCategorySum>(
-    () => monthlyExpenseSumsQuery(firstMonth, lastMonth),
-    [firstMonth, lastMonth],
+    () =>
+      monthlyExpenseSumsQuery(firstMonth, lastMonth, {
+        excludedPayees,
+        excludedTransferAccounts,
+      }),
+    [
+      firstMonth,
+      lastMonth,
+      excludedPayees.join(),
+      excludedTransferAccounts.join(),
+    ],
   );
   return data;
 }

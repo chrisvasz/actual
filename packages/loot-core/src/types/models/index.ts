@@ -5,6 +5,7 @@ export type * from './category-group';
 export type * from './import-transaction';
 export type * from './note';
 export type * from './payee';
+export type * from './policy';
 export type * from './rule';
 export type * from './schedule';
 export type * from './transaction';
