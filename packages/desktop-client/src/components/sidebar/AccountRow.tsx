@@ -13,6 +13,7 @@ import type { AccountEntity } from '@actual-app/core/types/models';
 import { css } from '@emotion/css';
 
 import { useReopenAccount, useUpdateAccount } from '#accounts';
+import { useUnclearedBeforeReconciliationCount } from '#components/accounts/unclearedBeforeReconciliation';
 import { useContextMenu } from '#hooks/useContextMenu';
 import { usePendingValue } from '#hooks/usePendingValue';
 import { useUpdatedAccounts } from '#hooks/useUpdatedAccounts';
@@ -40,6 +41,7 @@ export function AccountRow({ account, isClosed }: AccountRowProps) {
   const [isEditing, setIsEditing] = useState(false);
   const href = `/accounts/${account.id}`;
   const isActive = location.pathname === href;
+  const unclearedBeforeCount = useUnclearedBeforeReconciliationCount(account);
 
   const reopenAccount = useReopenAccount();
   const updateAccount = useUpdateAccount();
@@ -170,6 +172,22 @@ export function AccountRow({ account, isClosed }: AccountRowProps) {
               </InitialFocus>
             ) : (
               <Text style={{ flex: 1, ...styles.ellipsisText }}>{name}</Text>
+            )}
+            {!isClosed && unclearedBeforeCount > 0 && (
+              <Text
+                title={`${unclearedBeforeCount} uncleared before last reconciliation`}
+                style={{
+                  width: 6,
+                  height: 6,
+                  borderRadius: 3,
+                  flexShrink: 0,
+                  backgroundColor: theme.warningText,
+                }}
+              >
+                <span style={styles.visuallyHidden}>
+                  {unclearedBeforeCount} uncleared before last reconciliation
+                </span>
+              </Text>
             )}
             <SidebarBalance
               binding={bindings.accountBalanceByMode(account.id, balanceMode)}

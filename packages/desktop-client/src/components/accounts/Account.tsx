@@ -1631,6 +1631,26 @@ class AccountInternal extends PureComponent<
     }
   };
 
+  // Narrows the register to the uncleared transactions that should have
+  // cleared by the last reconciliation, as ordinary editable filters
+  onShowUnclearedBeforeReconciliation = (throughDate: string) => {
+    const conditions: RuleConditionEntity[] = [
+      { field: 'cleared', op: 'is', value: false, type: 'boolean' },
+      { field: 'date', op: 'lte', value: throughDate, type: 'date' },
+    ];
+    const existing = this.state.filterConditions;
+    const added = conditions.filter(c => !existing.some(e => isEqual(e, c)));
+    if (added.length > 0) {
+      this.setState(state => ({
+        filterId: {
+          ...state.filterId,
+          status: state.filterId && 'changed',
+        } as SavedFilter,
+      }));
+      this.applyFilters([...existing, ...added]);
+    }
+  };
+
   onApplyFilter = async (conditionOrSavedFilter: ConditionEntity) => {
     let filterConditions = this.state.filterConditions;
 
@@ -1999,6 +2019,9 @@ class AccountInternal extends PureComponent<
                 onSaveName={this.onSaveName}
                 saveNameError={this.state.nameError}
                 onReconcile={this.onReconcile}
+                onShowUnclearedBeforeReconciliation={
+                  this.onShowUnclearedBeforeReconciliation
+                }
                 onDoneReconciling={this.onDoneReconciling}
                 onCancelReconciling={this.onCancelReconciling}
                 onCreateReconciliationTransaction={

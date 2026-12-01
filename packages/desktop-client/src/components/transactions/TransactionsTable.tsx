@@ -80,6 +80,7 @@ import type {
 } from '@actual-app/core/types/models';
 import { format as formatDate, parseISO } from 'date-fns';
 
+import { isUnclearedBeforeReconciliation } from '#components/accounts/unclearedBeforeReconciliation';
 import { AccountAutocomplete } from '#components/autocomplete/AccountAutocomplete';
 import { CategoryAutocomplete } from '#components/autocomplete/CategoryAutocomplete';
 import { PayeeAutocomplete } from '#components/autocomplete/PayeeAutocomplete';
@@ -1328,6 +1329,9 @@ const Transaction = memo(function Transaction({
 
   // Join in some data
   const account = accountId ? accountsById.get(accountId) : undefined;
+  // Should have cleared by the account's last reconciliation
+  const isOverdue =
+    !isPreview && isUnclearedBeforeReconciliation(transaction, account);
 
   const isChild = transaction.is_child;
   const transferAcct =
@@ -1575,7 +1579,11 @@ const Transaction = memo(function Transaction({
             textAlign="flex"
             exposed={focusedField === 'date'}
             value={date}
-            valueStyle={{ ...styles.tnum, ...valueStyle }}
+            valueStyle={{
+              ...styles.tnum,
+              ...valueStyle,
+              ...(isOverdue && { color: theme.warningText }),
+            }}
             formatter={date =>
               date ? formatDate(parseISO(date), dateFormat) : ''
             }
@@ -2123,9 +2131,11 @@ const Transaction = memo(function Transaction({
             ? theme.tableRowBackgroundHighlight
             : backgroundFocus
               ? theme.tableRowBackgroundHover
-              : index % 2 === 0
-                ? theme.tableBackground
-                : theme.tableRowBackgroundAlternate,
+              : isOverdue
+                ? `color-mix(in srgb, ${theme.warningBackground} 35%, ${theme.tableBackground})`
+                : index % 2 === 0
+                  ? theme.tableBackground
+                  : theme.tableRowBackgroundAlternate,
           ':hover': !(backgroundFocus || selected) && {
             backgroundColor: theme.tableRowBackgroundHover,
           },
