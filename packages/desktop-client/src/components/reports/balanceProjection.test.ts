@@ -104,8 +104,8 @@ describe('projectBalance at a loss', () => {
       targetYear: 2027,
       today: '2026-12-15',
     });
-    expect(projection.projected).toBe(98_000_00);
-    expect(projection.growth).toBe(-2_000_00);
+    expect(projection?.projected).toBe(98_000_00);
+    expect(projection?.growth).toBe(-2_000_00);
   });
 
   it('bottoms out at nothing instead of NaN past a 100% loss', () => {
@@ -116,7 +116,7 @@ describe('projectBalance at a loss', () => {
       targetYear: 2027,
       today: '2026-12-15',
     });
-    expect(projection.projected).toBe(0);
+    expect(projection?.projected).toBe(0);
   });
 });
 
