@@ -171,7 +171,11 @@ export function AccountRow({ account, isClosed }: AccountRowProps) {
                 />
               </InitialFocus>
             ) : (
-              <Text style={{ flex: 1, ...styles.ellipsisText }}>{name}</Text>
+              <Text
+                style={{ flexShrink: 1, minWidth: 0, ...styles.ellipsisText }}
+              >
+                {name}
+              </Text>
             )}
             {!isClosed && unclearedBeforeCount > 0 && (
               <Text
@@ -189,6 +193,7 @@ export function AccountRow({ account, isClosed }: AccountRowProps) {
                 </span>
               </Text>
             )}
+            <View style={{ flex: 1 }} />
             <SidebarBalance
               binding={bindings.accountBalanceByMode(account.id, balanceMode)}
               colorNegative
