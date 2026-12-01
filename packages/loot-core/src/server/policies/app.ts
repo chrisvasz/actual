@@ -52,7 +52,12 @@ type DbPolicy = {
   sort_order: number | null;
 };
 
-const KINDS: readonly PolicyKind[] = ['life', 'disability', 'other'];
+const KINDS: readonly PolicyKind[] = [
+  'life',
+  'disability',
+  'identity_theft',
+  'other',
+];
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 function readPolicies(): PolicyEntity[] {

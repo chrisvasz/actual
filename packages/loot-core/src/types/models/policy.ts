@@ -4,7 +4,7 @@ import type { PayeeEntity } from './payee';
  * What a policy covers, which decides what its coverage means: a disability
  * policy pays a monthly benefit, any other kind a lump sum.
  */
-export type PolicyKind = 'life' | 'disability' | 'other';
+export type PolicyKind = 'life' | 'disability' | 'identity_theft' | 'other';
 
 /** How often a policy's premium is paid */
 export type PremiumPeriod = 'month' | 'year';
