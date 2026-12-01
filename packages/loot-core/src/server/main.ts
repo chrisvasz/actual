@@ -19,7 +19,7 @@ import { app as budgetFilesApp } from './budgetfiles/app';
 import * as db from './db';
 import * as encryption from './encryption';
 import { app as encryptionApp } from './encryption/app';
-import { DocumentDirError, withErrorCode } from './errors';
+import { DocumentDirError, PostError, withErrorCode } from './errors';
 import { app as filtersApp } from './filters/app';
 import { app as formulasApp } from './formulas/app';
 import { liveReads } from './live-reads';
@@ -28,7 +28,7 @@ import { mutator, runHandler } from './mutators';
 import { app as notesApp } from './notes/app';
 import { app as payeesApp } from './payees/app';
 import { app as policiesApp } from './policies/app';
-import { get } from './post';
+import { get, post } from './post';
 import { app as preferencesApp } from './preferences/app';
 import * as prefs from './prefs';
 import { app as rulesApp } from './rules/app';
@@ -88,6 +88,68 @@ handlers['get-server-version'] = async function () {
 
   return { version };
 };
+
+handlers['get-backup-status'] = async function () {
+  if (!getServer()) {
+    return { error: 'no-server' };
+  }
+  const userToken = await asyncStorage.getItem('user-token');
+  if (!userToken) {
+    return { error: 'not-logged-in' };
+  }
+
+  try {
+    const res = await get(getServer().BASE_SERVER + '/backup/status', {
+      headers: { 'X-ACTUAL-TOKEN': userToken },
+    });
+    const body = JSON.parse(res);
+    if (body.status !== 'ok') {
+      return { error: 'network-failure' };
+    }
+    return { status: body.data };
+  } catch {
+    return { error: 'network-failure' };
+  }
+};
+
+// Calls one of the sync server's /backup/* restore endpoints, turning any
+// failure into an error message the UI can show as-is.
+async function backupRequest<T>(
+  path: string,
+  data: Record<string, string> = {},
+): Promise<{ error: string } | { data: T }> {
+  if (!getServer()) {
+    return { error: 'No sync server is configured.' };
+  }
+  const userToken = await asyncStorage.getItem('user-token');
+  if (!userToken) {
+    return { error: 'Sign in to the sync server first.' };
+  }
+  try {
+    const result = await post(getServer().BASE_SERVER + path, data, {
+      'X-ACTUAL-TOKEN': userToken,
+    });
+    return { data: result as T };
+  } catch (error) {
+    if (error instanceof PostError) {
+      return {
+        error:
+          error.reason === 'network-failure'
+            ? 'Could not reach the sync server.'
+            : error.reason,
+      };
+    }
+    throw error;
+  }
+}
+
+handlers['backup-list'] = () => backupRequest('/backup/list');
+
+handlers['backup-list-budgets'] = ({ backup }) =>
+  backupRequest('/backup/budgets', { backup });
+
+handlers['backup-restore-budget'] = ({ backup, fileId }) =>
+  backupRequest('/backup/restore', { backup, fileId });
 
 handlers['get-server-url'] = async function () {
   return getServer() && getServer().BASE_SERVER;

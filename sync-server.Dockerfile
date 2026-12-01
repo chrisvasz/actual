@@ -61,7 +61,8 @@ RUN cp -r ./packages/desktop-client/build ./node_modules/@actual-app/web/build
 FROM node:24.22.1-bookworm-slim AS prod
 
 # Minimal runtime dependencies
-RUN apt-get update && apt-get install -y tini && apt-get clean -y && rm -rf /var/lib/apt/lists/*
+# rclone and ca-certificates are for the off-site backup (packages/sync-server/src/backup)
+RUN apt-get update && apt-get install -y tini rclone ca-certificates && apt-get clean -y && rm -rf /var/lib/apt/lists/*
 
 # Create a non-root user
 ARG USERNAME=actual
