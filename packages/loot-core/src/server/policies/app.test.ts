@@ -117,6 +117,12 @@ describe('normalizePolicy', () => {
     expect(normalizePolicy({ name: ' ' }).name).toBe('Untitled policy');
   });
 
+  it('keeps an identity theft kind', () => {
+    expect(normalizePolicy({ kind: 'identity_theft' }).kind).toBe(
+      'identity_theft',
+    );
+  });
+
   it('falls back to known kinds and periods', () => {
     const policy = normalizePolicy({ kind: 'car', premium_period: 'week' });
     expect(policy.kind).toBe('other');

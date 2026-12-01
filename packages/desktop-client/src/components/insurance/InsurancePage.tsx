@@ -63,9 +63,9 @@ export function InsurancePage() {
         >
           <Text style={{ fontWeight: 600 }}>No policies yet</Text>
           <Text style={{ color: theme.pageTextLight, textAlign: 'center' }}>
-            Add your life, disability and other insurance to keep their
-            coverage, premiums and terms in one place. They don't count toward
-            net worth.
+            Add your life, disability, identity theft and other insurance to
+            keep their coverage, premiums and terms in one place. They don't
+            count toward net worth.
           </Text>
         </View>
       ) : (

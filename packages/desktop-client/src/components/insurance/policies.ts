@@ -9,6 +9,7 @@ import type {
 export const POLICY_KIND_OPTIONS: Array<readonly [PolicyKind, string]> = [
   ['life', 'Life'],
   ['disability', 'Disability'],
+  ['identity_theft', 'Identity theft'],
   ['other', 'Other'],
 ];
 
