@@ -29,7 +29,7 @@ import { MonthsContext } from './MonthsContext';
 import type { MonthBounds } from './MonthsContext';
 import { TableFrame } from './TableFrame';
 import { useMonthScroll } from './useMonthScroll';
-import { useScrollAxisLock } from './useScrollAxisLock';
+import { SCROLL_LOCK_GUTTER_VAR, useScrollAxisLock } from './useScrollAxisLock';
 import { findSortDown, findSortUp, separateGroups } from './util';
 
 type BudgetTableProps = {
@@ -302,6 +302,7 @@ export function BudgetTable(props: BudgetTableProps) {
               overflowX: 'clip',
               paddingLeft: TABLE_GUTTER,
               paddingRight: TABLE_GUTTER,
+              marginRight: `var(${SCROLL_LOCK_GUTTER_VAR}, 0px)`,
             }}
             onKeyDown={onKeyDown}
           >
