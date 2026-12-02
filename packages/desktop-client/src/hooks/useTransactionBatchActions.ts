@@ -99,13 +99,46 @@ export function useTransactionBatchActions() {
         updated: [],
       };
 
+      const idSet = new Set(ids);
+
       // Cleared is a special case right now
       if (name === 'cleared') {
-        // Clear them if any are uncleared, otherwise unclear them
-        value = !!transactionsToChange.find(t => !t.cleared);
-      }
+        // Reconciled transactions are locked as cleared, so the toggle only
+        // looks at (and changes) the selected unreconciled ones.
+        const selected = transactions.filter(t => idSet.has(t.id));
+        const unlocked = selected.filter(t => !t.reconciled);
 
-      const idSet = new Set(ids);
+        if (unlocked.length === 0) {
+          // Everything selected is reconciled: offer to unlock them, the same
+          // as clicking the status of a single reconciled transaction.
+          const reconciled = selected.filter(t => t.reconciled);
+          if (reconciled.length > 0) {
+            dispatch(
+              pushModal({
+                modal: {
+                  name: 'confirm-transaction-edit',
+                  options: {
+                    onConfirm: async () => {
+                      await send('transactions-batch-update', {
+                        updated: reconciled.map(t => ({
+                          id: t.id,
+                          reconciled: false,
+                        })),
+                      });
+                      onSuccess?.(ids, 'reconciled', false, undefined);
+                    },
+                    confirmReason: 'unlockReconciledBatch',
+                  },
+                },
+              }),
+            );
+          }
+          return;
+        }
+
+        // Clear them if any are uncleared, otherwise unclear them
+        value = unlocked.some(t => !t.cleared);
+      }
 
       transactionsToChange.forEach(trans => {
         if (name === 'cleared' && trans.reconciled) {
