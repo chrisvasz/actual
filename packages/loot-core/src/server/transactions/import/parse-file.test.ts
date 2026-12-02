@@ -6,7 +6,7 @@ import * as db from '#server/db';
 import * as prefs from '#server/prefs';
 import { amountToInteger } from '#shared/util';
 
-import { parseFile } from './parse-file';
+import { parseFile, parseOfxAmount } from './parse-file';
 
 beforeEach(global.emptyDatabase());
 
@@ -261,6 +261,27 @@ describe('File import', () => {
     );
     expect(errors.length).toBe(0);
     expect(await getTransactions('one')).toMatchSnapshot();
+  });
+
+  test('ofx import reads comma decimal amounts', async () => {
+    const { errors, transactions } = await parseFile(
+      __dirname + '/../../../mocks/files/data-comma-decimal.ofx',
+    );
+
+    expect(errors.length).toBe(0);
+    expect(transactions).toMatchObject([{ amount: -19.78 }, { amount: 150 }]);
+  });
+
+  test.each([
+    ['-19,78', -19.78],
+    ['+150,00', 150],
+    ['-0,5', -0.5],
+    ['12,3456', 12.3456],
+    ['1,234', 1234],
+    ['1,234.56', 1234.56],
+    ['-30.00', -30],
+  ])('reads the OFX amount %s as %d', (amount, expected) => {
+    expect(parseOfxAmount(amount)).toBe(expected);
   });
 
   test('csv import works (utf-16le bank export)', async () => {

@@ -3,7 +3,6 @@ import * as db from '#server/db';
 import { liveRead, registerLiveReads } from '#server/live-reads';
 import { payeeModel } from '#server/models';
 import { mutator } from '#server/mutators';
-import { getCompletedScheduleRuleIds } from '#server/schedules/app';
 import { batchMessages } from '#server/sync';
 import * as rules from '#server/transactions/transaction-rules';
 import { undoable } from '#server/undo';
@@ -96,7 +95,7 @@ function readOrphanedPayees(): Array<Pick<PayeeEntity, 'id'>> {
 
 function readPayeeRuleCounts(): Record<PayeeEntity['id'], number> {
   const payeeCounts: Record<PayeeEntity['id'], number> = {};
-  const completedScheduleRules = new Set(getCompletedScheduleRuleIds());
+  const completedScheduleRules = rules.getCompletedScheduleRuleIds();
 
   rules.iterateIds(rules.getRules(), 'payee', (rule, id) => {
     if (rule.id && completedScheduleRules.has(rule.id)) {

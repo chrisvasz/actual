@@ -319,6 +319,16 @@ export function getAllRuleIdsFromSchedules(excluding: string): string[] {
   return ruleIds;
 }
 
+export function getCompletedScheduleRuleIds(): Set<string> {
+  const rows = db.all<Pick<db.DbSchedule, 'rule'>>(
+    'SELECT rule FROM schedules WHERE completed = 1 AND tombstone = 0',
+  );
+
+  return new Set(
+    rows.map(r => r.rule).filter((rule): rule is string => !!rule),
+  );
+}
+
 // Runner
 const NULLABLE_RULE_FIELDS = ['payee', 'category'] as const;
 
@@ -386,6 +396,10 @@ export function runRules(
 
   const RuleIdsLinkedToSchedules = getAllRuleIdsFromSchedules(scheduleRuleID);
 
+  // Completed schedules are kept around for reference, so their rules must
+  // not link new transactions that happen to match.
+  const completedScheduleRuleIds = getCompletedScheduleRuleIds();
+
   const formulaStrings = rules.flatMap(rule =>
     collectFormulasFromActions(rule.actions),
   );
@@ -427,6 +441,9 @@ export function runRules(
           lastCategoryIdForGroup,
         );
       }
+    } else if (completedScheduleRuleIds.has(rules[i].id)) {
+      // Completed schedules must not link new transactions.
+      continue;
     } else {
       // if there is no scheduleRuleID then just run all rules.
       if (rules[i].evalConditions(finalTrans)) {

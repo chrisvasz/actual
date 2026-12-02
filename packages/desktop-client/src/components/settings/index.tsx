@@ -16,6 +16,7 @@ import { useServerVersion } from '#components/ServerContext';
 import { useFeatureFlag } from '#hooks/useFeatureFlag';
 import { useGlobalPref } from '#hooks/useGlobalPref';
 import { useMetadataPref } from '#hooks/useMetadataPref';
+import { useSyncedPref } from '#hooks/useSyncedPref';
 import { loadPrefs, saveSyncedPrefs } from '#prefs/prefsSlice';
 import { useDispatch, useSelector } from '#redux';
 
@@ -165,6 +166,9 @@ export function Settings() {
   const [floatingSidebar] = useGlobalPref('floatingSidebar');
   const dispatch = useDispatch();
   const isCurrencyExperimentalEnabled = useFeatureFlag('currency');
+  const [defaultCurrencyCode] = useSyncedPref('defaultCurrencyCode');
+  const hasDefaultCurrencyCode =
+    defaultCurrencyCode != null && defaultCurrencyCode !== '';
 
   useEffect(() => {
     const unlisten = listen('prefs-updated', () => {
@@ -176,10 +180,12 @@ export function Settings() {
   }, [dispatch]);
 
   useEffect(() => {
-    if (!isCurrencyExperimentalEnabled) {
+    // Only clear a code that is set: every save is an undo step, so writing
+    // the same empty value on each visit would use up the user's undo.
+    if (!isCurrencyExperimentalEnabled && hasDefaultCurrencyCode) {
       void dispatch(saveSyncedPrefs({ prefs: { defaultCurrencyCode: '' } }));
     }
-  }, [dispatch, isCurrencyExperimentalEnabled]);
+  }, [dispatch, isCurrencyExperimentalEnabled, hasDefaultCurrencyCode]);
 
   return (
     <Page

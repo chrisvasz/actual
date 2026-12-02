@@ -67,36 +67,16 @@ export function ConfirmCategoryDeleteModal({
           <View style={{ lineHeight: 1.5 }}>
             {group ? (
               <Block>
-                {!isIncome ? (
-                  <>
-                    Categories in the group <strong>{group.name}</strong> are
-                    used by existing transactions.
-                  </>
-                ) : (
-                  <>
-                    Categories in the group <strong>{group.name}</strong> are
-                    used by existing transactions or it has a positive leftover
-                    balance currently.
-                  </>
-                )}
-                <strong>Are you sure you want to delete it?</strong> If so, you
-                must select another category to transfer existing transactions
-                and balance to.
+                Categories in the group <strong>{group.name}</strong> are used
+                by existing transactions or have a budgeted amount in at least
+                one month. <strong>Are you sure you want to delete it?</strong>{' '}
+                If so, you must select another category to transfer existing
+                transactions and balance to.
               </Block>
             ) : (
               <Block>
-                {!isIncome ? (
-                  <>
-                    <strong>{category.name}</strong> is used by existing
-                    transactions.
-                  </>
-                ) : (
-                  <>
-                    <strong>{category.name}</strong> is used by existing
-                    transactions or it has a positive leftover balance
-                    currently.
-                  </>
-                )}
+                <strong>{category.name}</strong> is used by existing
+                transactions or has a budgeted amount in at least one month.{' '}
                 <strong>Are you sure you want to delete it?</strong> If so, you
                 must select another category to transfer existing transactions
                 and balance to.
