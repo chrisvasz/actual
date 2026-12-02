@@ -284,15 +284,6 @@ function getField(field?: string) {
   }
 }
 
-// The transaction a link to the account asks to bring into view, e.g. the
-// other side of a transfer
-function getFocusTransactionId(
-  location: ReturnType<typeof useLocation>,
-): TransactionEntity['id'] | null {
-  const id: unknown = location.state?.focusTransactionId;
-  return typeof id === 'string' ? id : null;
-}
-
 type AccountInternalProps = {
   accountId?:
     | AccountEntity['id']
@@ -500,7 +491,13 @@ class AccountInternal extends PureComponent<
     this.fetchTransactions(
       filterConditions.length > 0 ? filterConditions : undefined,
     );
-    this.focusTransaction(getFocusTransactionId(this.props.location));
+    // A link to the account can ask to bring a transaction into view, e.g.
+    // the other side of a transfer
+    const focusTransactionId: unknown =
+      this.props.location.state?.focusTransactionId;
+    if (typeof focusTransactionId === 'string') {
+      this.focusTransaction(focusTransactionId);
+    }
 
     // If there is a pending undo, apply it immediately (this happens
     // when an undo changes the location to this page), then clear it so a
@@ -730,9 +727,9 @@ class AccountInternal extends PureComponent<
   // up to it if it's past the rows read so far. Leaves the account at the
   // top when the rows query doesn't have it, e.g. when filtered out, or when
   // it's hidden, like a reconciled transaction while those are hidden.
-  focusTransaction(id: TransactionEntity['id'] | null) {
+  focusTransaction(id: TransactionEntity['id']) {
     const rowsQuery = this.rowsQuery;
-    if (id == null || rowsQuery == null) {
+    if (rowsQuery == null) {
       return;
     }
     // The rows come grouped, so a split's children are under its parent

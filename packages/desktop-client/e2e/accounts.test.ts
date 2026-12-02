@@ -281,29 +281,6 @@ test.describe('Accounts', () => {
       .toBe(balanceBefore + 1000);
   });
 
-  test('opens the other side of a transfer from its arrow', async () => {
-    accountPage = await navigation.goToAccountPage('Bank of America');
-    await accountPage.createSingleTransaction({
-      payee: 'Ally Savings',
-      notes: 'Transfer to point out',
-      debit: '12.34',
-    });
-
-    await accountPage.transactionTableRow
-      .filter({ hasText: 'Transfer to point out' })
-      .getByTestId('transfer-icon')
-      .click();
-
-    await expect(accountPage.accountName).toHaveText('Ally Savings');
-    const otherSide = accountPage.transactionTableRow.filter({
-      hasText: 'Transfer to point out',
-    });
-    await expect(otherSide).toHaveAttribute('data-pulse', 'true');
-    await expect(otherSide).toBeInViewport();
-    // The row is pointed out for a while only
-    await expect(otherSide).not.toHaveAttribute('data-pulse');
-  });
-
   test('opens the other side of a transfer older than the first loaded page', async () => {
     await page.evaluate(async () => {
       const $send = (
@@ -359,6 +336,8 @@ test.describe('Accounts', () => {
     });
     await expect(otherSide).toHaveAttribute('data-pulse', 'true');
     await expect(otherSide).toBeInViewport();
+    // The row is pointed out for a while only
+    await expect(otherSide).not.toHaveAttribute('data-pulse');
   });
 
   test.describe('On Budget Accounts', () => {
