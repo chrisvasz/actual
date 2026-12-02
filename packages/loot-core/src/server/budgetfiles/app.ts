@@ -294,7 +294,11 @@ async function createDemoBudget() {
 async function closeBudget() {
   // A tab's copy is only removed once the server has all its changes
   if (tabCopies.isCopy() && !tabCopies.isFullySynced()) {
-    await fullSync();
+    try {
+      await fullSync();
+    } catch (e) {
+      captureException(e);
+    }
   }
   await stopFullSync();
   try {
@@ -334,13 +338,16 @@ async function unloadBudget() {
     // be resilient to anything failing
   }
 
+  // Decided before the prefs go, released after: nothing may save this
+  // copy's prefs over the budget's own once the copy lets go of it
+  const isFullySynced = tabCopies.isFullySynced();
+  prefs.unloadPrefs();
   try {
-    await tabCopies.releaseBudget();
+    await tabCopies.releaseBudget({ isFullySynced });
   } catch (e) {
     captureException(e);
   }
 
-  prefs.unloadPrefs();
   stopBackupService();
   return 'ok';
 }
@@ -478,6 +485,10 @@ async function createBudget({
     budgetName = budgetName || 'Test Budget';
     id = testBudgetId || TEST_BUDGET_ID;
 
+    // Its files can't be replaced under another tab that has it open
+    if (await tabCopies.isOpenInAnotherTab(id)) {
+      return { error: 'budget-open-in-another-tab' as const };
+    }
     if (await fs.exists(fs.getBudgetDir(id))) {
       // Close the budget first if it's currently loaded, so the
       // database is properly shut down before we remove its files.

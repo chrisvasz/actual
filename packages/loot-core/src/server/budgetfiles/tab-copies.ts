@@ -29,6 +29,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { captureException } from '#platform/exceptions';
 import * as fs from '#platform/server/fs';
 import { logger } from '#platform/server/log';
+import * as persistence from '#platform/server/persistence';
 import * as sqlite from '#platform/server/sqlite';
 import { runMutator } from '#server/mutators';
 import * as prefs from '#server/prefs';
@@ -176,7 +177,7 @@ export type ClaimResult = 'owner' | 'copy' | 'open-in-another-tab';
  * (`open-in-another-tab`). Call `releaseBudget` when the budget closes.
  */
 export async function claimBudget(id: string): Promise<ClaimResult> {
-  await releaseBudget();
+  await releaseBudget({ isFullySynced: false });
   if (!coordination) {
     return 'owner';
   }
@@ -254,7 +255,7 @@ export function isCopy(): boolean {
 
 /** Whether another tab has the budget `id` open as its owner. */
 export async function isOpenInAnotherTab(id: string): Promise<boolean> {
-  if (!coordination || session?.budgetId === id) {
+  if (!coordination || (session?.budgetId === id && !session.copy)) {
     return false;
   }
   const { held = [] } = await coordination.locks.query();
@@ -263,11 +264,15 @@ export async function isOpenInAnotherTab(id: string): Promise<boolean> {
 
 /**
  * Lets other tabs have the budget this tab claimed. Call it once the
- * database is closed and before the prefs are unloaded. A copy whose
- * changes all reached the server is removed; otherwise it stays for
- * another tab to apply them.
+ * database is closed and the prefs are unloaded, with what
+ * `isFullySynced` said before that. A copy whose changes all reached the
+ * server is removed; otherwise it stays for the owner to apply them.
  */
-export async function releaseBudget(): Promise<void> {
+export async function releaseBudget({
+  isFullySynced,
+}: {
+  isFullySynced: boolean;
+}): Promise<void> {
   const current = session;
   if (!current) {
     return;
@@ -277,7 +282,7 @@ export async function releaseBudget(): Promise<void> {
   setMessagesSentListener(null);
   if (current.copy) {
     fs._setBudgetDirOverride(null);
-    if (isFullySynced()) {
+    if (isFullySynced) {
       await fs.removeDirRecursively(current.copy.dir).catch(error => {
         logger.warn('Could not remove a tab copy', error);
       });
@@ -289,13 +294,20 @@ export async function releaseBudget(): Promise<void> {
 /** Whether every change to the open budget has reached the server. */
 export function isFullySynced(): boolean {
   const { lastSyncedTimestamp } = prefs.getPrefs() ?? {};
-  return lastSyncedTimestamp === CRDT.getClock().timestamp.toString();
+  // No clock when the budget failed to open before loading it
+  const clock = CRDT.getClock() as CRDT.Clock | undefined;
+  return (
+    lastSyncedTimestamp != null &&
+    lastSyncedTimestamp === clock?.timestamp.toString()
+  );
 }
 
 /**
- * Called once the claimed budget is open and syncing: applies the changes
- * left in copies no tab has open, and from then on in every copy whose
- * tab closes, and tells other tabs when this one sends changes.
+ * Called once the claimed budget is open and syncing: tells other tabs
+ * when this one sends changes, and in the tab that owns the budget,
+ * applies the changes left in copies no tab has open, and from then on in
+ * every copy whose tab closes. Only the owner does that: its files are
+ * the budget's own, so what it takes over is never lost with a copy.
  */
 export async function watchCopies(): Promise<void> {
   const current = session;
@@ -309,6 +321,9 @@ export async function watchCopies(): Promise<void> {
     );
   }
 
+  if (current.copy) {
+    return;
+  }
   await fs.rescan();
   if (!(await fs.exists(copiesDir())) || session !== current) {
     return;
@@ -322,7 +337,12 @@ export async function watchCopies(): Promise<void> {
 // budget is left alone, unless that budget is gone.
 function watchCopy(copyId: string) {
   const current = session;
-  if (!coordination || !current || current.watching.has(copyId)) {
+  if (
+    !coordination ||
+    !current ||
+    current.copy ||
+    current.watching.has(copyId)
+  ) {
     return;
   }
   current.watching.add(copyId);
@@ -368,7 +388,11 @@ export async function recoverCopy(dir: string): Promise<RecoverResult> {
     // budget is gone
     let budgetExists = false;
     try {
-      budgetExists = await fs.exists(fs.getBudgetDir(metadata.id));
+      // (Not the directory: another tab's deletion can leave it behind
+      // in this tab's tree)
+      budgetExists = await fs.exists(
+        fs.join(fs.getBudgetDir(metadata.id), 'metadata.json'),
+      );
     } catch {
       // An invalid id
     }
@@ -409,6 +433,8 @@ export async function recoverCopy(dir: string): Promise<RecoverResult> {
     }
     logger.info(`Merged ${messages.length} messages from a closed tab`);
     scheduleFullSync();
+    // The copy goes only once this budget has stored what it took over
+    await persistence.flush();
     await fs.removeDirRecursively(dir);
     return 'applied';
   }

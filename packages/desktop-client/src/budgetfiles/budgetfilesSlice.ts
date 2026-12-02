@@ -147,10 +147,13 @@ export const createBudget = createAppAsyncThunk(
       }),
     );
 
-    if (demoMode) {
-      await send('create-demo-budget');
-    } else {
-      await send('create-budget', { testMode });
+    const { error } = demoMode
+      ? await send('create-demo-budget')
+      : await send('create-budget', { testMode });
+    if (error === 'budget-open-in-another-tab') {
+      alert(
+        'The demo is open in another tab. Close it there to make a new one here.',
+      );
     }
 
     dispatch(closeModal());

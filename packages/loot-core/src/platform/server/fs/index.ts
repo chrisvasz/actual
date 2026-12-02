@@ -139,10 +139,11 @@ export const writeFile = async function (
 };
 
 export const removeFile = async function (filepath: string) {
+  getFile(filepath);
   if (persistence.isPersistedPath(filepath)) {
     await persistence.removeFile(filepath);
   }
-  getFile(filepath);
+  // (A `rescan` meanwhile may have dropped it already)
   getEntries().delete(normalize(filepath));
 };
 

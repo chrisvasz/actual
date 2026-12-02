@@ -247,6 +247,11 @@ describe('Opening a budget in several tabs', { timeout: 20_000 }, () => {
     expect(tabCopies.isCopy()).toBe(false);
     expect(accountNames()).not.toContain('Made in a closed tab');
     setSyncingMode('enabled');
+    // The owner synced after the edit was made, so only the merkle
+    // difference can make it send the edit
+    db.insertAccount({ name: 'Made in the owner', offbudget: 0 });
+    await runHandler(handlers['sync']);
+    const syncedAt = prefs.getPrefs().lastSyncedTimestamp;
 
     expect(await tabCopies.recoverCopy(join(copiesDir(), copyId))).toBe(
       'applied',
@@ -256,6 +261,10 @@ describe('Opening a budget in several tabs', { timeout: 20_000 }, () => {
     expect(await listCopies()).toEqual([]);
     // The owner's sync sends them, with the closed tab's timestamps
     await runHandler(handlers['sync']);
+    const [sent] = mockSyncServer
+      .getMessages()
+      .filter(msg => msg.value === 'Made in a closed tab');
+    expect(sent.timestamp.toString() < String(syncedAt)).toBe(true);
     expect(
       mockSyncServer
         .getMessages()
@@ -352,7 +361,52 @@ describe('Opening a budget in several tabs', { timeout: 20_000 }, () => {
     );
   });
 
-  test("another tab's sync makes this tab sync", async () => {
+  test("a copy leaves closed tabs' copies to the owner", async () => {
+    await createBudget(BUDGET_ID);
+    const copyId = await leaveCopyWithUnsentEdit();
+    // This tab opens another copy while the owner is open
+    await holdInAnotherTab(`actual-budget:${BUDGET_ID}`);
+    await loadBudget();
+    expect(tabCopies.isCopy()).toBe(true);
+    setSyncingMode('enabled');
+
+    await tabCopies.watchCopies();
+    await new Promise(resolve => setTimeout(resolve, 50));
+
+    expect(await listCopies()).toContain(copyId);
+    expect(accountNames()).not.toContain('Made in a closed tab');
+  });
+
+  test('a copy counts the budget as open in another tab', async () => {
+    await createBudget(BUDGET_ID);
+    await holdInAnotherTab(`actual-budget:${BUDGET_ID}`);
+    await loadBudget();
+
+    expect(await tabCopies.isOpenInAnotherTab(BUDGET_ID)).toBe(true);
+    expect(
+      await runHandler(handlers['download-budget'], {
+        cloudFileId: 'cloud-file',
+        localId: BUDGET_ID,
+      }),
+    ).toEqual({ error: { reason: 'budget-open-in-another-tab' } });
+  });
+
+  test("a test budget open in another tab isn't made again", async () => {
+    await createBudget(BUDGET_ID);
+    await holdInAnotherTab(`actual-budget:${BUDGET_ID}`);
+
+    expect(
+      await runHandler(handlers['create-budget'], {
+        testMode: true,
+        testBudgetId: BUDGET_ID,
+      }),
+    ).toEqual({ error: 'budget-open-in-another-tab' });
+    expect(await fs.exists(join(documentDir, BUDGET_ID, 'metadata.json'))).toBe(
+      true,
+    );
+  });
+
+  test('a tab tells the others when it sends changes', async () => {
     await createBudget(BUDGET_ID);
     await loadBudget();
     setSyncingMode('enabled');
