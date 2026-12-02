@@ -920,6 +920,37 @@ describe('Transaction rules', () => {
     expect(transactions.map(t => t.id)).toEqual(['2']);
   });
 
+  test('transactions can be queried by an inclusive date or amount range', async () => {
+    loadRules();
+    const account = db.insertAccount({ name: 'bank' });
+    const payeeId = db.insertPayee({ name: 'payee' });
+
+    for (const [id, date, amount] of [
+      ['1', '2020-10-04', 500],
+      ['2', '2020-10-05', 1000],
+      ['3', '2020-10-10', 3000],
+      ['4', '2020-10-15', 5000],
+      ['5', '2020-10-16', 6000],
+    ] as const) {
+      db.insertTransaction({ id, date, account, payee: payeeId, amount });
+    }
+
+    // Both bounds are inclusive, and may be given in either order
+    const byDate = await getMatchingTransactions([
+      {
+        field: 'date',
+        op: 'isbetween',
+        value: { num1: '2020-10-15', num2: '2020-10-05' },
+      },
+    ]);
+    expect(byDate.map(t => t.id).sort()).toEqual(['2', '3', '4']);
+
+    const byAmount = await getMatchingTransactions([
+      { field: 'amount', op: 'isbetween', value: { num1: 5000, num2: 1000 } },
+    ]);
+    expect(byAmount.map(t => t.id).sort()).toEqual(['2', '3', '4']);
+  });
+
   test('and sub expression builds $and condition', async () => {
     const conds = [{ field: 'category', op: 'is', value: null }];
     const { filters } = conditionsToAQL(conds);

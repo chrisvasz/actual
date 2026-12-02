@@ -1,3 +1,4 @@
+import { currentDay } from '@actual-app/core/shared/months';
 import { describe, expect, it } from 'vitest';
 
 import { updateFilterReducer } from './updateFilterReducer';
@@ -146,6 +147,39 @@ describe('updateFilterReducer', () => {
 
       expect(result.op).toBe('contains');
       expect(result.value).toBe('category-id-123');
+    });
+  });
+
+  describe('when changing to and from "isbetween"', () => {
+    it('should seed both bounds from the current value', () => {
+      const result = updateFilterReducer(
+        { field: 'date' as const, op: 'is' as const, value: '2020-08-10' },
+        { type: 'set-op', op: 'isbetween' },
+      );
+
+      expect(result.value).toEqual({ num1: '2020-08-10', num2: '2020-08-10' });
+    });
+
+    it('should fall back to today when a date filter has no value yet', () => {
+      const result = updateFilterReducer(
+        { field: 'date' as const, op: 'is' as const, value: null },
+        { type: 'set-op', op: 'isbetween' },
+      );
+
+      expect(result.value).toEqual({ num1: currentDay(), num2: currentDay() });
+    });
+
+    it('should keep the lower bound when switching away', () => {
+      const result = updateFilterReducer(
+        {
+          field: 'amount' as const,
+          op: 'isbetween' as const,
+          value: { num1: 1500, num2: 3000 },
+        },
+        { type: 'set-op', op: 'lt' },
+      );
+
+      expect(result.value).toBe(1500);
     });
   });
 });

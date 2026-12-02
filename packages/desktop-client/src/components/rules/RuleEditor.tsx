@@ -46,6 +46,7 @@ import { FinancialText } from '#components/FinancialText';
 import { StatusBadge } from '#components/schedules/StatusBadge';
 import { SimpleTransactionsTable } from '#components/transactions/SimpleTransactionsTable';
 import { BetweenAmountInput } from '#components/util/AmountInput';
+import { BetweenDateInput } from '#components/util/BetweenDateInput';
 import { DisplayId } from '#components/util/DisplayId';
 import { GenericInput } from '#components/util/GenericInput';
 import { useDateFormat } from '#hooks/useDateFormat';
@@ -278,6 +279,7 @@ function ConditionEditor({
     error,
     inputKey,
   } = condition;
+  const dateFormat = useDateFormat() || 'MM/dd/yyyy';
 
   const translatedConditions = useMemo(() => {
     const retValue = [...conditionFields];
@@ -306,6 +308,15 @@ function ConditionEditor({
       <BetweenAmountInput
         key={inputKey}
         defaultValue={value}
+        onChange={v => onChange('value', v)}
+      />
+    );
+  } else if (type === 'date' && op === 'isbetween') {
+    valueEditor = (
+      <BetweenDateInput
+        key={inputKey}
+        value={value}
+        dateFormat={dateFormat}
         onChange={v => onChange('value', v)}
       />
     );

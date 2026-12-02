@@ -48,6 +48,34 @@ test.describe('Transactions', () => {
       await expect(page).toMatchThemeScreenshots();
     });
 
+    test('by date range', async () => {
+      const filterTooltip = await accountPage.filterBy('Date');
+      await filterTooltip.selectOp('is between');
+      await filterTooltip.fillRange('01/01/2000', '01/02/2000');
+      await filterTooltip.applyButton.click();
+
+      await expect(
+        page.getByRole('button', {
+          name: 'date is between 01/01/2000 and 01/02/2000',
+        }),
+      ).toBeVisible();
+      await expect(accountPage.transactionTable).toHaveText('No transactions');
+    });
+
+    test('by amount range', async () => {
+      const filterTooltip = await accountPage.filterBy('Amount');
+      await filterTooltip.selectOp('is between');
+      await filterTooltip.fillRange('1000000.00', '1000001.00');
+      await filterTooltip.applyButton.click();
+
+      await expect(
+        page.getByRole('button', {
+          name: 'amount is between 1,000,000.00 and 1,000,001.00',
+        }),
+      ).toBeVisible();
+      await expect(accountPage.transactionTable).toHaveText('No transactions');
+    });
+
     test('by category', async () => {
       const filterTooltip = await accountPage.filterBy('Category');
       await expect(filterTooltip.locator).toMatchThemeScreenshots();

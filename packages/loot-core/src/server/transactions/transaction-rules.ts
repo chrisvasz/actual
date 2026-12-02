@@ -653,8 +653,8 @@ export function conditionsToAQL(
         return apply(field, '$ne', value);
 
       case 'isbetween':
-        // This operator is only applicable to the specific `between`
-        // number type so we don't use `apply`
+        // Takes a pair of bounds (amounts or `YYYY-MM-DD` dates), so we
+        // don't use `apply`
         const [low, high] = sortNumbers(value.num1, value.num2);
         return {
           [field]: [{ $gte: low }, { $lte: high }],

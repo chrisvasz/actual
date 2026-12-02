@@ -1,3 +1,4 @@
+import { currentDay } from '@actual-app/core/shared/months';
 import { FIELD_TYPES, makeValue } from '@actual-app/core/shared/rules';
 import type { RuleConditionEntity } from '@actual-app/core/types/models';
 
@@ -11,6 +12,15 @@ export function updateFilterReducer<T extends RuleConditionEntity>(
     case 'set-op': {
       const type = FIELD_TYPES.get(state.field);
       let value = state.value;
+
+      // `isbetween` holds a `{ num1, num2 }` pair instead of a single value
+      if (action.op === 'isbetween' && state.op !== 'isbetween') {
+        const bound = value || (type === 'date' ? currentDay() : 0);
+        value = { num1: bound, num2: bound } as T['value'];
+      } else if (state.op === 'isbetween' && action.op !== 'isbetween') {
+        value = (value as { num1: T['value'] } | null)?.num1 ?? null;
+      }
+
       if (
         (type === 'id' || type === 'string') &&
         state.field !== 'notes' &&

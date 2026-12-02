@@ -86,6 +86,41 @@ describe('Condition', () => {
     }).toThrow('Invalid date value for');
   });
 
+  test('date validates `isbetween` value', () => {
+    new Condition(
+      'isbetween',
+      'date',
+      { num1: '2020-01-01', num2: '2020-01-31' },
+      null,
+    );
+
+    // Both bounds must be exact dates
+    for (const value of [
+      '2020-01-01',
+      { num1: '2020-01-01' },
+      { num1: '2020-01', num2: '2020-03' },
+    ]) {
+      expect(() => new Condition('isbetween', 'date', value, null)).toThrow(
+        'Invalid between date value for',
+      );
+    }
+  });
+
+  test('date conditions work with `isbetween` operator', () => {
+    // Both bounds are inclusive, and may be given in either order
+    const cond = new Condition(
+      'isbetween',
+      'date',
+      { num1: '2020-08-10', num2: '2020-08-05' },
+      null,
+    );
+    expect(cond.eval({ date: '2020-08-04' })).toBe(false);
+    expect(cond.eval({ date: '2020-08-05' })).toBe(true);
+    expect(cond.eval({ date: '2020-08-07' })).toBe(true);
+    expect(cond.eval({ date: '2020-08-10' })).toBe(true);
+    expect(cond.eval({ date: '2020-08-11' })).toBe(false);
+  });
+
   test('date conditions work with `is` operator', () => {
     let cond = new Condition('is', 'date', '2020-08-10', null);
     expect(cond.eval({ date: '2020-08-05' })).toBe(false);
