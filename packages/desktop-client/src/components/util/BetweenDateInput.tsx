@@ -5,7 +5,8 @@ import { View } from '@actual-app/components/view';
 
 import { hideNativeDateIconClassName } from '#components/common/FormFields';
 import { DateSelect } from '#components/select/DateSelect';
-import type { DateRange } from '#components/util/betweenRange';
+
+type DateRange = { num1: string; num2: string };
 
 type BetweenDateInputProps = {
   value: DateRange;

@@ -34,10 +34,6 @@ import {
 import { TagMultiAutocomplete } from '#components/autocomplete/TagMultiAutocomplete';
 import { AmountInput, BetweenAmountInput } from '#components/util/AmountInput';
 import { BetweenDateInput } from '#components/util/BetweenDateInput';
-import {
-  normalizeAmountRange,
-  normalizeDateRange,
-} from '#components/util/betweenRange';
 import { GenericInput } from '#components/util/GenericInput';
 import { useAccounts } from '#hooks/useAccounts';
 import { useCategories } from '#hooks/useCategories';
@@ -152,13 +148,6 @@ function ConfigureField<T extends RuleConditionEntity>({
     }
     return value;
   }, [value, field, subfield, dateFormat]);
-
-  // The reducer seeds `{ num1, num2 }` when the op is selected, but guard
-  // against a value that hasn't been converted yet (e.g. a hand-edited filter).
-  // Submitting goes through the same values, so the range that is saved can't
-  // drift from the one the inputs show.
-  const betweenAmountValue = normalizeAmountRange(value);
-  const betweenDateValue = normalizeDateRange(value);
 
   // For ops that filter based on IDs
   const isIdOp = (op: T['op']) =>
@@ -466,12 +455,7 @@ function ConfigureField<T extends RuleConditionEntity>({
           let submitValue = value;
           let storableField = field;
 
-          if (isBetweenOp(op) && (type === 'date' || type === 'number')) {
-            // Keep what is submitted in step with what the range inputs show
-            submitValue = (
-              type === 'date' ? betweenDateValue : betweenAmountValue
-            ) as typeof value;
-          } else if (field === 'amount' && inputRef.current) {
+          if (field === 'amount' && !isBetweenOp(op) && inputRef.current) {
             try {
               if (inputRef.current.getCurrentAmount) {
                 submitValue = inputRef.current.getCurrentAmount();
@@ -508,7 +492,7 @@ function ConfigureField<T extends RuleConditionEntity>({
         {field === 'amount' && isBetweenOp(op) && (
           <View style={{ marginTop: 10 }}>
             <BetweenAmountInput
-              defaultValue={betweenAmountValue}
+              defaultValue={value as { num1: number; num2: number }}
               zeroSign="+"
               onChange={v => dispatch({ type: 'set-value', value: v })}
             />
@@ -529,7 +513,7 @@ function ConfigureField<T extends RuleConditionEntity>({
         {field === 'date' && isBetweenOp(op) && (
           <View style={{ marginTop: 10 }}>
             <BetweenDateInput
-              value={betweenDateValue}
+              value={value as { num1: string; num2: string }}
               dateFormat={dateFormat}
               onChange={v => dispatch({ type: 'set-value', value: v })}
             />

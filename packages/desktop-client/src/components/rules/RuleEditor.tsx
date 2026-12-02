@@ -47,10 +47,6 @@ import { StatusBadge } from '#components/schedules/StatusBadge';
 import { SimpleTransactionsTable } from '#components/transactions/SimpleTransactionsTable';
 import { BetweenAmountInput } from '#components/util/AmountInput';
 import { BetweenDateInput } from '#components/util/BetweenDateInput';
-import {
-  normalizeConditionRange,
-  rangeForCondition,
-} from '#components/util/betweenRange';
 import { DisplayId } from '#components/util/DisplayId';
 import { GenericInput } from '#components/util/GenericInput';
 import { useDateFormat } from '#hooks/useDateFormat';
@@ -319,7 +315,6 @@ function ConditionEditor({
     valueEditor = (
       <BetweenDateInput
         key={inputKey}
-        // Both bounds are filled in when the condition enters state
         value={value}
         dateFormat={dateFormat}
         onChange={v => onChange('value', v)}
@@ -930,9 +925,15 @@ function ConditionsList({
             // tries to parse the value as a float and we had to
             // special-case isbetween. I don't know why we need that
             // behavior and we can probably get rid of `makeValue`
-            return makeValue(rangeForCondition(cond), { ...cond, op: value });
+            return makeValue(
+              {
+                num1: cond.value,
+                num2: cond.value,
+              },
+              { ...cond, op: value },
+            );
           } else if (cond.op === 'isbetween' && op !== 'isbetween') {
-            return makeValue(rangeForCondition(cond).num1, {
+            return makeValue(cond.value.num1 || 0, {
               ...cond,
               op: value,
             });
@@ -1027,10 +1028,7 @@ export function RuleEditor({
   style,
 }: RuleEditorProps) {
   const [conditions, setConditions] = useState(
-    defaultRule.conditions
-      .map(parse)
-      .map(normalizeConditionRange)
-      .map(c => ({ ...c, inputKey: uuidv4() })),
+    defaultRule.conditions.map(parse).map(c => ({ ...c, inputKey: uuidv4() })),
   );
   const [actionSplits, setActionSplits] = useState(() => {
     const parsedActions = defaultRule.actions.map(parse);
