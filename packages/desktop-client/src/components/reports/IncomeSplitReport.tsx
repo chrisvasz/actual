@@ -5,12 +5,12 @@ import * as monthUtils from '@actual-app/core/shared/months';
 import { q } from '@actual-app/core/shared/query';
 
 import { FinancialText } from '#components/FinancialText';
-import { useAccounts } from '#hooks/useAccounts';
 import { useCategories } from '#hooks/useCategories';
 import { useFormat } from '#hooks/useFormat';
 import { useLiveQuery } from '#hooks/useLiveQuery';
 import { useLocalPref } from '#hooks/useLocalPref';
 import { usePayees } from '#hooks/usePayees';
+import { useSidebarOrderedAccounts } from '#hooks/useSidebarOrderedAccounts';
 
 import { ChecklistPicker } from './ChecklistPicker';
 import { ColorSwatch } from './ColorSwatch';
@@ -53,7 +53,7 @@ type IncomeSplitReportProps = {
 export function IncomeSplitReport({ earliestMonth }: IncomeSplitReportProps) {
   const format = useFormat();
   const { grouped: categoryGroups } = useCategories();
-  const accounts = useAccounts();
+  const accounts = useSidebarOrderedAccounts();
   const payees = usePayees();
   const { givingGroups, savingGroups, setGiving, setSaving } = useSplitGroups();
   const [storedTaxPayees, setTaxPayees] = useLocalPref(

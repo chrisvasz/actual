@@ -36,7 +36,7 @@ export function getEffectiveGroupId(
 
 export function buildAccountSide(
   accounts: AccountEntity[],
-  groups: AccountGroupEntity[],
+  groups: readonly AccountGroupEntity[],
 ): SidebarAccountSide {
   const liveGroupIds = new Set(groups.map(group => group.id));
   const buckets: GroupBucket[] = [];
@@ -58,6 +58,31 @@ export function buildAccountSide(
   }
 
   return { buckets, accountCount: accounts.length };
+}
+
+/**
+ * Accounts in the order the sidebar lists them: open on-budget, open
+ * off-budget, then closed. Each open section has its ungrouped accounts first,
+ * then each group's in group order. `groups` must be in group order, as
+ * `useAccountGroups` gives them.
+ */
+export function sortAccountsLikeSidebar(
+  accounts: readonly AccountEntity[],
+  groups: readonly AccountGroupEntity[],
+): AccountEntity[] {
+  const openSide = (isOffBudget: boolean) =>
+    buildAccountSide(
+      accounts.filter(
+        account =>
+          !account.closed && Boolean(account.offbudget) === isOffBudget,
+      ),
+      groups,
+    ).buckets.flatMap(bucket => bucket.accounts);
+  return [
+    ...openSide(false),
+    ...openSide(true),
+    ...accounts.filter(account => account.closed),
+  ];
 }
 
 export function useSidebarAccountTree(): SidebarAccountTree {

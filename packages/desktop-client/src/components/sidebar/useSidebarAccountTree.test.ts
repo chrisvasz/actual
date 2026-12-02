@@ -5,7 +5,11 @@ import type {
 } from '@actual-app/core/types/models';
 import { describe, expect, it } from 'vitest';
 
-import { buildAccountSide, getEffectiveGroupId } from './useSidebarAccountTree';
+import {
+  buildAccountSide,
+  getEffectiveGroupId,
+  sortAccountsLikeSidebar,
+} from './useSidebarAccountTree';
 
 function makeAccount(
   name: string,
@@ -78,5 +82,33 @@ describe('buildAccountSide', () => {
 
     expect(side.buckets.map(bucket => bucket.group?.id)).toEqual(['g1']);
     expect(side.accountCount).toBe(2);
+  });
+});
+
+describe('sortAccountsLikeSidebar', () => {
+  it('lists on-budget, then off-budget, then closed, by group', () => {
+    const groupA = makeGroup('a', 'A');
+    const groupB = makeGroup('b', 'B');
+    const accounts = [
+      makeAccount('On B', { account_group_id: 'b' }),
+      makeAccount('Off A', { offbudget: 1, account_group_id: 'a' }),
+      makeAccount('Closed', { closed: 1 }),
+      makeAccount('On A', { account_group_id: 'a' }),
+      makeAccount('Off ungrouped', { offbudget: 1 }),
+      makeAccount('On ungrouped'),
+    ];
+
+    expect(
+      sortAccountsLikeSidebar(accounts, [groupA, groupB]).map(
+        account => account.name,
+      ),
+    ).toEqual([
+      'On ungrouped',
+      'On A',
+      'On B',
+      'Off ungrouped',
+      'Off A',
+      'Closed',
+    ]);
   });
 });

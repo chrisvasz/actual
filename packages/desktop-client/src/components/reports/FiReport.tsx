@@ -8,11 +8,11 @@ import { Link } from '#components/common/Link';
 import { FinancialText } from '#components/FinancialText';
 import { AmountInput } from '#components/util/AmountInput';
 import { PercentInput } from '#components/util/PercentInput';
-import { useAccounts } from '#hooks/useAccounts';
 import { useCategories } from '#hooks/useCategories';
 import { useFormat } from '#hooks/useFormat';
 import { useLiveQuery } from '#hooks/useLiveQuery';
 import { useLocalPref } from '#hooks/useLocalPref';
+import { useSidebarOrderedAccounts } from '#hooks/useSidebarOrderedAccounts';
 
 import { ChecklistPicker } from './ChecklistPicker';
 import { computeExpenses, countedMonths } from './expenses';
@@ -65,7 +65,7 @@ type FiReportProps = {
  */
 export function FiReport({ earliestMonth }: FiReportProps) {
   const format = useFormat();
-  const accounts = useAccounts();
+  const accounts = useSidebarOrderedAccounts();
   const { grouped: categoryGroups } = useCategories();
   const [storedExcluded] = useLocalPref('reports.expenses.excludedGroups');
   const { savingGroups } = useSplitGroups();

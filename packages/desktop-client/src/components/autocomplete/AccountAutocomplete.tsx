@@ -13,7 +13,7 @@ import { View } from '@actual-app/components/view';
 import type { AccountEntity } from '@actual-app/core/types/models';
 import { css, cx } from '@emotion/css';
 
-import { useAccounts } from '#hooks/useAccounts';
+import { useSidebarOrderedAccounts } from '#hooks/useSidebarOrderedAccounts';
 
 import { Autocomplete } from './Autocomplete';
 import { ItemHeader } from './ItemHeader';
@@ -167,23 +167,14 @@ export function AccountAutocomplete({
   inputProps,
   ...props
 }: AccountAutocompleteProps) {
-  const accounts = useAccounts();
+  const accounts = useSidebarOrderedAccounts();
 
-  //remove closed accounts if needed
-  //then sort by closed, then offbudget
-  const accountSuggestions: AccountAutocompleteItem[] = accounts
-    .filter(item => {
-      return (
-        (includeClosedAccounts ? item : !item.closed) &&
-        !hiddenAccounts?.includes(item.id)
-      );
-    })
-    .sort(
-      (a, b) =>
-        a.closed - b.closed ||
-        a.offbudget - b.offbudget ||
-        a.sort_order - b.sort_order,
-    );
+  // Already in sidebar order: on budget, off budget, then closed
+  const accountSuggestions: AccountAutocompleteItem[] = accounts.filter(
+    item =>
+      (includeClosedAccounts || !item.closed) &&
+      !hiddenAccounts?.includes(item.id),
+  );
 
   return (
     <Autocomplete
