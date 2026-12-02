@@ -6,3 +6,7 @@ import type * as T from './index';
 export const flush: typeof T.flush = async () => {
   // Nothing to flush
 };
+
+export const keepInMemory: typeof T.keepInMemory = () => {
+  // Only one process opens a budget's files
+};

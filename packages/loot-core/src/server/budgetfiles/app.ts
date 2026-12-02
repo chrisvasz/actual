@@ -134,8 +134,6 @@ async function handleUniqueBudgetName({ name }: { name: string }) {
 }
 
 async function getBudgets() {
-  // Another tab may have added or removed budgets
-  await fs.rescan();
   const paths = await fs.listDir(fs.getDocumentDir());
   const budgets: (Budget | null)[] = await Promise.all(
     paths.map(async name => {
@@ -292,8 +290,9 @@ async function createDemoBudget() {
 }
 
 async function closeBudget() {
-  // A tab's copy is only removed once the server has all its changes
-  if (tabCopies.isCopy() && !tabCopies.isFullySynced()) {
+  // A tab with the budget in memory loses what it hasn't sent once the
+  // budget closes
+  if (tabCopies.isInMemory() && !tabCopies.isFullySynced()) {
     try {
       await fullSync();
     } catch (e) {
@@ -338,15 +337,10 @@ async function unloadBudget() {
     // be resilient to anything failing
   }
 
-  // Decided before the prefs go, released after: nothing may save this
-  // copy's prefs over the budget's own once the copy lets go of it
-  const isFullySynced = tabCopies.isFullySynced();
   prefs.unloadPrefs();
-  try {
-    await tabCopies.releaseBudget({ isFullySynced });
-  } catch (e) {
-    captureException(e);
-  }
+  // After the prefs go: nothing may save a tab's in-memory prefs over the
+  // budget's own once it lets go of it
+  tabCopies.releaseBudget();
 
   stopBackupService();
   return 'ok';
@@ -633,7 +627,7 @@ async function _loadBudget(id: Budget['id']): Promise<{
     return { error: 'budget-not-found' };
   }
 
-  // Another tab may have the budget open; then this one opens a copy
+  // Another tab may have the budget open; then this one opens it in memory
   try {
     const claim = await tabCopies.claimBudget(id);
     if (claim === 'open-in-another-tab') {
@@ -641,6 +635,7 @@ async function _loadBudget(id: Budget['id']): Promise<{
     }
   } catch (e) {
     captureException(e);
+    tabCopies.releaseBudget();
     return { error: 'opening-budget' };
   }
 
@@ -774,11 +769,11 @@ async function _loadBudget(id: Budget['id']): Promise<{
       await asyncStorage.setItem('lastBudget', id);
 
       // The tab that owns the budget's files uploads them
-      if (!tabCopies.isCopy()) {
+      if (!tabCopies.isInMemory()) {
         await cloudStorage.possiblyUpload();
       }
 
-      void tabCopies.watchCopies().catch(captureException);
+      tabCopies.startSyncNudges();
     }
   } else {
     // we're in a test - disable the sync

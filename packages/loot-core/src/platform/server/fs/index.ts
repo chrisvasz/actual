@@ -18,7 +18,7 @@ export const bundledDatabasePath: string = '/default-db.sqlite';
 export const migrationsPath: string = '/migrations';
 export const demoBudgetPath: string = '/demo-budget';
 export { join };
-export { getDocumentDir, getBudgetDir, _setBudgetDirOverride } from './shared';
+export { getDocumentDir, getBudgetDir } from './shared';
 export const getDataDir = () => process.env.ACTUAL_DATA_DIR;
 
 function getEntries() {
@@ -139,11 +139,10 @@ export const writeFile = async function (
 };
 
 export const removeFile = async function (filepath: string) {
-  getFile(filepath);
   if (persistence.isPersistedPath(filepath)) {
     await persistence.removeFile(filepath);
   }
-  // (A `rescan` meanwhile may have dropped it already)
+  getFile(filepath);
   getEntries().delete(normalize(filepath));
 };
 
@@ -187,21 +186,6 @@ async function populateFileHierarchy() {
     putFile(path, null);
   }
 }
-
-// Brings the directory tree up to date with storage, for persisted files
-// another tab added or removed since `init`
-export const rescan = async function () {
-  const stored = new Set(await persistence.listFiles());
-  for (const [path, entry] of getEntries()) {
-    if (entry.type === 'file' && entry.contents === null && !stored.has(path)) {
-      getEntries().delete(path);
-    }
-  }
-  for (const path of stored) {
-    _mkdirRecursively(basename(path));
-    putFile(path, null);
-  }
-};
 
 export const init = async function () {
   entries = new Map();

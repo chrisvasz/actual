@@ -115,7 +115,7 @@ test.describe('A budget open in two tabs', () => {
     await context?.close();
   });
 
-  test("tabs share changes through the server, and a closed tab's unsent change isn't lost", async ({
+  test('tabs share changes through the server, and a tab with unsent changes asks before closing', async ({
     browser,
   }) => {
     test.setTimeout(120_000);
@@ -129,43 +129,45 @@ test.describe('A budget open in two tabs', () => {
     await budgetA.waitFor();
     await expect(pageA.getByText('Synced')).toBeVisible();
 
-    // Tab B opens the same budget (from its own copy)
+    // Tab B opens the same budget (in memory)
     const pageB = await context.newPage();
     const budgetB = await openBudget(pageB);
 
-    // An edit in B reaches A
+    // Edits reach the other tab both ways
     await budgetB.setBudgetedAmount('Food', '123');
     await expect(categoryRow(budgetA, 'Food')).toContainText('123.00', {
       timeout: 20_000,
     });
-
-    // B can't reach the server, makes an edit and closes
-    await pageB.route('**/sync/sync', route => route.abort());
-    await budgetB.setBudgetedAmount('General', '45');
-    await expect(categoryRow(budgetB, 'General')).toContainText('45.00');
-    await expect(pageB.getByText('Offline')).toBeVisible({ timeout: 20_000 });
-    await expect(categoryRow(budgetA, 'General')).not.toContainText('45.00');
-    await pageB.close();
-
-    // A takes the closed tab's change over
-    await expect(categoryRow(budgetA, 'General')).toContainText('45.00', {
+    await budgetA.setBudgetedAmount('Bills', '67');
+    await expect(categoryRow(budgetB, 'Bills')).toContainText('67.00', {
       timeout: 20_000,
     });
 
-    // ...and sends it on: another device downloads the budget with it
-    const otherDevice = await browser.newContext();
-    try {
-      const pageD = await otherDevice.newPage();
-      await connectToServer(pageD);
-      await pageD.getByText('My Finances').click();
-      const budgetD = new BudgetPage(pageD);
-      await budgetD.waitFor();
-      await expect(categoryRow(budgetD, 'General')).toContainText('45.00', {
-        timeout: 20_000,
-      });
-      await expect(categoryRow(budgetD, 'Food')).toContainText('123.00');
-    } finally {
-      await otherDevice.close();
-    }
+    // B can't reach the server and makes an edit: closing asks first
+    await pageB.route('**/sync/sync', route => route.abort());
+    await budgetB.setBudgetedAmount('General', '45');
+    await expect(pageB.getByText('Offline')).toBeVisible({ timeout: 20_000 });
+    const dialog = pageB.waitForEvent('dialog');
+    await pageB.close({ runBeforeUnload: true });
+    const prompt = await dialog;
+    expect(prompt.type()).toBe('beforeunload');
+    await prompt.dismiss();
+    expect(pageB.isClosed()).toBe(false);
+
+    // Once it's back online, the edit goes out and B closes without asking
+    await pageB.unroute('**/sync/sync');
+    // (The app syncs again when the tab comes back into view)
+    await pageB.evaluate(() =>
+      document.dispatchEvent(new Event('visibilitychange')),
+    );
+    await expect(categoryRow(budgetA, 'General')).toContainText('45.00', {
+      timeout: 20_000,
+    });
+    await expect(pageB.getByText('Synced')).toBeVisible({ timeout: 20_000 });
+    pageB.on('dialog', () => {
+      throw new Error('Asked before closing a synced tab');
+    });
+    await pageB.close({ runBeforeUnload: true });
+    await expect.poll(() => pageB.isClosed()).toBe(true);
   });
 });

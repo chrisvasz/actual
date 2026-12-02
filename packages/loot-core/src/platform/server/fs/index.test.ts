@@ -2,7 +2,6 @@ import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 
 import * as idb from '#platform/server/indexeddb';
-import * as storage from '#platform/server/persistence/storage';
 
 import {
   _setDocumentDir,
@@ -14,7 +13,6 @@ import {
   mkdir,
   readFile,
   removeDirRecursively,
-  rescan,
   size,
   writeFile,
 } from './index';
@@ -40,10 +38,6 @@ async function storedKeys(store: 'budgetFiles' | 'databases') {
   return (await idb.promisifyRequest(
     db.transaction(store).objectStore(store).getAllKeys(),
   )) as string[];
-}
-
-function bytes(text: string) {
-  return new TextEncoder().encode(text);
 }
 
 async function reinit() {
@@ -136,36 +130,6 @@ describe('web filesystem', () => {
     expect(await exists('/documents/a')).toBe(false);
     expect(await storedKeys('budgetFiles')).toEqual([]);
     expect(await storedKeys('databases')).toEqual(['/documents/b.sqlite']);
-  });
-
-  test('rescan picks up files another tab added or removed', async () => {
-    await init();
-    await mkdir('/documents/kept');
-    await writeFile('/documents/kept/metadata.json', '{}');
-    await mkdir('/documents/removed');
-    await writeFile('/documents/removed/metadata.json', '{}');
-
-    // Another tab writes to and removes from the same storage
-    const db = await idb.openDatabase();
-    await storage.writeFile(db, '/documents/added/metadata.json', bytes('{}'));
-    await storage.writePages(
-      db,
-      '/documents/added/db.sqlite',
-      new Map([[0, bytes('sqlite')]]),
-      1,
-    );
-    await storage.removeFile(db, '/documents/removed/metadata.json');
-    expect(await exists('/documents/added')).toBe(false);
-
-    await rescan();
-
-    expect(await listDir('/documents/added')).toEqual([
-      'metadata.json',
-      'db.sqlite',
-    ]);
-    expect(await readFile('/documents/added/metadata.json')).toBe('{}');
-    expect(await exists('/documents/kept/metadata.json')).toBe(true);
-    expect(await exists('/documents/removed/metadata.json')).toBe(false);
   });
 
   test('writing into a missing directory fails', async () => {

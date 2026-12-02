@@ -28,6 +28,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  persistence.keepInMemory(null);
   vi.restoreAllMocks();
   await idb.closeDatabase();
 });
@@ -231,5 +232,69 @@ describe('web persistence', () => {
     await persistence.removeFile(DB_PATH);
     expect(await persistence.listFiles()).toEqual([]);
     await expect(sqlite.openDatabase(DB_PATH)).rejects.toThrow('not found');
+  });
+});
+
+describe('keeping a budget in memory', () => {
+  const META_PATH = '/documents/budget/metadata.json';
+
+  it('loads stored files but keeps every change in memory', async () => {
+    await createDatabaseFile();
+    await persistence.writeFile(META_PATH, new TextEncoder().encode('{}'));
+    const before = await storedFile();
+    persistence.keepInMemory('/documents/budget');
+
+    let db = await sqlite.openDatabase(DB_PATH);
+    expect(readNote(db, 'n1')).toMatch(/^x+$/);
+    setNote(db, 'n1', 'in memory');
+    await persistence.flush();
+    await persistence.writeFile(META_PATH, new TextEncoder().encode('{"a":1}'));
+
+    expect(await storedFile()).toEqual(before);
+    const idbDb = await idb.openDatabase();
+    expect(
+      new TextDecoder().decode(
+        (await storage.readFile(idbDb, META_PATH)) ?? undefined,
+      ),
+    ).toBe('{}');
+    expect(
+      new TextDecoder().decode((await persistence.readFile(META_PATH))!),
+    ).toBe('{"a":1}');
+
+    // Reopening in the same tab keeps its changes
+    sqlite.closeDatabase(db);
+    db = await sqlite.openDatabase(DB_PATH);
+    expect(readNote(db, 'n1')).toBe('in memory');
+    sqlite.closeDatabase(db);
+
+    // Letting go drops them
+    persistence.keepInMemory(null);
+    db = await sqlite.openDatabase(DB_PATH);
+    expect(readNote(db, 'n1')).toMatch(/^x+$/);
+    sqlite.closeDatabase(db);
+    expect(
+      new TextDecoder().decode((await persistence.readFile(META_PATH))!),
+    ).toBe('{}');
+  });
+
+  it('keeps removals in memory too', async () => {
+    await persistence.writeFile(META_PATH, new TextEncoder().encode('{}'));
+    persistence.keepInMemory('/documents/budget');
+
+    await persistence.removeFile(META_PATH);
+
+    expect(await persistence.readFile(META_PATH)).toBe(null);
+    persistence.keepInMemory(null);
+    expect(await persistence.readFile(META_PATH)).not.toBe(null);
+  });
+
+  it('leaves other budgets alone', async () => {
+    persistence.keepInMemory('/documents/budget');
+    const other = '/documents/budget-2/metadata.json';
+
+    await persistence.writeFile(other, new TextEncoder().encode('{}'));
+
+    persistence.keepInMemory(null);
+    expect(await persistence.readFile(other)).not.toBe(null);
   });
 });
