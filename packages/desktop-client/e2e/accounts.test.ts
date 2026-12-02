@@ -246,6 +246,143 @@ test.describe('Accounts', () => {
     await expect(accountPage.selectButton).toHaveText('2 transactions');
   });
 
+  test('keeps the search applied after toggling reconciled transactions', async () => {
+    accountPage = await navigation.createAccount({
+      name: 'Search Toggle',
+      offBudget: false,
+      balance: 0,
+    });
+    await accountPage.waitFor();
+
+    for (const note of ['search-match', 'search-other']) {
+      await accountPage.createSingleTransaction({
+        payee: '',
+        notes: note,
+        debit: '10.00',
+      });
+    }
+
+    await page.getByPlaceholder('Search').fill('search-match');
+    await expect(
+      accountPage.transactionTableRow.filter({ hasText: 'search-other' }),
+    ).not.toBeVisible();
+
+    await accountPage.accountMenuButton.click();
+    await page
+      .getByRole('button', { name: /(Hide|Show) reconciled transactions/ })
+      .click();
+
+    await expect(
+      accountPage.transactionTableRow.filter({ hasText: 'search-match' }),
+    ).toBeVisible();
+    await expect(
+      accountPage.transactionTableRow.filter({ hasText: 'search-other' }),
+    ).not.toBeVisible();
+  });
+
+  test('keeps the filter applied after toggling reconciled transactions', async () => {
+    accountPage = await navigation.createAccount({
+      name: 'Note Narrowing',
+      offBudget: false,
+      balance: 0,
+    });
+    await accountPage.waitFor();
+
+    for (const note of ['filter-match', 'filter-other']) {
+      await accountPage.createSingleTransaction({
+        payee: '',
+        notes: note,
+        debit: '10.00',
+      });
+    }
+
+    await accountPage.filterByNote('filter-match');
+    await expect(
+      accountPage.transactionTableRow.filter({ hasText: 'filter-other' }),
+    ).not.toBeVisible();
+
+    await accountPage.accountMenuButton.click();
+    await page
+      .getByRole('button', { name: /(Hide|Show) reconciled transactions/ })
+      .click();
+
+    await expect(
+      accountPage.transactionTableRow.filter({ hasText: 'filter-match' }),
+    ).toBeVisible();
+    await expect(
+      accountPage.transactionTableRow.filter({ hasText: 'filter-other' }),
+    ).not.toBeVisible();
+  });
+
+  test('keeps unreconciled transactions after sorting with hidden reconciled ones', async () => {
+    accountPage = await navigation.createAccount({
+      name: 'Sort Hidden Locked',
+      offBudget: false,
+      balance: 0,
+    });
+    await accountPage.waitFor();
+
+    // More reconciled transactions than a single page of results (150),
+    // all older than the unreconciled one, so sorting by oldest first
+    // fills the first page with hidden transactions only.
+    await page.evaluate(async () => {
+      const $send = (
+        window as unknown as {
+          $send: <T>(type: string, args?: unknown) => Promise<T>;
+        }
+      ).$send;
+      const accounts =
+        await $send<{ id: string; name: string }[]>('accounts-get');
+      const account = accounts.find(a => a.name === 'Sort Hidden Locked');
+      if (!account) {
+        throw new Error('Missing test account');
+      }
+      await $send('transactions-batch-update', {
+        added: [
+          ...Array.from({ length: 160 }, (_, i) => ({
+            id: crypto.randomUUID(),
+            account: account.id,
+            date: `2016-01-${String((i % 28) + 1).padStart(2, '0')}`,
+            amount: -100,
+            cleared: true,
+            reconciled: true,
+          })),
+          {
+            id: crypto.randomUUID(),
+            account: account.id,
+            date: '2016-06-01',
+            amount: -1000,
+            notes: 'not-reconciled',
+          },
+        ],
+      });
+    });
+
+    await accountPage.setTransactionColumnVisibility('balance', true);
+    await accountPage.accountMenuButton.click();
+    await page
+      .getByRole('button', { name: 'Hide reconciled transactions' })
+      .click();
+
+    const unreconciled = accountPage.transactionTableRow.filter({
+      hasText: 'not-reconciled',
+    });
+    await expect(unreconciled).toBeVisible();
+
+    // Each click toggles the order: newest first, oldest first, then
+    // newest first again.
+    const dateHeader = page.getByRole('button', { name: 'Date', exact: true });
+    await dateHeader.click();
+    await dateHeader.click();
+
+    await expect(unreconciled).toBeVisible();
+
+    await dateHeader.click();
+
+    // The running balance still counts the hidden reconciled transactions.
+    await expect(unreconciled.getByTestId('balance')).toHaveText('-170.00');
+  });
+
   test('reconciles an account with an adjustment and locks it', async () => {
     accountPage = await navigation.goToAccountPage('Ally Savings');
     const balanceBefore = toCents(await accountPage.accountBalance.innerText());
