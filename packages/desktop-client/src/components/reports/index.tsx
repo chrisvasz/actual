@@ -10,7 +10,6 @@ import { q } from '@actual-app/core/shared/query';
 import { useLiveQuery } from '#hooks/useLiveQuery';
 
 import { ExpensesReport } from './ExpensesReport';
-import { FiReport } from './FiReport';
 import { IncomeSplitReport } from './IncomeSplitReport';
 import { NetWorthReport } from './NetWorthReport';
 
@@ -30,7 +29,6 @@ export function Reports() {
   const reportsById: Record<ReportId, ReactNode> = {
     'net-worth': <NetWorthReport earliestMonth={earliestMonth} />,
     expenses: <ExpensesReport earliestMonth={earliestBudgetMonth} />,
-    fi: <FiReport earliestMonth={earliestBudgetMonth} />,
     'income-split': <IncomeSplitReport earliestMonth={earliestBudgetMonth} />,
   };
 
@@ -177,6 +175,5 @@ function useEarliestMonth(onBudgetOnly: boolean): string | null {
 const REPORT_SECTIONS = [
   { id: 'net-worth', label: 'Net worth' },
   { id: 'expenses', label: 'Runway' },
-  { id: 'fi', label: 'Financial independence' },
   { id: 'income-split', label: 'Income split' },
 ] as const;
