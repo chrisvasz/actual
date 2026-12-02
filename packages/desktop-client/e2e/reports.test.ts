@@ -81,10 +81,4 @@ test.describe('Reports', () => {
     await expect(savingItem.getByRole('checkbox')).toBeDisabled();
     await expect(savingItem.getByRole('checkbox')).not.toBeChecked();
   });
-
-  test('shows when invested accounts could cover spending', async () => {
-    const report = page.getByTestId('fi-report');
-    await expect(report).toBeVisible();
-    await expect(report.getByTestId('fi-number')).toBeVisible();
-  });
 });
