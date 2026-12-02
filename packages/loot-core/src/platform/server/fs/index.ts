@@ -139,10 +139,11 @@ export const writeFile = async function (
 };
 
 export const removeFile = async function (filepath: string) {
+  getFile(filepath);
   if (persistence.isPersistedPath(filepath)) {
     await persistence.removeFile(filepath);
   }
-  getFile(filepath);
+  // (A `rescan` meanwhile may have dropped it already)
   getEntries().delete(normalize(filepath));
 };
 
@@ -186,6 +187,21 @@ async function populateFileHierarchy() {
     putFile(path, null);
   }
 }
+
+// Brings the directory tree up to date with storage, for persisted files
+// another tab added or removed since `init`
+export const rescan = async function () {
+  const stored = new Set(await persistence.listFiles());
+  for (const [path, entry] of getEntries()) {
+    if (entry.type === 'file' && entry.contents === null && !stored.has(path)) {
+      getEntries().delete(path);
+    }
+  }
+  for (const path of stored) {
+    _mkdirRecursively(basename(path));
+    putFile(path, null);
+  }
+};
 
 export const init = async function () {
   entries = new Map();

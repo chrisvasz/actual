@@ -17,9 +17,11 @@
 // - If a write fails, the user is told, and the next commit (or `flush`)
 //   rewrites the whole file.
 //
-// Only one tab may own the storage: the app takes a Web Lock before
-// starting the backend (`platform/client/browser-preload/start.ts`). Web
-// Locks need a secure context, so `init` refuses to run without one.
+// Every tab runs its own backend over the same storage, but only one tab
+// at a time writes a given budget's files: the others keep their changes
+// to it in memory (`keepInMemory`, see `server/budgetfiles/tab-copies`).
+// Web Locks keep track of that, and they need a secure context, so `init`
+// refuses to run without one.
 
 import { captureException } from '#platform/exceptions';
 import * as connection from '#platform/server/connection';
@@ -35,7 +37,7 @@ let storageDb: IDBDatabase | null = null;
 const persistedRoots = new Set<string>(['/documents']);
 
 export async function init() {
-  // Without Web Locks a second tab couldn't be kept from overwriting this
+  // Without Web Locks another tab couldn't be kept from overwriting this
   // one's data. The page checks this too, before starting the backend.
   if (globalThis.isSecureContext === false) {
     throw new Error(
@@ -72,6 +74,27 @@ export function isDatabasePath(filepath: string): boolean {
   return isPersistedPath(filepath) && filepath.endsWith('.sqlite');
 }
 
+// Files under this directory are read from storage but written only to
+// memory (null: removed), for a budget another tab owns
+let inMemory: { dir: string; files: Map<string, Uint8Array | null> } | null =
+  null;
+
+/**
+ * From now on, keeps every change to the files under `dir` in memory: its
+ * databases still load from storage, but their commits, and writes and
+ * removals of its other files, never reach it. `null` drops those changes
+ * and goes back to normal. Only switch it while none of those databases
+ * is open.
+ */
+export function keepInMemory(dir: string | null) {
+  inMemory = dir == null ? null : { dir: normalizePath(dir), files: new Map() };
+}
+
+function isInMemory(filepath: string): boolean {
+  const path = normalizePath(filepath);
+  return inMemory != null && path.startsWith(inMemory.dir + '/');
+}
+
 // Open databases
 
 type OpenDatabase = {
@@ -91,7 +114,9 @@ const open = new Map<string, OpenDatabase>();
 
 // Reads the database file at `path`
 export async function loadDatabase(path: string): Promise<Uint8Array> {
-  const bytes = await storage.readPages(getStorage(), path);
+  const bytes = inMemory?.files.has(path)
+    ? inMemory.files.get(path)
+    : await storage.readPages(getStorage(), path);
   if (bytes == null) {
     throw new Error('Database file not found: ' + path);
   }
@@ -116,8 +141,9 @@ export function attach(
     failed: false,
   };
   open.set(path, db);
+  const isKeptInMemory = isInMemory(path);
   return (pages, size) => {
-    if (open.get(path) !== db) {
+    if (open.get(path) !== db || isKeptInMemory) {
       return;
     }
     if (db.failed) {
@@ -136,6 +162,11 @@ export function attach(
 // Stops persisting the database at `path`. Call `flush` first to wait
 // for its last commits.
 export function detach(path: string) {
+  const db = open.get(path);
+  // A database kept in memory keeps its changes there when it closes
+  if (db && inMemory && isInMemory(path)) {
+    inMemory.files.set(path, db.getBytes().slice());
+  }
   open.delete(path);
 }
 
@@ -193,11 +224,14 @@ function writeWholeFile(path: string, bytes: Uint8Array) {
 // Files, for the filesystem layer
 
 export async function readFile(path: string): Promise<Uint8Array | null> {
+  const db = open.get(path);
+  if (db) {
+    return db.getBytes();
+  }
+  if (inMemory?.files.has(path)) {
+    return inMemory.files.get(path) ?? null;
+  }
   if (isDatabasePath(path)) {
-    const db = open.get(path);
-    if (db) {
-      return db.getBytes();
-    }
     return storage.readPages(getStorage(), path);
   }
   return storage.readFile(getStorage(), path);
@@ -210,7 +244,10 @@ function assertNotOpen(path: string, action: string) {
 }
 
 export async function writeFile(path: string, bytes: Uint8Array) {
-  if (isDatabasePath(path)) {
+  if (inMemory && isInMemory(path)) {
+    assertNotOpen(path, 'replace');
+    inMemory.files.set(path, bytes.slice());
+  } else if (isDatabasePath(path)) {
     assertNotOpen(path, 'replace');
     await writeWholeFile(path, bytes);
   } else {
@@ -219,7 +256,10 @@ export async function writeFile(path: string, bytes: Uint8Array) {
 }
 
 export async function removeFile(path: string) {
-  if (isDatabasePath(path)) {
+  if (inMemory && isInMemory(path)) {
+    assertNotOpen(path, 'remove');
+    inMemory.files.set(path, null);
+  } else if (isDatabasePath(path)) {
     assertNotOpen(path, 'remove');
     await storage.removePages(getStorage(), path);
   } else {

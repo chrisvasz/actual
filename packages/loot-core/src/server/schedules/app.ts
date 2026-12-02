@@ -8,6 +8,7 @@ import { logger } from '#platform/server/log';
 import { addTransactions } from '#server/accounts/sync';
 import { createApp } from '#server/app';
 import { aqlQuery } from '#server/aql';
+import { isInMemory } from '#server/budgetfiles/tab-copies';
 import * as db from '#server/db';
 import { toDateRepr } from '#server/models';
 import { mutator, runMutator } from '#server/mutators';
@@ -871,7 +872,9 @@ app.events.on('sync', ({ type }) => {
   const completeEvent =
     type === 'success' || type === 'error' || type === 'unauthorized';
 
-  if (completeEvent && prefs.getPrefs()) {
+  // Only the tab that owns the budget posts schedules: two tabs posting the
+  // same due transactions would sync them in twice
+  if (completeEvent && prefs.getPrefs() && !isInMemory()) {
     if (!db.getDatabase()) {
       logger.info('database is not available, skipping schedule service');
       return;

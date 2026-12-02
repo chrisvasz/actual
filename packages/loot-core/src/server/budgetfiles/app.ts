@@ -27,6 +27,7 @@ import * as prefs from '#server/prefs';
 import { getServer } from '#server/server-config';
 import {
   clearFullSyncTimeout,
+  fullSync,
   initialFullSync,
   resumeFullSync,
   setSyncingMode,
@@ -52,6 +53,7 @@ import {
   startBackupService,
   stopBackupService,
 } from './backups';
+import * as tabCopies from './tab-copies';
 
 const DEMO_BUDGET_ID = '_demo-budget';
 const TEST_BUDGET_ID = '_test-budget';
@@ -132,6 +134,8 @@ async function handleUniqueBudgetName({ name }: { name: string }) {
 }
 
 async function getBudgets() {
+  // Another tab may have added or removed budgets
+  await fs.rescan();
   const paths = await fs.listDir(fs.getDocumentDir());
   const budgets: (Budget | null)[] = await Promise.all(
     paths.map(async name => {
@@ -212,6 +216,9 @@ async function downloadBudget({
   localId?: Budget['id'];
 }): Promise<{ id?: Budget['id']; error?: { reason: string; meta?: unknown } }> {
   let result;
+  if (localId && (await tabCopies.isOpenInAnotherTab(localId))) {
+    return { error: { reason: 'budget-open-in-another-tab' } };
+  }
   try {
     if (localId) {
       await closeBudget();
@@ -285,6 +292,15 @@ async function createDemoBudget() {
 }
 
 async function closeBudget() {
+  // Send what hasn't reached the server yet: a tab with the budget in
+  // memory would lose it, and other tabs and devices get it sooner
+  if (prefs.getPrefs()?.groupId && !tabCopies.isFullySynced()) {
+    try {
+      await fullSync();
+    } catch (e) {
+      captureException(e);
+    }
+  }
   await stopFullSync();
   try {
     return await unloadBudget();
@@ -324,6 +340,10 @@ async function unloadBudget() {
   }
 
   prefs.unloadPrefs();
+  // After the prefs go: nothing may save a tab's in-memory prefs over the
+  // budget's own once it lets go of it
+  tabCopies.releaseBudget();
+
   stopBackupService();
   return 'ok';
 }
@@ -347,6 +367,9 @@ async function deleteBudget({
   if (id) {
     if (prefs.getPrefs()?.id === id) {
       await closeBudget();
+    }
+    if (await tabCopies.isOpenInAnotherTab(id)) {
+      return 'fail';
     }
     try {
       const budgetDir = fs.getBudgetDir(id);
@@ -458,6 +481,10 @@ async function createBudget({
     budgetName = budgetName || 'Test Budget';
     id = testBudgetId || TEST_BUDGET_ID;
 
+    // Its files can't be replaced under another tab that has it open
+    if (await tabCopies.isOpenInAnotherTab(id)) {
+      return { error: 'budget-open-in-another-tab' as const };
+    }
     if (await fs.exists(fs.getBudgetDir(id))) {
       // Close the budget first if it's currently loaded, so the
       // database is properly shut down before we remove its files.
@@ -582,7 +609,8 @@ async function _loadBudget(id: Budget['id']): Promise<{
     | 'loading-budget'
     | 'out-of-sync-migrations'
     | 'out-of-sync-data'
-    | 'opening-budget';
+    | 'opening-budget'
+    | 'budget-open-in-another-tab';
 }> {
   let dir: string;
   try {
@@ -599,6 +627,18 @@ async function _loadBudget(id: Budget['id']): Promise<{
   if (!(await fs.exists(dir))) {
     captureException(new Error('budget directory does not exist'));
     return { error: 'budget-not-found' };
+  }
+
+  // Another tab may have the budget open; then this one opens it in memory
+  try {
+    const claim = await tabCopies.claimBudget(id);
+    if (claim === 'open-in-another-tab') {
+      return { error: 'budget-open-in-another-tab' };
+    }
+  } catch (e) {
+    captureException(e);
+    tabCopies.releaseBudget();
+    return { error: 'opening-budget' };
   }
 
   try {
@@ -654,6 +694,7 @@ async function _loadBudget(id: Budget['id']): Promise<{
 
   db.loadClock();
 
+  const loadedClock = CRDT.getClock().timestamp.toString();
   if (prefs.getPrefs().resetClock) {
     // If we need to generate a fresh clock, we need to generate a new
     // client id. This happens when the database is transferred to a
@@ -691,7 +732,15 @@ async function _loadBudget(id: Budget['id']): Promise<{
   // the flag would leave this device sending messages as the one the
   // file came from
   if (prefs.getPrefs().resetClock) {
-    await prefs.savePrefs({ resetClock: false });
+    // The new node id sends nothing new, so a budget that was fully
+    // synced still is
+    const isSynced = prefs.getPrefs().lastSyncedTimestamp === loadedClock;
+    await prefs.savePrefs({
+      resetClock: false,
+      ...(isSynced
+        ? { lastSyncedTimestamp: CRDT.getClock().timestamp.toString() }
+        : {}),
+    });
   }
 
   if (!Platform.isBrowser && process.env.NODE_ENV !== 'test') {
@@ -730,7 +779,12 @@ async function _loadBudget(id: Budget['id']): Promise<{
 
       await asyncStorage.setItem('lastBudget', id);
 
-      await cloudStorage.possiblyUpload();
+      // The tab that owns the budget's files uploads them
+      if (!tabCopies.isInMemory()) {
+        await cloudStorage.possiblyUpload();
+      }
+
+      tabCopies.startSyncNudges();
     }
   } else {
     // we're in a test - disable the sync

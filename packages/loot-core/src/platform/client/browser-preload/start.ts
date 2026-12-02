@@ -27,13 +27,6 @@ function initFailure(
   });
 }
 
-// Only one tab at a time may run the backend. The backend keeps the open
-// budget in memory and owns its snapshots and outbox; a second tab would
-// load its own copy, and the two would drift apart and overwrite each
-// other's snapshots. The tab that gets this lock holds it until the page
-// unloads.
-const BACKEND_LOCK_NAME = 'actual-backend';
-
 // The dev build of the page can be up before the backend's first build
 // finishes, so keep trying for a while
 const DEV_IMPORT_RETRIES = 5;
@@ -41,22 +34,18 @@ const DEV_IMPORT_RETRY_DELAY_MS = 5000;
 
 /**
  * Loads the backend and starts it on this page's main thread. Resolves to
- * the channel the client connection talks to it over, or to the reason
- * instead, without loading anything, when the page isn't a secure context
- * (no Web Locks, so no way to keep a second tab out) or another tab is
- * already running the backend. Rejects with a `BackendInitFailure`.
+ * the channel the client connection talks to it over, or to
+ * `insecure-context` instead, without loading anything, when the page isn't
+ * a secure context (no Web Locks, which keep tabs from opening the same
+ * stored budget; see `server/budgetfiles/tab-copies`). Rejects with a
+ * `BackendInitFailure`.
  */
 export async function startBrowserBackend({
   backendUrl,
   isDev,
-}: StartBackendOptions): Promise<
-  InProcessChannel | 'insecure-context' | 'already-open'
-> {
+}: StartBackendOptions): Promise<InProcessChannel | 'insecure-context'> {
   if (!window.isSecureContext) {
     return 'insecure-context';
-  }
-  if (!(await acquireBackendLock())) {
-    return 'already-open';
   }
 
   // Loading and starting the backend blocks the main thread; let the
@@ -119,23 +108,5 @@ function afterNextPaint(): Promise<void> {
       clearTimeout(fallback);
       setTimeout(resolve, 0);
     });
-  });
-}
-
-function acquireBackendLock(): Promise<boolean> {
-  return new Promise(resolve => {
-    navigator.locks
-      .request(BACKEND_LOCK_NAME, { ifAvailable: true }, lock => {
-        resolve(lock !== null);
-        if (!lock) {
-          return;
-        }
-        return new Promise<never>(() => {
-          // Never settle, so the lock is held for the life of the page.
-        });
-      })
-      // The request rejects when the browser blocks storage for this site.
-      // Start anyway so the backend reports the real storage error.
-      .catch(() => resolve(true));
   });
 }

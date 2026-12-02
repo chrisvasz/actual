@@ -780,6 +780,14 @@ export function sendMessages(messages: Message[]): void {
   }
 }
 
+let messagesSentListener: (() => void) | null = null;
+
+// Called after a sync has delivered local messages to the server, so
+// other tabs with the budget open can fetch them right away
+export function setMessagesSentListener(listener: (() => void) | null) {
+  messagesSentListener = listener;
+}
+
 export function getMessagesSince(since: string): Message[] {
   return db.runQuery(
     'SELECT timestamp, dataset, row, column, value FROM messages_crdt WHERE timestamp > ?',
@@ -1046,6 +1054,10 @@ async function _fullSync(
   }
 
   const res = await encoder.decode(resBuffer);
+
+  if (messages.length > 0) {
+    messagesSentListener?.();
+  }
 
   logger.info('Got messages from server', res.messages.length);
 
