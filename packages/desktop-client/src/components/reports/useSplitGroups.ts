@@ -5,8 +5,7 @@ type SplitGroups = {
   givingGroups: ReadonlySet<string>;
   /**
    * Expense groups that move money into savings or investments. Income split
-   * counts them as saving, and Runway and financial independence leave them
-   * out of spending, so the same money is never both.
+   * counts them as saving, and Runway leaves them out of spending, so the same money is never both.
    */
   savingGroups: ReadonlySet<string>;
   setGiving: (ids: string[]) => void;

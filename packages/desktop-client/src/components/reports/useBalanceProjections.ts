@@ -7,7 +7,6 @@ import { useLiveQuery } from '#hooks/useLiveQuery';
 import { projectBalance } from './balanceProjection';
 import type { BalanceProjection } from './balanceProjection';
 import { feeRateFrom, feeRateOf, feeWindowStart } from './fees';
-import { yearlyContributionOf } from './financialIndependence';
 import { useFeesBetween, useMatchBetween } from './useYearContributions';
 
 type BalanceProjections = {
@@ -112,4 +111,9 @@ export function useBalanceProjections(
       today,
     }),
   };
+}
+
+/** What an account plans to put in each year, the way its Projected item reads it */
+function yearlyContributionOf(account: AccountEntity) {
+  return account.planned_contribution ?? account.contribution_limit ?? 0;
 }
