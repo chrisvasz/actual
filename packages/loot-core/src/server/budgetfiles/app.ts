@@ -27,6 +27,7 @@ import * as prefs from '#server/prefs';
 import { getServer } from '#server/server-config';
 import {
   clearFullSyncTimeout,
+  fullSync,
   initialFullSync,
   resumeFullSync,
   setSyncingMode,
@@ -52,6 +53,7 @@ import {
   startBackupService,
   stopBackupService,
 } from './backups';
+import * as tabCopies from './tab-copies';
 
 const DEMO_BUDGET_ID = '_demo-budget';
 const TEST_BUDGET_ID = '_test-budget';
@@ -132,6 +134,8 @@ async function handleUniqueBudgetName({ name }: { name: string }) {
 }
 
 async function getBudgets() {
+  // Another tab may have added or removed budgets
+  await fs.rescan();
   const paths = await fs.listDir(fs.getDocumentDir());
   const budgets: (Budget | null)[] = await Promise.all(
     paths.map(async name => {
@@ -212,6 +216,9 @@ async function downloadBudget({
   localId?: Budget['id'];
 }): Promise<{ id?: Budget['id']; error?: { reason: string; meta?: unknown } }> {
   let result;
+  if (localId && (await tabCopies.isOpenInAnotherTab(localId))) {
+    return { error: { reason: 'budget-open-in-another-tab' } };
+  }
   try {
     if (localId) {
       await closeBudget();
@@ -285,6 +292,10 @@ async function createDemoBudget() {
 }
 
 async function closeBudget() {
+  // A tab's copy is only removed once the server has all its changes
+  if (tabCopies.isCopy() && !tabCopies.isFullySynced()) {
+    await fullSync();
+  }
   await stopFullSync();
   try {
     return await unloadBudget();
@@ -323,6 +334,12 @@ async function unloadBudget() {
     // be resilient to anything failing
   }
 
+  try {
+    await tabCopies.releaseBudget();
+  } catch (e) {
+    captureException(e);
+  }
+
   prefs.unloadPrefs();
   stopBackupService();
   return 'ok';
@@ -347,6 +364,9 @@ async function deleteBudget({
   if (id) {
     if (prefs.getPrefs()?.id === id) {
       await closeBudget();
+    }
+    if (await tabCopies.isOpenInAnotherTab(id)) {
+      return 'fail';
     }
     try {
       const budgetDir = fs.getBudgetDir(id);
@@ -582,7 +602,8 @@ async function _loadBudget(id: Budget['id']): Promise<{
     | 'loading-budget'
     | 'out-of-sync-migrations'
     | 'out-of-sync-data'
-    | 'opening-budget';
+    | 'opening-budget'
+    | 'budget-open-in-another-tab';
 }> {
   let dir: string;
   try {
@@ -599,6 +620,17 @@ async function _loadBudget(id: Budget['id']): Promise<{
   if (!(await fs.exists(dir))) {
     captureException(new Error('budget directory does not exist'));
     return { error: 'budget-not-found' };
+  }
+
+  // Another tab may have the budget open; then this one opens a copy
+  try {
+    const claim = await tabCopies.claimBudget(id);
+    if (claim === 'open-in-another-tab') {
+      return { error: 'budget-open-in-another-tab' };
+    }
+  } catch (e) {
+    captureException(e);
+    return { error: 'opening-budget' };
   }
 
   try {
@@ -730,7 +762,12 @@ async function _loadBudget(id: Budget['id']): Promise<{
 
       await asyncStorage.setItem('lastBudget', id);
 
-      await cloudStorage.possiblyUpload();
+      // The tab that owns the budget's files uploads them
+      if (!tabCopies.isCopy()) {
+        await cloudStorage.possiblyUpload();
+      }
+
+      void tabCopies.watchCopies().catch(captureException);
     }
   } else {
     // we're in a test - disable the sync

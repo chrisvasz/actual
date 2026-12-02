@@ -17,9 +17,10 @@
 // - If a write fails, the user is told, and the next commit (or `flush`)
 //   rewrites the whole file.
 //
-// Only one tab may own the storage: the app takes a Web Lock before
-// starting the backend (`platform/client/browser-preload/start.ts`). Web
-// Locks need a secure context, so `init` refuses to run without one.
+// Every tab runs its own backend over the same storage, but only one tab
+// at a time writes a given budget's files: the others open a copy of them
+// (see `server/budgetfiles/tab-copies`). Web Locks keep track of that, and
+// they need a secure context, so `init` refuses to run without one.
 
 import { captureException } from '#platform/exceptions';
 import * as connection from '#platform/server/connection';
@@ -35,7 +36,7 @@ let storageDb: IDBDatabase | null = null;
 const persistedRoots = new Set<string>(['/documents']);
 
 export async function init() {
-  // Without Web Locks a second tab couldn't be kept from overwriting this
+  // Without Web Locks another tab couldn't be kept from overwriting this
   // one's data. The page checks this too, before starting the backend.
   if (globalThis.isSecureContext === false) {
     throw new Error(

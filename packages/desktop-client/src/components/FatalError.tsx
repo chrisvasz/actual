@@ -26,7 +26,6 @@ type AppError = Error & {
   type?: string;
   IDBFailure?: boolean;
   BackendInitFailure?: boolean;
-  AlreadyOpenInAnotherTab?: boolean;
   InsecureContext?: boolean;
   DocumentDirFailure?: boolean;
   path?: string;
@@ -60,16 +59,6 @@ function RenderSimple({ error }: RenderSimpleProps) {
         Actual needs a secure connection to store your budgets in this browser.
         Open it over HTTPS (or from localhost), for example by putting your
         server behind a reverse proxy with a certificate.
-      </Text>
-    );
-  } else if (
-    'AlreadyOpenInAnotherTab' in error &&
-    error.AlreadyOpenInAnotherTab
-  ) {
-    msg = (
-      <Text>
-        Actual is already open in another tab. Close it and reload this page to
-        use Actual here.
       </Text>
     );
   } else if ('BackendInitFailure' in error && error.BackendInitFailure) {
@@ -212,11 +201,6 @@ export function FatalError({ error: rawError }: FatalErrorProps) {
     title = 'Loading Error';
   } else if (isDocumentDirError) {
     title = 'Data folder unavailable';
-  } else if (
-    'AlreadyOpenInAnotherTab' in error &&
-    error.AlreadyOpenInAnotherTab
-  ) {
-    title = 'Already open in another tab';
   } else if ('InsecureContext' in error && error.InsecureContext) {
     title = 'Secure connection required';
   }

@@ -6,12 +6,21 @@ import { atomicWriteFile } from './atomic-write';
 
 import type * as T from './index';
 
-export { getDocumentDir, getBudgetDir, _setDocumentDir } from './shared';
+export {
+  getDocumentDir,
+  getBudgetDir,
+  _setDocumentDir,
+  _setBudgetDirOverride,
+} from './shared';
 
 const rootPath = path.join(__dirname, '..', '..', '..', '..');
 
 export const init: typeof T.init = async () => {
   // Nothing to do
+};
+
+export const rescan: typeof T.rescan = async () => {
+  // The disk is always up to date
 };
 
 export const getDataDir: typeof T.getDataDir = () => {

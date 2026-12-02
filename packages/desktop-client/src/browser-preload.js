@@ -200,12 +200,6 @@ global.Actual = {
 
   getServerSocket: async () => {
     const channel = await startBackend();
-    if (channel === 'already-open') {
-      throw Object.assign(new Error('Actual is already open in another tab'), {
-        type: 'app-init-failure',
-        AlreadyOpenInAnotherTab: true,
-      });
-    }
     if (channel === 'insecure-context') {
       throw Object.assign(new Error('Actual must be served over HTTPS'), {
         type: 'app-init-failure',

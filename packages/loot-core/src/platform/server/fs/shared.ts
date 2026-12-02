@@ -11,7 +11,17 @@ export const getDocumentDir = () => {
   return documentDir;
 };
 
+// A budget opened from a copy (see `server/budgetfiles/tab-copies`) lives
+// in another directory while it's open
+let budgetDirOverride: { id: string; dir: string } | null = null;
+export const _setBudgetDirOverride = (
+  override: { id: string; dir: string } | null,
+) => (budgetDirOverride = override);
+
 export const getBudgetDir = id => {
+  if (budgetDirOverride && budgetDirOverride.id === id) {
+    return budgetDirOverride.dir;
+  }
   if (!id) {
     throw new Error('getDocumentDir: id is falsy: ' + id);
   }
