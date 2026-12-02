@@ -14,7 +14,7 @@ import { xmlCAMT2json } from './xmlcamt2json';
  * Handles various OFX amount formats including currency symbols, parentheses, and multiple decimal places.
  * Returns null for invalid amounts instead of NaN.
  */
-function parseOfxAmount(amount: string): number | null {
+export function parseOfxAmount(amount: string): number | null {
   if (!amount || typeof amount !== 'string') {
     return null;
   }
@@ -23,6 +23,13 @@ function parseOfxAmount(amount: string): number | null {
   let cleaned = amount.trim();
   if (cleaned.startsWith('(') && cleaned.endsWith(')')) {
     cleaned = '-' + cleaned.slice(1, -1);
+  }
+
+  // OFX allows a comma as the decimal mark ("-19,78"). A lone comma before
+  // exactly three digits ("1,234") is more likely a thousands separator from
+  // a non-compliant export, so that one is left to be stripped below.
+  if (!cleaned.includes('.') && /^[^,]*,(\d{1,2}|\d{4,})$/.test(cleaned)) {
+    cleaned = cleaned.replace(',', '.');
   }
 
   // Remove currency symbols and other non-numeric characters except decimal point and minus sign
