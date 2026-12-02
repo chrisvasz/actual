@@ -359,6 +359,8 @@ type AccountInternalState = {
     prevAscDesc?: 'asc' | 'desc' | undefined;
   } | null;
   filteredAmount: null | number;
+  // The transaction to bring into view and point out, until it's shown
+  focusedTransactionId: TransactionEntity['id'] | null;
 };
 
 export type TableRef = RefObject<{
@@ -421,6 +423,7 @@ class AccountInternal extends PureComponent<
       isAdding: false,
       sort: null,
       filteredAmount: props.preload?.filteredAmount ?? null,
+      focusedTransactionId: null,
     };
   }
 
@@ -488,6 +491,13 @@ class AccountInternal extends PureComponent<
     this.fetchTransactions(
       filterConditions.length > 0 ? filterConditions : undefined,
     );
+    // A link to the account can ask to bring a transaction into view, e.g.
+    // the other side of a transfer
+    const focusTransactionId: unknown =
+      this.props.location.state?.focusTransactionId;
+    if (typeof focusTransactionId === 'string') {
+      this.focusTransaction(focusTransactionId);
+    }
 
     // If there is a pending undo, apply it immediately (this happens
     // when an undo changes the location to this page), then clear it so a
@@ -713,9 +723,55 @@ class AccountInternal extends PureComponent<
     this.watchRows();
   };
 
+  // Brings a transaction into view and points it out, reading the account
+  // up to it if it's past the rows read so far. Leaves the account at the
+  // top when the rows query doesn't have it, e.g. when filtered out, or when
+  // it's hidden, like a reconciled transaction while those are hidden.
+  focusTransaction(id: TransactionEntity['id']) {
+    const rowsQuery = this.rowsQuery;
+    if (rowsQuery == null) {
+      return;
+    }
+    // The rows come grouped, so a split's children are under its parent
+    const { data } = runQuerySync<TransactionEntity[]>(
+      rowsQuery.select(['id', 'reconciled']),
+    );
+    const index = (data ?? []).findIndex(
+      row => row.id === id || row.subtransactions?.some(sub => sub.id === id),
+    );
+    if (index === -1) {
+      return;
+    }
+    const row = data[index];
+    const transaction =
+      row.id === id ? row : row.subtransactions?.find(sub => sub.id === id);
+    if (transaction?.reconciled && !this.state.showReconciled) {
+      return;
+    }
+
+    if (index >= this.rowsLimit) {
+      this.rowsLimit =
+        Math.ceil((index + 1) / TRANSACTIONS_PAGE_COUNT) *
+        TRANSACTIONS_PAGE_COUNT;
+      this.watchRows();
+    }
+    if (row.id !== id) {
+      this.props.splitsExpandedDispatch({ type: 'open-split', id: row.id });
+    }
+    // The table scrolls to it once its row is listed
+    this.setState({ focusedTransactionId: id });
+  }
+
+  onFocusedTransactionShown = () => {
+    this.setState({ focusedTransactionId: null });
+  };
+
   onSearch = (value: string) => {
     this.stopRows?.();
-    this.setState({ search: value }, this.onSearchDone);
+    this.setState(
+      { search: value, focusedTransactionId: null },
+      this.onSearchDone,
+    );
   };
 
   // Searching a large budget blocks the main thread (the backend runs on
@@ -2120,6 +2176,8 @@ class AccountInternal extends PureComponent<
                     this.onMakeAsNonSplitTransactions
                   }
                   onRefetch={this.refetchTransactions}
+                  focusedTransactionId={this.state.focusedTransactionId}
+                  onFocusedTransactionShown={this.onFocusedTransactionShown}
                   onCloseAddTransaction={this.onCloseAddTransaction}
                   onCreatePayee={this.onCreatePayee}
                   onApplyFilter={this.onApplyFilter}
