@@ -64,6 +64,12 @@ export function ConfirmTransactionEditModal({
                 changes that can impact your reconciled balance. (Changes to
                 amount, account, payee, etc).
               </Block>
+            ) : confirmReason === 'unlockReconciledBatch' ? (
+              <Block>
+                These transactions are reconciled. Unlocking them means you
+                won't be warned about changes that can impact your reconciled
+                balance. (Changes to amount, account, payee, etc).
+              </Block>
             ) : confirmReason === 'deleteReconciled' ? (
               <Block>
                 Deleting reconciled transactions may bring your reconciliation
@@ -86,7 +92,7 @@ export function ConfirmTransactionEditModal({
                 }}
                 onPress={() => {
                   state.close();
-                  onCancel();
+                  onCancel?.();
                 }}
               >
                 Cancel

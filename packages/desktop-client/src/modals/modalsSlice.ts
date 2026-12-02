@@ -28,6 +28,7 @@ export type ConfirmTransactionEditReason =
   | 'batchEditWithReconciledTransfer'
   | 'editReconciled'
   | 'unlockReconciled'
+  | 'unlockReconciledBatch'
   | 'deleteReconciled';
 
 export type Modal =
