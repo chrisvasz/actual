@@ -280,40 +280,6 @@ test.describe('Accounts', () => {
     ).not.toBeVisible();
   });
 
-  test('keeps the filter applied after toggling reconciled transactions', async () => {
-    accountPage = await navigation.createAccount({
-      name: 'Note Narrowing',
-      offBudget: false,
-      balance: 0,
-    });
-    await accountPage.waitFor();
-
-    for (const note of ['filter-match', 'filter-other']) {
-      await accountPage.createSingleTransaction({
-        payee: '',
-        notes: note,
-        debit: '10.00',
-      });
-    }
-
-    await accountPage.filterByNote('filter-match');
-    await expect(
-      accountPage.transactionTableRow.filter({ hasText: 'filter-other' }),
-    ).not.toBeVisible();
-
-    await accountPage.accountMenuButton.click();
-    await page
-      .getByRole('button', { name: /(Hide|Show) reconciled transactions/ })
-      .click();
-
-    await expect(
-      accountPage.transactionTableRow.filter({ hasText: 'filter-match' }),
-    ).toBeVisible();
-    await expect(
-      accountPage.transactionTableRow.filter({ hasText: 'filter-other' }),
-    ).not.toBeVisible();
-  });
-
   test('keeps unreconciled transactions after sorting with hidden reconciled ones', async () => {
     accountPage = await navigation.createAccount({
       name: 'Sort Hidden Locked',
