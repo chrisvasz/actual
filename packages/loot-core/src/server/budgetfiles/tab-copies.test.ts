@@ -248,7 +248,8 @@ describe('Opening a budget in several tabs', { timeout: 20_000 }, () => {
     );
   });
 
-  test('a tab opened in memory starts as synced as the budget', async () => {
+  // Writes metadata saying the budget was synced up to its clock
+  async function createSyncedBudget(metadata: Record<string, unknown> = {}) {
     await createBudget(BUDGET_ID);
     const database = await sqlite.openDatabase(
       join(documentDir, BUDGET_ID, 'db.sqlite'),
@@ -260,7 +261,6 @@ describe('Opening a budget in several tabs', { timeout: 20_000 }, () => {
       true,
     );
     sqlite.closeDatabase(database);
-    const synced = CRDT.deserializeClock(row.clock).timestamp.toString();
     await fs.writeFile(
       join(documentDir, BUDGET_ID, 'metadata.json'),
       JSON.stringify({
@@ -268,9 +268,16 @@ describe('Opening a budget in several tabs', { timeout: 20_000 }, () => {
         budgetName: 'Tabs',
         groupId: 'group',
         cloudFileId: 'cloud-file',
-        lastSyncedTimestamp: synced,
+        lastSyncedTimestamp: CRDT.deserializeClock(
+          row.clock,
+        ).timestamp.toString(),
+        ...metadata,
       }),
     );
+  }
+
+  test('a tab opened in memory starts as synced as the budget', async () => {
+    await createSyncedBudget();
     await holdInAnotherTab(`actual-budget:${BUDGET_ID}`);
 
     await loadBudget();
@@ -279,6 +286,38 @@ describe('Opening a budget in several tabs', { timeout: 20_000 }, () => {
     expect(tabCopies.isFullySynced()).toBe(true);
     db.insertAccount({ name: 'Unsent', offbudget: 0 });
     expect(tabCopies.isFullySynced()).toBe(false);
+  });
+
+  test('a synced budget moved to a new device stays synced', async () => {
+    await createSyncedBudget({ resetClock: true });
+
+    await loadBudget();
+
+    expect(tabCopies.isInMemory()).toBe(false);
+    expect(prefs.getPrefs().resetClock).toBe(false);
+    expect(tabCopies.isFullySynced()).toBe(true);
+  });
+
+  test('closing a budget sends its unsent changes', async () => {
+    await createBudget(BUDGET_ID);
+    await loadBudget();
+    setSyncingMode('enabled');
+    await runHandler(handlers['sync']);
+    const syncRequests = vi.spyOn(
+      mockSyncServer.handlers as Record<string, (data: Uint8Array) => unknown>,
+      '/sync/sync',
+    );
+    // The sync right after the change doesn't reach the server
+    syncRequests.mockImplementationOnce(() => {
+      throw new Error('Unreachable');
+    });
+    db.insertAccount({ name: 'Unsent', offbudget: 0 });
+    await waitForScheduledSyncs().catch(() => undefined);
+    expect(tabCopies.isFullySynced()).toBe(false);
+
+    await closeBudget();
+
+    expect(syncRequests).toHaveBeenCalledTimes(2);
   });
 
   test('tabs nudge each other to sync', async () => {

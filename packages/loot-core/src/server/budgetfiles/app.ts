@@ -292,9 +292,9 @@ async function createDemoBudget() {
 }
 
 async function closeBudget() {
-  // A tab with the budget in memory loses what it hasn't sent once the
-  // budget closes
-  if (tabCopies.isInMemory() && !tabCopies.isFullySynced()) {
+  // Send what hasn't reached the server yet: a tab with the budget in
+  // memory would lose it, and other tabs and devices get it sooner
+  if (prefs.getPrefs()?.groupId && !tabCopies.isFullySynced()) {
     try {
       await fullSync();
     } catch (e) {
@@ -732,11 +732,9 @@ async function _loadBudget(id: Budget['id']): Promise<{
   // the flag would leave this device sending messages as the one the
   // file came from
   if (prefs.getPrefs().resetClock) {
-    // A tab with the budget in memory has sent as much as the budget it
-    // loaded, under its new node id
-    const isSynced =
-      tabCopies.isInMemory() &&
-      prefs.getPrefs().lastSyncedTimestamp === loadedClock;
+    // The new node id sends nothing new, so a budget that was fully
+    // synced still is
+    const isSynced = prefs.getPrefs().lastSyncedTimestamp === loadedClock;
     await prefs.savePrefs({
       resetClock: false,
       ...(isSynced
