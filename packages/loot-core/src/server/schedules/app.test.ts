@@ -530,7 +530,7 @@ describe('schedule app', () => {
       it('links a new transaction to an active schedule', async () => {
         const { id, transaction } = await createMatchingSchedule();
 
-        const result = await runRules(transaction);
+        const result = runRules(transaction);
 
         expect(result.schedule).toBe(id);
       });
@@ -540,7 +540,7 @@ describe('schedule app', () => {
 
         await updateSchedule({ schedule: { id, completed: true } });
 
-        const result = await runRules(transaction);
+        const result = runRules(transaction);
 
         expect(result.schedule).toBeFalsy();
       });
@@ -551,17 +551,17 @@ describe('schedule app', () => {
         await updateSchedule({ schedule: { id, completed: true } });
         await updateSchedule({ schedule: { id, completed: false } });
 
-        const result = await runRules(transaction);
+        const result = runRules(transaction);
 
         expect(result.schedule).toBe(id);
       });
 
       it('still runs the rule of a completed schedule for a transaction already linked to it', async () => {
         const { id, transaction } = await createMatchingSchedule();
-        const { data: ruleId } = await aqlQuery(
+        const { data: ruleId } = aqlQuery(
           q('schedules').filter({ id }).calculate('rule'),
         );
-        await updateRule({
+        updateRule({
           id: ruleId,
           actions: [
             { op: 'set', field: 'notes', value: 'Monthly rent' },
@@ -570,7 +570,7 @@ describe('schedule app', () => {
         });
         await updateSchedule({ schedule: { id, completed: true } });
 
-        const result = await runRules({ ...transaction, schedule: id });
+        const result = runRules({ ...transaction, schedule: id });
 
         expect(result.schedule).toBe(id);
         expect(result.notes).toBe('Monthly rent');
@@ -930,12 +930,12 @@ describe('schedule app', () => {
 
         await postTransactionForSchedule({ id, today });
 
-        const { data: transactions } = await aqlQuery(
+        const { data: transactions } = aqlQuery(
           q('transactions').filter({ schedule: id }).select(['date']),
         );
         const {
           data: [schedule],
-        } = await aqlQuery(
+        } = aqlQuery(
           q('schedules').filter({ id }).select(['next_date', 'completed']),
         );
 
@@ -1022,12 +1022,12 @@ describe('schedule app', () => {
 
         await postTransactionForSchedule({ id, today: true });
 
-        const { data: transactions } = await aqlQuery(
+        const { data: transactions } = aqlQuery(
           q('transactions').filter({ schedule: id }).select(['date']),
         );
         const {
           data: [schedule],
-        } = await aqlQuery(q('schedules').filter({ id }).select(['next_date']));
+        } = aqlQuery(q('schedules').filter({ id }).select(['next_date']));
 
         expect(transactions.map(t => t.date)).toEqual(['2017-01-09']);
         expect(schedule.next_date).toBe('2017-02-10');
@@ -1564,11 +1564,11 @@ describe('schedule app', () => {
           ],
         });
 
-        const nextDateRow = await db.first<{
+        const nextDateRow = db.first<{
           id: string;
         }>('SELECT id FROM schedules_next_date WHERE schedule_id = ?', [id]);
 
-        await db.update('schedules_next_date', {
+        db.update('schedules_next_date', {
           id: nextDateRow.id,
           local_next_date: 20161205,
           local_next_date_ts: Date.now(),
@@ -1576,7 +1576,7 @@ describe('schedule app', () => {
           base_next_date_ts: Date.now(),
         });
 
-        await db.insertTransaction({
+        db.insertTransaction({
           account: accountId,
           amount: -10000,
           date: '2016-12-05',
@@ -1587,7 +1587,7 @@ describe('schedule app', () => {
 
         const {
           data: [schedule],
-        } = await aqlQuery(q('schedules').filter({ id }).select(['next_date']));
+        } = aqlQuery(q('schedules').filter({ id }).select(['next_date']));
 
         expect(schedule.next_date).toBe('2016-12-19');
       } finally {
@@ -1634,11 +1634,11 @@ describe('schedule app', () => {
           ],
         });
 
-        const nextDateRow = await db.first<{
+        const nextDateRow = db.first<{
           id: string;
         }>('SELECT id FROM schedules_next_date WHERE schedule_id = ?', [id]);
 
-        await db.update('schedules_next_date', {
+        db.update('schedules_next_date', {
           id: nextDateRow.id,
           local_next_date: 20161205,
           local_next_date_ts: Date.now(),
@@ -1646,7 +1646,7 @@ describe('schedule app', () => {
           base_next_date_ts: Date.now(),
         });
 
-        await db.insertTransaction({
+        db.insertTransaction({
           account: openAccountId,
           amount: -10000,
           date: '2016-12-05',
@@ -1657,7 +1657,7 @@ describe('schedule app', () => {
 
         const {
           data: [schedule],
-        } = await aqlQuery(q('schedules').filter({ id }).select(['next_date']));
+        } = aqlQuery(q('schedules').filter({ id }).select(['next_date']));
 
         expect(schedule.next_date).toBe('2016-12-05');
       } finally {
