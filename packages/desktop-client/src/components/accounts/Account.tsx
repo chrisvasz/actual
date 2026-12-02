@@ -58,6 +58,7 @@ import { useAccounts } from '#hooks/useAccounts';
 import { SchedulesProvider } from '#hooks/useCachedSchedules';
 import { useCategories } from '#hooks/useCategories';
 import { useDateFormat } from '#hooks/useDateFormat';
+import { useFormat } from '#hooks/useFormat';
 import { useLocalPref } from '#hooks/useLocalPref';
 import { usePayees } from '#hooks/usePayees';
 import { getSchedulesQuery } from '#hooks/useSchedules';
@@ -321,6 +322,7 @@ type AccountInternalProps = {
   categoryId?: string;
   location: ReturnType<typeof useLocation>;
   dateFormat: ReturnType<typeof useDateFormat>;
+  currencySymbol: string;
   payees: PayeeEntity[];
   categoryGroups: CategoryGroupEntity[];
   hideFraction: boolean;
@@ -693,6 +695,10 @@ class AccountInternal extends PureComponent<
         : null,
       isFiltered ? this.getFilteredAmount() : null,
     ]);
+    // Newer rows were shown while this waited: they win
+    if (this._shownRows !== rows) {
+      return;
+    }
     this.setState(
       {
         transactions: data,
@@ -776,7 +782,9 @@ class AccountInternal extends PureComponent<
 
   // Searching a large budget blocks the main thread (the backend runs on
   // it), so wait for a pause in typing rather than searching per keystroke
-  onSearchDone = debounce(() => {
+  onSearchDone = debounce(() => this.applySearch(), 300);
+
+  applySearch = () => {
     if (this.state.search === '') {
       this.updateQuery(
         this.currentQuery,
@@ -794,12 +802,13 @@ class AccountInternal extends PureComponent<
               group => group.categories ?? [],
             ),
             accounts: this.props.accounts,
+            currencySymbol: this.props.currencySymbol,
           },
         ),
         true,
       );
     }
-  }, 300);
+  };
 
   onImport = async () => {
     const accountId = this.props.accountId;
@@ -1049,19 +1058,13 @@ class AccountInternal extends PureComponent<
         });
         break;
       }
-      case 'toggle-reconciled':
-        if (this.state.showReconciled) {
-          this.props.setShowReconciled(false);
-          this.setState({ showReconciled: false }, () =>
-            this.fetchTransactions(this.state.filterConditions),
-          );
-        } else {
-          this.props.setShowReconciled(true);
-          this.setState({ showReconciled: true }, () =>
-            this.fetchTransactions(this.state.filterConditions),
-          );
-        }
+      case 'toggle-reconciled': {
+        // Re-run the current query, search included, with the new setting
+        const showReconciled = !this.state.showReconciled;
+        this.props.setShowReconciled(showReconciled);
+        this.setState({ showReconciled }, this.applySearch);
         break;
+      }
       case 'manage-columns':
         this.onManageColumns();
         break;
@@ -1943,36 +1946,49 @@ class AccountInternal extends PureComponent<
   onSort = (headerClicked: string, ascDesc: 'asc' | 'desc') => {
     let prevField: string | undefined;
     let prevAscDesc: 'asc' | 'desc' | undefined;
+    // Query once the new sort is in state: whether running balances can be
+    // shown, and so whether hidden reconciled transactions are loaded,
+    // depends on it.
+    const sortAndSearch = () => {
+      this.applySort(headerClicked, ascDesc, prevField, prevAscDesc);
+      // Search the sorted query now: waiting out the typing debounce would
+      // show the unsearched rows in the meantime
+      if (this.state.search !== '') {
+        this.onSearchDone.cancel();
+        this.applySearch();
+      }
+    };
     //if staying on same column but switching asc/desc
     //then keep prev the same
     if (headerClicked === this.state.sort?.field) {
       prevField = this.state.sort.prevField;
       prevAscDesc = this.state.sort.prevAscDesc;
-      this.setState(state => ({
-        sort: {
-          ...state.sort,
-          field: headerClicked,
-          ascDesc,
-        },
-      }));
+      this.setState(
+        state => ({
+          sort: {
+            ...state.sort,
+            field: headerClicked,
+            ascDesc,
+          },
+        }),
+        sortAndSearch,
+      );
     } else {
       //if switching to new column then capture state
       //of current sort column as prev
       prevField = this.state.sort?.field;
       prevAscDesc = this.state.sort?.ascDesc;
-      this.setState(state => ({
-        sort: {
-          field: headerClicked,
-          ascDesc,
-          prevField: state.sort?.field,
-          prevAscDesc: state.sort?.ascDesc,
-        },
-      }));
-    }
-
-    this.applySort(headerClicked, ascDesc, prevField, prevAscDesc);
-    if (this.state.search !== '') {
-      this.onSearch(this.state.search);
+      this.setState(
+        state => ({
+          sort: {
+            field: headerClicked,
+            ascDesc,
+            prevField: state.sort?.field,
+            prevAscDesc: state.sort?.ascDesc,
+          },
+        }),
+        sortAndSearch,
+      );
     }
   };
 
@@ -2317,6 +2333,7 @@ export function Account() {
     state => state.transactions.matchedTransactions,
   );
   const dateFormat = useDateFormat() || 'MM/dd/yyyy';
+  const currencySymbol = useFormat().currency.symbol;
   const [hideFraction] = useSyncedPref('hideFraction');
   const [expandSplits] = useLocalPref('expand-splits');
   const [hideReconciled, setHideReconciled] = useSyncedPref(
@@ -2385,6 +2402,7 @@ export function Account() {
             matchedTransactions={matchedTransactions}
             accounts={accounts}
             dateFormat={dateFormat}
+            currencySymbol={currencySymbol}
             hideFraction={String(hideFraction) === 'true'}
             expandSplits={expandSplits}
             showBalances={showBalances}

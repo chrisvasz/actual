@@ -22,11 +22,12 @@ const accounts = [
   { id: 'acct-savings', name: 'Savings' },
 ] as AccountEntity[];
 
-function searchFilter(search: string) {
+function searchFilter(search: string, currencySymbol = '') {
   const query = transactionsSearch(q('transactions'), search, 'MM/dd/yyyy', {
     payees,
     categories,
     accounts,
+    currencySymbol,
   });
   return query.serialize().filterExpressions.at(-1);
 }
@@ -64,6 +65,28 @@ describe('transactionsSearch', () => {
     });
     expect(searchFilter('#')).toEqual({
       $or: [{ notes: { $like: '%#%' } }],
+    });
+  });
+
+  it.each(['XF 35mm', '12kr34'])(
+    'searches %s as text without matching amounts',
+    search => {
+      expect(searchFilter(search, 'kr')).toEqual({
+        $or: [{ notes: { $like: `%${search}%` } }],
+      });
+    },
+  );
+
+  it.each([
+    ['35', '', 3500],
+    ['$12.50', '$', 1250],
+    ['12.50 kr', 'kr', 1250],
+    ['chf 12.50', 'CHF', 1250],
+  ])('still matches the amount for %s', (search, currencySymbol, amount) => {
+    expect(searchFilter(search, currencySymbol)).toMatchObject({
+      $or: expect.arrayContaining([
+        { amount: { $transform: '$abs', $eq: amount } },
+      ]),
     });
   });
 });
