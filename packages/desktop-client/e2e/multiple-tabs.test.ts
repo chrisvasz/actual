@@ -90,6 +90,40 @@ async function openBudget(page: Page) {
   return budgetPage;
 }
 
+// The CRDT node id a timestamp was made by
+function nodeOf(timestamp: string | undefined) {
+  return timestamp?.split('-').pop();
+}
+
+// The budget's metadata.json as stored in IndexedDB
+function storedMetadata(page: Page) {
+  return page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('actual');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const store = db.transaction('budgetFiles').objectStore('budgetFiles');
+      const keys = await new Promise<IDBValidKey[]>(resolve => {
+        const request = store.getAllKeys();
+        request.onsuccess = () => resolve(request.result);
+      });
+      const key = keys.find(k => String(k).endsWith('/metadata.json'));
+      if (key == null) {
+        return null;
+      }
+      const bytes = await new Promise<Uint8Array>(resolve => {
+        const request = store.get(key);
+        request.onsuccess = () => resolve(request.result);
+      });
+      return JSON.parse(new TextDecoder().decode(bytes));
+    } finally {
+      db.close();
+    }
+  });
+}
+
 function categoryRow(budgetPage: BudgetPage, name: string) {
   return budgetPage.budgetTable
     .getByTestId('row')
@@ -128,10 +162,18 @@ test.describe('A budget open in two tabs', () => {
     const budgetA = new BudgetPage(pageA);
     await budgetA.waitFor();
     await expect(pageA.getByText('Synced')).toBeVisible();
+    const nodeA = nodeOf((await storedMetadata(pageA))?.lastSyncedTimestamp);
+    expect(nodeA).toMatch(/^[0-9a-f]{16}$/i);
 
     // Tab B opens the same budget (in memory)
     const pageB = await context.newPage();
     const budgetB = await openBudget(pageB);
+
+    // B's prefs, synced under its own node id, stay out of storage
+    await expect(pageB.getByText('Synced')).toBeVisible();
+    expect(nodeOf((await storedMetadata(pageA))?.lastSyncedTimestamp)).toBe(
+      nodeA,
+    );
 
     // Edits reach the other tab both ways
     await budgetB.setBudgetedAmount('Food', '123');
@@ -169,5 +211,10 @@ test.describe('A budget open in two tabs', () => {
     });
     await pageB.close({ runBeforeUnload: true });
     await expect.poll(() => pageB.isClosed()).toBe(true);
+
+    // Nothing B did was stored
+    const stored = await storedMetadata(pageA);
+    expect(stored?.resetClock).not.toBe(true);
+    expect(nodeOf(stored?.lastSyncedTimestamp)).toBe(nodeA);
   });
 });

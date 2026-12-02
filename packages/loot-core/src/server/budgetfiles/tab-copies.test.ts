@@ -8,7 +8,7 @@ import * as fs from '#platform/server/fs';
 import * as sqlite from '#platform/server/sqlite';
 import * as db from '#server/db';
 import { handlers } from '#server/main';
-import { runHandler } from '#server/mutators';
+import { flushRunningMutators, runHandler } from '#server/mutators';
 import * as prefs from '#server/prefs';
 import { setSyncingMode, waitForScheduledSyncs } from '#server/sync';
 import * as mockSyncServer from '#server/tests/mockSyncServer';
@@ -226,6 +226,59 @@ describe('Opening a budget in several tabs', { timeout: 20_000 }, () => {
 
     await closeBudget();
     expect(listeners).toEqual([]);
+  });
+
+  test('only the owner posts due schedules', async () => {
+    await createBudget(BUDGET_ID);
+    const release = await holdInAnotherTab(`actual-budget:${BUDGET_ID}`);
+    await loadBudget();
+    setSyncingMode('enabled');
+    await runHandler(handlers['sync']);
+    await waitForScheduledSyncs();
+    await flushRunningMutators();
+    expect(prefs.getPrefs().lastScheduleRun).toBeUndefined();
+
+    await closeBudget();
+    release();
+    await loadBudget();
+    setSyncingMode('enabled');
+    await runHandler(handlers['sync']);
+    await vi.waitFor(() =>
+      expect(prefs.getPrefs().lastScheduleRun).toBeDefined(),
+    );
+  });
+
+  test('a tab opened in memory starts as synced as the budget', async () => {
+    await createBudget(BUDGET_ID);
+    const database = await sqlite.openDatabase(
+      join(documentDir, BUDGET_ID, 'db.sqlite'),
+    );
+    const [row] = sqlite.runQuery<{ clock: string }>(
+      database,
+      'SELECT clock FROM messages_clock',
+      [],
+      true,
+    );
+    sqlite.closeDatabase(database);
+    const synced = CRDT.deserializeClock(row.clock).timestamp.toString();
+    await fs.writeFile(
+      join(documentDir, BUDGET_ID, 'metadata.json'),
+      JSON.stringify({
+        id: BUDGET_ID,
+        budgetName: 'Tabs',
+        groupId: 'group',
+        cloudFileId: 'cloud-file',
+        lastSyncedTimestamp: synced,
+      }),
+    );
+    await holdInAnotherTab(`actual-budget:${BUDGET_ID}`);
+
+    await loadBudget();
+
+    expect(tabCopies.isInMemory()).toBe(true);
+    expect(tabCopies.isFullySynced()).toBe(true);
+    db.insertAccount({ name: 'Unsent', offbudget: 0 });
+    expect(tabCopies.isFullySynced()).toBe(false);
   });
 
   test('tabs nudge each other to sync', async () => {

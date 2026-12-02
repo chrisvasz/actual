@@ -14,6 +14,10 @@ export const init: typeof T.init = async () => {
   // Nothing to do
 };
 
+export const rescan: typeof T.rescan = async () => {
+  // The disk is always up to date
+};
+
 export const getDataDir: typeof T.getDataDir = () => {
   if (!process.env.ACTUAL_DATA_DIR) {
     throw new Error('ACTUAL_DATA_DIR env variable is required');

@@ -134,6 +134,8 @@ async function handleUniqueBudgetName({ name }: { name: string }) {
 }
 
 async function getBudgets() {
+  // Another tab may have added or removed budgets
+  await fs.rescan();
   const paths = await fs.listDir(fs.getDocumentDir());
   const budgets: (Budget | null)[] = await Promise.all(
     paths.map(async name => {
@@ -692,6 +694,7 @@ async function _loadBudget(id: Budget['id']): Promise<{
 
   db.loadClock();
 
+  const loadedClock = CRDT.getClock().timestamp.toString();
   if (prefs.getPrefs().resetClock) {
     // If we need to generate a fresh clock, we need to generate a new
     // client id. This happens when the database is transferred to a
@@ -729,7 +732,17 @@ async function _loadBudget(id: Budget['id']): Promise<{
   // the flag would leave this device sending messages as the one the
   // file came from
   if (prefs.getPrefs().resetClock) {
-    await prefs.savePrefs({ resetClock: false });
+    // A tab with the budget in memory has sent as much as the budget it
+    // loaded, under its new node id
+    const isSynced =
+      tabCopies.isInMemory() &&
+      prefs.getPrefs().lastSyncedTimestamp === loadedClock;
+    await prefs.savePrefs({
+      resetClock: false,
+      ...(isSynced
+        ? { lastSyncedTimestamp: CRDT.getClock().timestamp.toString() }
+        : {}),
+    });
   }
 
   if (!Platform.isBrowser && process.env.NODE_ENV !== 'test') {
