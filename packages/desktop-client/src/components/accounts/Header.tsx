@@ -62,6 +62,7 @@ import { AccountLoanPayoff } from './AccountLoanPayoff';
 import { AccountProjection } from './AccountProjection';
 import { Balances } from './Balance';
 import { ReconcilingMessage } from './Reconcile';
+import { UnclearedBeforeReconciliationChip } from './UnclearedBeforeReconciliationChip';
 
 type AccountHeaderProps = {
   tableRef: TableRef;
@@ -97,6 +98,7 @@ type AccountHeaderProps = {
   onImport: () => void;
   onMenuSelect: AccountMenuProps['onMenuSelect'];
   onReconcile: () => void;
+  onShowUnclearedBeforeReconciliation: (throughDate: string) => void;
   onBatchEdit: ComponentProps<typeof SelectedTransactionsButton>['onEdit'];
   onRunRules: ComponentProps<typeof SelectedTransactionsButton>['onRunRules'];
   onBatchDelete: ComponentProps<typeof SelectedTransactionsButton>['onDelete'];
@@ -158,6 +160,7 @@ export function AccountHeader({
   onImport,
   onMenuSelect,
   onReconcile,
+  onShowUnclearedBeforeReconciliation,
   onBatchDelete,
   onBatchDuplicate,
   onBatchEdit,
@@ -353,6 +356,10 @@ export function AccountHeader({
                   {formatLastReconciled(account.last_reconciled, locale)}
                 </Text>
               )}
+              <UnclearedBeforeReconciliationChip
+                account={account}
+                onShow={onShowUnclearedBeforeReconciliation}
+              />
             </View>
           )}
           <View style={{ flex: 1 }} />

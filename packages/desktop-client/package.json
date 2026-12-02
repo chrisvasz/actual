@@ -31,6 +31,7 @@
     "#components/budget/util": "./src/components/budget/util.ts",
     "#components/codemirror/autocompleteTabAccept": "./src/components/codemirror/autocompleteTabAccept.ts",
     "#components/accounts/accountKinds": "./src/components/accounts/accountKinds.ts",
+    "#components/accounts/unclearedBeforeReconciliation": "./src/components/accounts/unclearedBeforeReconciliation.ts",
     "#components/insurance/mutations": "./src/components/insurance/mutations.ts",
     "#components/insurance/policies": "./src/components/insurance/policies.ts",
     "#components/reports/balanceProjection": "./src/components/reports/balanceProjection.ts",
