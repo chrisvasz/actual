@@ -106,8 +106,6 @@ export type LocalPrefs = Partial<{
   'reports.split.range': { preset: string } | { start: string; end: string };
   /** Expense groups the income split report counts as giving */
   'reports.split.givingGroups': string[];
-  /** Expense groups the income split report counts as saving */
-  'reports.split.savingGroups': string[];
   /** Payees the income split report counts as taxes, in any account */
   'reports.split.taxPayees': string[];
   /**

@@ -62,23 +62,18 @@ test.describe('Reports', () => {
     }
   });
 
-  test("leaves Income split's saving groups out of Runway's expenses", async () => {
-    const runway = page.getByTestId('expenses-report');
-    const groups = runway.locator('#expense-groups');
-    await expect(groups).toHaveText(/All groups/);
+  test('shows picked tax payees with a way to remove each', async () => {
+    await page.locator('#split-taxes').click();
+    const dialog = page.getByRole('dialog');
+    const firstPayee = dialog.getByRole('checkbox').first();
+    await firstPayee.click();
 
-    await page.locator('#split-saving').click();
-    await page.getByRole('dialog').getByRole('checkbox').first().click();
-    await page.keyboard.press('Escape');
+    const picked = dialog.getByRole('group', { name: 'Picked' });
+    const remove = picked.getByRole('button', { name: /^Remove / });
+    await expect(remove).toHaveCount(1);
 
-    // The group picked as saving is never spending on Runway
-    await expect(groups).not.toHaveText(/All groups/);
-    await groups.click();
-    const savingItem = page
-      .getByRole('dialog')
-      .locator('label', { hasText: 'Saving' });
-    await expect(savingItem).toHaveCount(1);
-    await expect(savingItem.getByRole('checkbox')).toBeDisabled();
-    await expect(savingItem.getByRole('checkbox')).not.toBeChecked();
+    await remove.click();
+    await expect(picked).toHaveCount(0);
+    await expect(firstPayee).not.toBeChecked();
   });
 });

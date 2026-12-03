@@ -13,24 +13,19 @@ export function useMonthlyExpenseSums(
   lastMonth: string,
   {
     excludedPayees = [],
-    excludedTransferAccounts = [],
+    excludeOffBudgetTransfers = false,
   }: {
     excludedPayees?: readonly string[];
-    excludedTransferAccounts?: readonly string[];
+    excludeOffBudgetTransfers?: boolean;
   } = {},
 ): readonly MonthlyCategorySum[] | null {
   const { data } = useLiveQuery<MonthlyCategorySum>(
     () =>
       monthlyExpenseSumsQuery(firstMonth, lastMonth, {
         excludedPayees,
-        excludedTransferAccounts,
+        excludeOffBudgetTransfers,
       }),
-    [
-      firstMonth,
-      lastMonth,
-      excludedPayees.join(),
-      excludedTransferAccounts.join(),
-    ],
+    [firstMonth, lastMonth, excludedPayees.join(), excludeOffBudgetTransfers],
   );
   return data;
 }

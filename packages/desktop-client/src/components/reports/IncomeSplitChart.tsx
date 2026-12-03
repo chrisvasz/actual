@@ -47,9 +47,9 @@ type IncomeSplitChartProps = {
 };
 
 /**
- * Each period's income as a bar of its taxes, giving, spending and saving
- * shares, which fill it to 100%. When more went out than came in, taxes,
- * giving and spending reach past the 100% line and there's no saving to
+ * Each period's income as a bar of its giving, saving, spending and taxes
+ * shares, which fill it to 100%. When more went out than came in, giving,
+ * spending and taxes reach past the 100% line and there's no saving to
  * show.
  */
 export function IncomeSplitChart({ split, colors }: IncomeSplitChartProps) {
@@ -119,7 +119,7 @@ export function IncomeSplitChart({ split, colors }: IncomeSplitChartProps) {
           width={width}
           height={HEIGHT}
           role="img"
-          aria-label="Income split into taxes, giving, spending and saving by period"
+          aria-label="Income split into giving, saving, spending and taxes by period"
           style={{ display: 'block', overflow: 'visible' }}
         >
           {hoverIndex != null && (
@@ -320,7 +320,7 @@ function periodTitle(period: SplitPeriod) {
 }
 
 /**
- * A period's taxes, then giving, spending and saving, stacked up from zero as
+ * A period's giving, then saving, spending and taxes, stacked up from zero as
  * shares of income. Only shares above zero have a segment; a refund-heavy
  * or overspent period shows what it can.
  */
