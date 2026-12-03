@@ -19,8 +19,10 @@ function setUpBudget() {
   db.insertAccount({ id: 'checking', name: 'Checking', offbudget: 0 });
   db.insertAccount({ id: 'savings', name: 'Savings', offbudget: 0 });
   db.insertAccount({ id: 'payroll', name: 'Payroll', offbudget: 1 });
+  db.insertAccount({ id: 'mortgage', name: 'Mortgage', offbudget: 1 });
   db.insertPayee({ id: 'to-savings', name: '', transfer_acct: 'savings' });
   db.insertPayee({ id: 'to-payroll', name: '', transfer_acct: 'payroll' });
+  db.insertPayee({ id: 'to-mortgage', name: '', transfer_acct: 'mortgage' });
   db.insertPayee({ id: 'store', name: 'Store' });
   db.insertCategoryGroup({ id: 'bills', name: 'Bills', is_income: 0 });
   db.insertCategory({ id: 'rent', name: 'Rent', cat_group: 'bills' });
@@ -94,7 +96,7 @@ describe('monthlyExpenseSumsQuery', () => {
     ]);
   });
 
-  it('leaves out excluded payees and transfers from excluded accounts', () => {
+  it('leaves out excluded payees and transfers with off-budget accounts', () => {
     setUpBudget();
     db.insertPayee({ id: 'irs', name: 'IRS' });
     db.insertTransaction({
@@ -113,6 +115,20 @@ describe('monthlyExpenseSumsQuery', () => {
     });
     db.insertTransaction({
       account: 'checking',
+      date: '2026-01-18',
+      amount: -1500,
+      category: 'rent',
+      payee: 'to-mortgage',
+    });
+    db.insertTransaction({
+      account: 'checking',
+      date: '2026-01-19',
+      amount: -40,
+      category: 'rent',
+      payee: 'to-savings',
+    });
+    db.insertTransaction({
+      account: 'checking',
       date: '2026-01-20',
       amount: -100,
       category: 'rent',
@@ -122,11 +138,12 @@ describe('monthlyExpenseSumsQuery', () => {
     const { data } = aqlQuery(
       monthlyExpenseSumsQuery('2026-01', '2026-01', {
         excludedPayees: ['irs'],
-        excludedTransferAccounts: ['payroll'],
+        excludeOffBudgetTransfers: true,
       }),
     );
+    // A categorized transfer between on-budget accounts still counts
     expect(data).toEqual([
-      { category: 'rent', month: '2026-01', amount: -100 },
+      { category: 'rent', month: '2026-01', amount: -140 },
     ]);
   });
 

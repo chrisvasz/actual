@@ -30,7 +30,6 @@ import {
 } from './reportRange';
 import { ReportRangePicker } from './ReportRangePicker';
 import { useMonthlyExpenseSums } from './useMonthlyExpenseSums';
-import { useSplitGroups } from './useSplitGroups';
 
 const COLORS: Record<SplitPart, string> = {
   taxes: theme.chartQual4,
@@ -55,7 +54,7 @@ export function IncomeSplitReport({ earliestMonth }: IncomeSplitReportProps) {
   const { grouped: categoryGroups } = useCategories();
   const accounts = useSidebarOrderedAccounts();
   const payees = usePayees();
-  const { givingGroups, savingGroups, setGiving, setSaving } = useSplitGroups();
+  const [storedGiving, setGiving] = useLocalPref('reports.split.givingGroups');
   const [storedTaxPayees, setTaxPayees] = useLocalPref(
     'reports.split.taxPayees',
   );
@@ -63,6 +62,8 @@ export function IncomeSplitReport({ earliestMonth }: IncomeSplitReportProps) {
     'reports.split.paycheckAccounts',
   );
   const [storedRange, setStoredRange] = useLocalPref('reports.split.range');
+
+  const givingGroups = new Set(listOf(storedGiving));
 
   // Payees merged away or deleted no longer match anything, so they're
   // dropped rather than left picked out of sight
@@ -107,11 +108,13 @@ export function IncomeSplitReport({ earliestMonth }: IncomeSplitReportProps) {
   // Tax payees count as taxes wherever they are, whatever their category
   const notTaxes = taxPayeeIds.map(id => ({ payee: { $ne: id } }));
 
-  // A paycheck account's take-home pay is counted from the whole paycheck
-  // instead, and tax payees count as taxes whatever their category
+  // Tax payees count as taxes whatever their category. Money moved to an
+  // off-budget account is left over, so it's saving whatever its category,
+  // and money moved back out isn't income. A paycheck account's take-home
+  // pay is counted from the whole paycheck instead.
   const sums = useMonthlyExpenseSums(firstMonth, lastMonth, {
     excludedPayees: taxPayeeIds,
-    excludedTransferAccounts: paycheckIds,
+    excludeOffBudgetTransfers: true,
   });
 
   const { data: taxes } = useLiveQuery<MonthlyAmount>(
@@ -147,7 +150,6 @@ export function IncomeSplitReport({ earliestMonth }: IncomeSplitReportProps) {
     paycheck: [...(paycheckIn ?? []), ...(paycheckOut ?? [])],
     categoryGroups,
     givingGroups,
-    savingGroups,
   });
 
   const expenseGroups = categoryGroups
@@ -280,22 +282,7 @@ export function IncomeSplitReport({ earliestMonth }: IncomeSplitReportProps) {
               description="Groups you give through, like charities or church."
               items={expenseGroups}
               checked={givingGroups}
-              onToggle={id => {
-                setGiving(toggle(givingGroups, id));
-                if (savingGroups.has(id)) {
-                  setSaving(toggle(savingGroups, id));
-                }
-              }}
-            />
-          </ReportField>
-          <ReportField label="Count as saving" htmlFor="split-saving">
-            <ChecklistPicker
-              id="split-saving"
-              summary={summary(expenseGroups, savingGroups, 'groups')}
-              description="Groups that move money into savings or investments. Income nobody spent or gave counts as saving too."
-              items={expenseGroups.filter(group => !givingGroups.has(group.id))}
-              checked={savingGroups}
-              onToggle={id => setSaving(toggle(savingGroups, id))}
+              onToggle={id => setGiving(toggle(givingGroups, id))}
             />
           </ReportField>
         </View>
