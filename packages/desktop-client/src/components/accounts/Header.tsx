@@ -329,19 +329,22 @@ export function AccountHeader({
               style={{
                 flexShrink: 0,
                 flexDirection: 'row',
-                alignItems: 'center',
+                alignItems: 'baseline',
                 gap: 6,
               }}
             >
               <Button
                 ref={reconcileButton}
                 variant="bare"
+                // Baseline-align on the label, not the icon, so the
+                // reconciled-through date lines up with it
+                style={{ alignItems: 'baseline' }}
                 onPress={onReconcile}
               >
                 <SvgLockClosed
                   width={13}
                   height={13}
-                  style={{ marginRight: 4 }}
+                  style={{ marginRight: 4, alignSelf: 'center' }}
                 />{' '}
                 Reconcile
               </Button>
