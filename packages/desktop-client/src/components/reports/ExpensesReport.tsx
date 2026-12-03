@@ -7,13 +7,11 @@ import * as monthUtils from '@actual-app/core/shared/months';
 import { q } from '@actual-app/core/shared/query';
 
 import { FinancialText } from '#components/FinancialText';
-import { buildAccountSide } from '#components/sidebar/useSidebarAccountTree';
-import { useAccountGroups } from '#hooks/useAccountGroups';
-import { useAccounts } from '#hooks/useAccounts';
 import { useCategories } from '#hooks/useCategories';
 import { useFormat } from '#hooks/useFormat';
 import { useLiveQuery } from '#hooks/useLiveQuery';
 import { useLocalPref } from '#hooks/useLocalPref';
+import { useSidebarOrderedAccounts } from '#hooks/useSidebarOrderedAccounts';
 
 import { ChartLegend } from './ChartLegend';
 import { ChecklistPicker } from './ChecklistPicker';
@@ -67,8 +65,7 @@ type ExpensesReportProps = {
  */
 export function ExpensesReport({ earliestMonth }: ExpensesReportProps) {
   const format = useFormat();
-  const accounts = useAccounts();
-  const accountGroups = useAccountGroups();
+  const accounts = useSidebarOrderedAccounts();
   const { grouped: categoryGroups } = useCategories();
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const [storedExcluded, setExcluded] = useLocalPref(
@@ -162,15 +159,10 @@ export function ExpensesReport({ earliestMonth }: ExpensesReportProps) {
       .map(account => balances.get(account.id) ?? 0),
   );
   // Closed accounts can't be picked, but stay counted until unpicked
-  // In the sidebar's order: by group, ungrouped first
-  const offBudgetChoices = buildAccountSide(
-    accounts.filter(
-      account =>
-        account.offbudget &&
-        (!account.closed || runwayAccounts.has(account.id)),
-    ),
-    [...accountGroups].sort((a, b) => a.sort_order - b.sort_order),
-  ).buckets.flatMap(bucket => bucket.accounts);
+  const offBudgetChoices = accounts.filter(
+    account =>
+      account.offbudget && (!account.closed || runwayAccounts.has(account.id)),
+  );
   const pickedAccounts = offBudgetChoices.filter(account =>
     runwayAccounts.has(account.id),
   );

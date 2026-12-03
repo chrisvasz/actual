@@ -19,10 +19,10 @@ import { View } from '@actual-app/components/view';
 import { css } from '@emotion/css';
 import { Command } from 'cmdk';
 
-import { useAccounts } from '#hooks/useAccounts';
 import { useMetadataPref } from '#hooks/useMetadataPref';
 import { useModalState } from '#hooks/useModalState';
 import { useNavigate } from '#hooks/useNavigate';
+import { useSidebarOrderedAccounts } from '#hooks/useSidebarOrderedAccounts';
 import type { Binding, SheetFields, SheetNames } from '#spreadsheet';
 import {
   accountBalanceCleared,
@@ -138,7 +138,7 @@ export function CommandBar() {
     if (!open) setSearch('');
   }, [open]);
 
-  const allAccounts = useAccounts();
+  const allAccounts = useSidebarOrderedAccounts();
 
   const accounts = allAccounts.filter(acc => !acc.closed);
 
