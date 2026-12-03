@@ -194,8 +194,13 @@ test.describe('Budget scroll position', () => {
 
     // Click a spent-amount cell that is already visible at the current scroll position so the scroll does not change
     // before the handler captures it.
-    await budgetPage.clickOnSpentAmountForLastVisibleRow();
+    const accountPage = await budgetPage.clickOnSpentAmountForLastVisibleRow();
     expect(page.url()).toContain('/accounts');
+    // The URL changes before the navigation commits. Going back before then
+    // lets the stale navigation commit afterwards and hide the budget again
+    // for a moment, so wait for the account page to be on screen.
+    await expect(accountPage.accountName).toHaveText('All Accounts');
+    await budgetPage.waitFor({ state: 'hidden' });
 
     await page.goBack();
     await budgetPage.waitFor();
