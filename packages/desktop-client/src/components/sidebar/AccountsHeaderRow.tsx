@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { Dialog, DialogTrigger } from 'react-aria-components';
 import { useMatch } from 'react-router';
 
 import {
@@ -37,11 +37,7 @@ export function AccountsHeaderRow({
   const [balanceMode] = useSidebarBalanceMode();
   const isActive = useMatch({ path: '/accounts', end: true }) != null;
 
-  const addButtonRef = useRef<HTMLDivElement>(null);
-  const [isAddMenuOpen, setIsAddMenuOpen] = useState(false);
-
   const onAddMenuSelect = (item: string) => {
-    setIsAddMenuOpen(false);
     if (item === 'add-account') {
       dispatch(replaceModal({ modal: { name: 'add-local-account' } }));
     } else if (item === 'add-account-group') {
@@ -91,28 +87,21 @@ export function AccountsHeaderRow({
         label={allOpen ? 'Collapse all groups' : 'Expand all groups'}
         onPress={onToggleAll}
       />
-      <View innerRef={addButtonRef}>
-        <SidebarIconButton
-          Icon={SvgAdd}
-          label="Add account or group"
-          isMenuOpen={isAddMenuOpen}
-          onPress={() => setIsAddMenuOpen(true)}
-        />
-      </View>
-      <Popover
-        triggerRef={addButtonRef}
-        placement="bottom start"
-        isOpen={isAddMenuOpen}
-        onOpenChange={() => setIsAddMenuOpen(false)}
-      >
-        <Menu
-          onMenuSelect={onAddMenuSelect}
-          items={[
-            { name: 'add-account', text: 'Add account' },
-            { name: 'add-account-group', text: 'Add account group' },
-          ]}
-        />
-      </Popover>
+      <DialogTrigger>
+        <SidebarIconButton Icon={SvgAdd} label="Add account or group" />
+        <Popover placement="bottom start">
+          <Dialog>
+            <Menu
+              slot="close"
+              onMenuSelect={onAddMenuSelect}
+              items={[
+                { name: 'add-account', text: 'Add account' },
+                { name: 'add-account-group', text: 'Add account group' },
+              ]}
+            />
+          </Dialog>
+        </Popover>
+      </DialogTrigger>
       <View style={{ flex: 1 }} />
       <BalanceModeToggle className={balanceToggleClassName} />
       <SidebarBalance

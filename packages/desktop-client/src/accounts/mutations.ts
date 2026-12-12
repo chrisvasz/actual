@@ -26,20 +26,7 @@ type CreateAccountPayload = {
 export function useCreateAccount() {
   return useReportErrors(
     'There was an error creating the account. Please try again.',
-    ({
-      name,
-      balance,
-      offBudget,
-      accountGroupId,
-      newAccountGroupName,
-    }: CreateAccountPayload) =>
-      send('account-create', {
-        name,
-        balance,
-        offBudget,
-        accountGroupId,
-        newAccountGroupName,
-      }),
+    (payload: CreateAccountPayload) => send('account-create', payload),
   );
 }
 
