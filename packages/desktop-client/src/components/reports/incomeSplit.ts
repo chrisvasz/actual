@@ -51,9 +51,32 @@ export type MonthlyAmount = {
   amount: number;
 };
 
+/** Where some of the range's spending went, net of refunds */
+export type SpendingItem = {
+  id: string;
+  name: string;
+  amount: number;
+  /** Spent in each of the months, net of refunds */
+  history: number[];
+};
+
+/**
+ * A category group's spending over the range, or spending outside any
+ * group: uncategorized money going out, or out of the paycheck accounts.
+ */
+export type SpendingSource = SpendingItem & {
+  /** The group's categories that spent anything, largest first */
+  categories: SpendingItem[];
+};
+
+export const UNCATEGORIZED_SOURCE = 'uncategorized';
+export const PAYCHECK_SOURCE = 'paycheck';
+
 export type IncomeSplit = {
   periods: SplitPeriod[];
   total: SplitRow;
+  /** What made up the range's spending, largest first; adds up to it */
+  spendingSources: SpendingSource[];
 };
 
 /**
@@ -97,6 +120,18 @@ export function computeIncomeSplit({
       partOf.set(category.id, part);
     }
   }
+  // Each month's spending by category, or by a source outside any group
+  const monthIndex = new Map(months.map((month, i) => [month, i]));
+  const spentBy = new Map<string, number[]>();
+  function addSpent(key: string, month: string, amount: number) {
+    const i = monthIndex.get(month);
+    if (i == null) {
+      return;
+    }
+    const history = spentBy.get(key) ?? months.map(() => 0);
+    history[i] += amount;
+    spentBy.set(key, history);
+  }
 
   const byMonth = new Map<string, SplitRow>(
     months.map(month => [month, emptyRow()]),
@@ -108,6 +143,15 @@ export function computeIncomeSplit({
     if (row) {
       // Income is positive and outgoings negative, so both add up positive
       row[part] += part === 'income' ? amount : -amount;
+    }
+    if (part === 'spending') {
+      addSpent(
+        category != null && partOf.has(category)
+          ? category
+          : UNCATEGORIZED_SOURCE,
+        month,
+        -amount,
+      );
     }
   }
   for (const { month, amount } of taxes) {
@@ -122,6 +166,7 @@ export function computeIncomeSplit({
       row.income += amount;
     } else if (row) {
       row.spending -= amount;
+      addSpent(PAYCHECK_SOURCE, month, -amount);
     }
   }
   for (const row of byMonth.values()) {
@@ -144,7 +189,71 @@ export function computeIncomeSplit({
       isYear: isYearly,
     })),
     total: sumRows([...byMonth.values()]),
+    spendingSources: spendingSources(
+      months,
+      spentBy,
+      categoryGroups,
+      givingGroups,
+    ),
   };
+}
+
+/**
+ * `spentBy`, each month's spending keyed by category or by a source outside
+ * any group, gathered into groups. Categories and groups that netted to
+ * nothing are left out.
+ */
+function spendingSources(
+  months: readonly string[],
+  spentBy: ReadonlyMap<string, number[]>,
+  categoryGroups: readonly CategoryGroupEntity[],
+  givingGroups: ReadonlySet<string>,
+): SpendingSource[] {
+  function itemOf(id: string, name: string): SpendingItem {
+    const history = spentBy.get(id) ?? months.map(() => 0);
+    return { id, name, amount: sum(history), history };
+  }
+
+  const sources: SpendingSource[] = [];
+  for (const group of categoryGroups) {
+    if (group.is_income || givingGroups.has(group.id)) {
+      continue;
+    }
+    const categories = (group.categories ?? [])
+      .map(({ id, name }) => itemOf(id, name))
+      .filter(category => category.amount !== 0)
+      .sort(byAmount);
+    if (categories.length > 0) {
+      const history = months.map((_, i) =>
+        sum(categories.map(category => category.history[i])),
+      );
+      sources.push({
+        id: group.id,
+        name: group.name,
+        amount: sum(history),
+        history,
+        categories,
+      });
+    }
+  }
+  const outside = [
+    itemOf(UNCATEGORIZED_SOURCE, 'Uncategorized'),
+    itemOf(PAYCHECK_SOURCE, 'Paycheck deductions'),
+  ];
+  for (const item of outside) {
+    if (item.amount !== 0) {
+      sources.push({ ...item, categories: [] });
+    }
+  }
+  return sources.sort(byAmount);
+}
+
+function sum(amounts: readonly number[]) {
+  return amounts.reduce((total, amount) => total + amount, 0);
+}
+
+function byAmount(a: SpendingItem, b: SpendingItem) {
+  return b.amount - a.amount;
 }
 
 /** A part's share of a row's income; null without income to share. */
