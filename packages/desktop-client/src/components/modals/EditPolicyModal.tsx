@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { Form } from 'react-aria-components';
 
 import { Button } from '@actual-app/components/button';
+import { InitialFocus } from '@actual-app/components/initial-focus';
 import { Input } from '@actual-app/components/input';
 import { Select } from '@actual-app/components/select';
 import { Text } from '@actual-app/components/text';
@@ -156,13 +157,15 @@ export function EditPolicyModal({ policyId, onSaved }: EditPolicyModalProps) {
             >
               <View style={ROW_STYLE}>
                 <ReportField label="Name" htmlFor="policy-name">
-                  <Input
-                    id="policy-name"
-                    value={name}
-                    placeholder="20-year term"
-                    onChangeValue={setName}
-                    style={{ width: 260 }}
-                  />
+                  <InitialFocus>
+                    <Input
+                      id="policy-name"
+                      value={name}
+                      placeholder="20-year term"
+                      onChangeValue={setName}
+                      style={{ width: 260 }}
+                    />
+                  </InitialFocus>
                 </ReportField>
                 <ReportField label="Kind" htmlFor="policy-kind">
                   <Select

@@ -76,12 +76,7 @@ export function AccountGroupRow({
           <Input
             defaultValue={group.name}
             onEnter={onRename}
-            onKeyDown={event => {
-              if (event.key === 'Escape') {
-                event.stopPropagation();
-                setIsEditing(false);
-              }
-            }}
+            onEscape={() => setIsEditing(false)}
             onBlur={() => setIsEditing(false)}
             style={{ flex: 1 }}
           />

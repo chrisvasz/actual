@@ -11,7 +11,6 @@ import {
   ModalOverlay as ReactAriaModalOverlay,
 } from 'react-aria-components';
 import { ErrorBoundary } from 'react-error-boundary';
-import { useHotkeysContext } from 'react-hotkeys-hook';
 
 import { Button } from '@actual-app/components/button';
 import { AnimatedLoading } from '@actual-app/components/icons/AnimatedLoading';
@@ -28,6 +27,7 @@ import { css } from '@emotion/css';
 import { AutoTextSize } from 'auto-text-size';
 
 import { FeatureErrorFallback } from '#components/FeatureErrorFallback';
+import { useAppHotkeysSuspended } from '#hooks/useAppHotkeysSuspended';
 import { useModalState } from '#hooks/useModalState';
 
 export const MODAL_Z_INDEX = 3000;
@@ -57,13 +57,7 @@ export const Modal = ({
   containerProps,
   ...props
 }: ModalProps) => {
-  const { enableScope, disableScope } = useHotkeysContext();
-
-  // This deactivates any key handlers in the "app" scope
-  useEffect(() => {
-    enableScope(name);
-    return () => disableScope(name);
-  }, [enableScope, disableScope, name]);
+  useAppHotkeysSuspended(name);
 
   const { isHidden, isActive, onClose: closeModal } = useModalState();
 
@@ -254,33 +248,16 @@ const ModalContentContainer = ({
 type ModalButtonsProps = {
   style?: CSSProperties;
   leftContent?: ReactNode;
-  focusButton?: boolean;
   children: ReactNode;
 };
 
 export const ModalButtons = ({
   style,
   leftContent,
-  focusButton = false,
   children,
 }: ModalButtonsProps) => {
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (focusButton && containerRef.current) {
-      const button = containerRef.current.querySelector<HTMLButtonElement>(
-        'button:not([data-hidden])',
-      );
-
-      if (button) {
-        button.focus();
-      }
-    }
-  }, [focusButton]);
-
   return (
     <View
-      innerRef={containerRef}
       style={{
         flexDirection: 'row',
         marginTop: 30,
@@ -426,6 +403,7 @@ export function ModalTitle({
         e.preventDefault();
         _onTitleUpdate?.(value);
       }}
+      onEscape={() => setIsEditing(false)}
     />
   ) : (
     <View

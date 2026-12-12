@@ -71,7 +71,9 @@ export function Search({
         ref={ref}
         value={value}
         placeholder={placeholder}
-        onEscape={() => onChange('')}
+        // Escape clears the search; once it's empty, Escape goes on to close
+        // whatever dialog or popover the search sits in
+        onEscape={value ? () => onChange('') : undefined}
         onChangeValue={onChange}
         className={css({
           width: '100%',
