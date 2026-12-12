@@ -100,6 +100,12 @@ export type LocalPrefs = Partial<{
   'reports.expenses.excludedGroups': string[];
   /** Off-budget accounts whose balance counts toward the runway */
   'reports.expenses.runwayAccounts': string[];
+  /** The months the spending report covers, like `reports.range` */
+  'reports.spending.range': { preset: string } | { start: string; end: string };
+  /** Whether the spending report breaks spending down by category or payee */
+  'reports.spending.groupBy': 'category' | 'payee';
+  /** On-budget accounts the spending report leaves out */
+  'reports.spending.excludedAccounts': string[];
   /** The months the income split report covers, like `reports.range` */
   'reports.split.range': { preset: string } | { start: string; end: string };
   /** Expense groups the income split report counts as giving */

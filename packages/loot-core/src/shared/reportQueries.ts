@@ -31,26 +31,7 @@ export function monthlyExpenseSumsQuery(
   ];
   return q('transactions')
     .filter({
-      'account.offbudget': false,
-      starting_balance_flag: false,
-      date: {
-        $gte: monthUtils.firstDayOfMonth(firstMonth),
-        $lte: monthUtils.lastDayOfMonth(lastMonth),
-      },
-      $or: [
-        { category: { $ne: null } },
-        {
-          $and: [
-            { amount: { $lt: 0 } },
-            {
-              $or: [
-                { 'payee.transfer_acct': null },
-                { 'payee.transfer_acct.offbudget': true },
-              ],
-            },
-          ],
-        },
-      ],
+      ...spendingFilter(firstMonth, lastMonth),
       ...(exclusions.length > 0 && { $and: exclusions }),
     })
     .groupBy(['category', { $month: '$date' }])
@@ -59,6 +40,52 @@ export function monthlyExpenseSumsQuery(
       { month: { $month: '$date' } },
       { amount: { $sum: '$amount' } },
     ]);
+}
+
+/**
+ * Spending from `firstMonth` to `lastMonth`, both `yyyy-MM`, by category and
+ * payee, summed: the transactions `monthlyExpenseSumsQuery` picks, from the
+ * on-budget accounts not in `excludedAccounts`.
+ */
+export function categoryPayeeSumsQuery(
+  firstMonth: string,
+  lastMonth: string,
+  excludedAccounts: readonly string[] = [],
+) {
+  return q('transactions')
+    .filter({
+      ...spendingFilter(firstMonth, lastMonth),
+      ...(excludedAccounts.length > 0 && {
+        $and: excludedAccounts.map(id => ({ account: { $ne: id } })),
+      }),
+    })
+    .groupBy(['category', 'payee'])
+    .select(['category', 'payee', { amount: { $sum: '$amount' } }]);
+}
+
+function spendingFilter(firstMonth: string, lastMonth: string) {
+  return {
+    'account.offbudget': false,
+    starting_balance_flag: false,
+    date: {
+      $gte: monthUtils.firstDayOfMonth(firstMonth),
+      $lte: monthUtils.lastDayOfMonth(lastMonth),
+    },
+    $or: [
+      { category: { $ne: null } },
+      {
+        $and: [
+          { amount: { $lt: 0 } },
+          {
+            $or: [
+              { 'payee.transfer_acct': null },
+              { 'payee.transfer_acct.offbudget': true },
+            ],
+          },
+        ],
+      },
+    ],
+  };
 }
 
 /**
