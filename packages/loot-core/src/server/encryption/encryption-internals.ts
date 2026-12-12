@@ -1,4 +1,6 @@
 // @ts-strict-ignore
+import { PBKDF2_ITERATIONS } from './key-derivation';
+
 const ENCRYPTION_ALGORITHM = 'aes-256-gcm';
 
 function browserAlgorithmName(name) {
@@ -77,7 +79,7 @@ export async function createKey({ secret, salt }) {
       name: 'PBKDF2',
       hash: 'SHA-512',
       salt: saltBuffer,
-      iterations: 10000,
+      iterations: PBKDF2_ITERATIONS,
     },
     passwordKey,
     { name: 'AES-GCM', length: 256 },
