@@ -13,9 +13,22 @@
     transparent
   );
   --color-sidebarItemText: var(--palette-navy150);
+  --color-sidebarItemTextSubdued: color-mix(
+    in srgb,
+    var(--color-sidebarItemText) 88%,
+    var(--color-sidebarBackground)
+  );
   --color-sidebarItemTextSelected: var(--palette-purple200);
   --color-sidebarHeaderText: var(--palette-white);
-  --color-sidebarTextSubdued: var(--palette-navy300);
-  --color-sidebarTextMuted: var(--palette-navy500);
+  --color-sidebarTextSubdued: color-mix(
+    in srgb,
+    var(--color-sidebarItemText) 80%,
+    var(--color-sidebarBackground)
+  );
+  --color-sidebarTextMuted: color-mix(
+    in srgb,
+    var(--color-sidebarItemText) 60%,
+    var(--color-sidebarBackground)
+  );
   --color-sidebarRightBorder: var(--color-sidebarBackground);
 }

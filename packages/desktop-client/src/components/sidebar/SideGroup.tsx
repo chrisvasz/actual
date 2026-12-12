@@ -48,7 +48,12 @@ export function SideGroup({
   const isActive = useMatch({ path: to, end: true }) != null;
 
   return (
-    <View style={{ marginTop: spacing.xxs }}>
+    <View
+      style={{
+        marginTop: spacing.xxs,
+        marginBottom: isOpen ? spacing.sm : 0,
+      }}
+    >
       <View
         className={css({
           flexDirection: 'row',

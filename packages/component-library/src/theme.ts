@@ -48,6 +48,7 @@ export const theme = {
   sidebarItemAccentSelected: 'var(--color-sidebarItemAccentSelected)',
   sidebarItemBackgroundHover: 'var(--color-sidebarItemBackgroundHover)',
   sidebarItemText: 'var(--color-sidebarItemText)',
+  sidebarItemTextSubdued: 'var(--color-sidebarItemTextSubdued)',
   sidebarItemTextUpdated: 'var(--color-sidebarItemTextUpdated)',
   sidebarItemTextSelected: 'var(--color-sidebarItemTextSelected)',
   sidebarItemBackgroundSelected: 'var(--color-sidebarItemBackgroundSelected)',

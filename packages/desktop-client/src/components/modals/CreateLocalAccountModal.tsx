@@ -14,6 +14,10 @@ import { View } from '@actual-app/components/view';
 import { toRelaxedNumber } from '@actual-app/core/shared/util';
 
 import { useCreateAccount } from '#accounts';
+import {
+  AccountGroupAutocomplete,
+  NEW_ACCOUNT_GROUP_ID,
+} from '#components/autocomplete/AccountGroupAutocomplete';
 import { Link } from '#components/common/Link';
 import {
   Modal,
@@ -24,18 +28,40 @@ import {
 } from '#components/common/Modal';
 import { Checkbox } from '#components/forms';
 import { validateAccountName } from '#components/util/accountValidation';
+import { useAccountGroups } from '#hooks/useAccountGroups';
 import { useAccounts } from '#hooks/useAccounts';
 import { useNavigate } from '#hooks/useNavigate';
 import { closeModal } from '#modals/modalsSlice';
+import type { Modal as ModalType } from '#modals/modalsSlice';
 import { useDispatch } from '#redux';
 
-export function CreateLocalAccountModal() {
+// Stands in for a group typed into the Group field, which is only created
+// along with the account
+const PENDING_GROUP_ID = 'pending-new-group';
+
+type CreateLocalAccountModalProps = NonNullable<
+  Extract<ModalType, { name: 'add-local-account' }>['options']
+>;
+
+export function CreateLocalAccountModal({
+  accountGroupId: initialAccountGroupId,
+  offBudget: initialOffBudget = false,
+}: CreateLocalAccountModalProps) {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const accounts = useAccounts();
+  const groups = useAccountGroups();
   const [name, setName] = useState('');
-  const [offbudget, setOffbudget] = useState(false);
+  const [offbudget, setOffbudget] = useState(initialOffBudget);
   const [balance, setBalance] = useState('0');
+  const [accountGroupId, setAccountGroupId] = useState<string | null>(
+    initialAccountGroupId ?? null,
+  );
+  const [newGroupName, setNewGroupName] = useState<string | null>(null);
+  const groupOptions =
+    newGroupName == null
+      ? groups
+      : [...groups, { id: PENDING_GROUP_ID, name: newGroupName }];
 
   const [nameError, setNameError] = useState(null);
   const [balanceError, setBalanceError] = useState(false);
@@ -67,6 +93,12 @@ export function CreateLocalAccountModal() {
         name,
         balance: toRelaxedNumber(balance),
         offBudget: offbudget,
+        accountGroupId:
+          accountGroupId !== PENDING_GROUP_ID ? accountGroupId : null,
+        newAccountGroupName:
+          accountGroupId === PENDING_GROUP_ID
+            ? (newGroupName ?? undefined)
+            : undefined,
       });
       if (id) {
         dispatch(closeModal());
@@ -178,6 +210,38 @@ export function CreateLocalAccountModal() {
                   </div>
                 </View>
               </View>
+
+              <InlineField label="Group" width="100%">
+                <View style={{ flex: 1 }}>
+                  <AccountGroupAutocomplete
+                    groups={groupOptions}
+                    value={accountGroupId}
+                    inputProps={{
+                      'aria-label': 'Account group',
+                      placeholder: 'None',
+                    }}
+                    onSelect={(groupId, rawValue) => {
+                      if (
+                        groupId === NEW_ACCOUNT_GROUP_ID &&
+                        rawValue.trim() !== ''
+                      ) {
+                        setNewGroupName(rawValue.trim());
+                        setAccountGroupId(PENDING_GROUP_ID);
+                        return;
+                      }
+                      if (groupId === PENDING_GROUP_ID) {
+                        return;
+                      }
+                      setNewGroupName(null);
+                      setAccountGroupId(
+                        groupId && groupId !== NEW_ACCOUNT_GROUP_ID
+                          ? groupId
+                          : null,
+                      );
+                    }}
+                  />
+                </View>
+              </InlineField>
 
               <InlineField label="Balance" width="100%">
                 <Input

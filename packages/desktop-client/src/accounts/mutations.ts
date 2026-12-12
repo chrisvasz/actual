@@ -19,13 +19,27 @@ type CreateAccountPayload = {
   name: string;
   balance: number;
   offBudget: boolean;
+  accountGroupId?: AccountGroupEntity['id'] | null;
+  newAccountGroupName?: AccountGroupEntity['name'];
 };
 
 export function useCreateAccount() {
   return useReportErrors(
     'There was an error creating the account. Please try again.',
-    ({ name, balance, offBudget }: CreateAccountPayload) =>
-      send('account-create', { name, balance, offBudget }),
+    ({
+      name,
+      balance,
+      offBudget,
+      accountGroupId,
+      newAccountGroupName,
+    }: CreateAccountPayload) =>
+      send('account-create', {
+        name,
+        balance,
+        offBudget,
+        accountGroupId,
+        newAccountGroupName,
+      }),
   );
 }
 

@@ -132,7 +132,13 @@ export class Navigation {
   }
 
   async createAccount(data: AccountEntry) {
-    await this.page.getByRole('button', { name: 'Add account' }).click();
+    await this.page
+      .getByRole('button', { name: 'Add account or group' })
+      .click();
+    await this.page
+      .getByRole('menu')
+      .getByRole('button', { name: 'Add account', exact: true })
+      .click();
 
     // Wait for the form heading to confirm it is fully mounted before
     // touching any fields.
