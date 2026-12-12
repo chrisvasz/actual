@@ -2,6 +2,7 @@
 import crypto from 'crypto';
 
 import type * as T from './encryption-internals';
+import { PBKDF2_ITERATIONS } from './key-derivation';
 
 const ENCRYPTION_ALGORITHM = 'aes-256-gcm' as const;
 
@@ -82,7 +83,7 @@ function createKeyBuffer({
   return crypto.pbkdf2Sync(
     secret || crypto.randomBytes(128).toString('base64'),
     salt || crypto.randomBytes(32).toString('base64'),
-    10000,
+    PBKDF2_ITERATIONS,
     numBytes || 32,
     'sha512',
   );
