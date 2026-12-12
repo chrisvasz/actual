@@ -20,6 +20,7 @@ import { useSyncedPref } from '#hooks/useSyncedPref';
 import { ExpensesReport } from './ExpensesReport';
 import { IncomeSplitReport } from './IncomeSplitReport';
 import { NetWorthReport } from './NetWorthReport';
+import { SpendingReport } from './SpendingReport';
 
 type ReportId = (typeof REPORT_SECTIONS)[number]['id'];
 
@@ -74,6 +75,7 @@ export function Reports() {
   const reportsById: Record<ReportId, ReactNode> = {
     'net-worth': <NetWorthReport earliestMonth={earliestMonth} />,
     expenses: <ExpensesReport earliestMonth={earliestBudgetMonth} />,
+    spending: <SpendingReport earliestMonth={earliestBudgetMonth} />,
     'income-split': <IncomeSplitReport earliestMonth={earliestBudgetMonth} />,
   };
 
@@ -268,5 +270,6 @@ function orderSections(stored: string | undefined) {
 const REPORT_SECTIONS = [
   { id: 'net-worth', label: 'Net worth' },
   { id: 'expenses', label: 'Runway' },
+  { id: 'spending', label: 'Spending' },
   { id: 'income-split', label: 'Income split' },
 ] as const;
