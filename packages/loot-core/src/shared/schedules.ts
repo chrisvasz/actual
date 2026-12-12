@@ -249,8 +249,14 @@ function getShortMonthFallbackMonths(config: RecurConfig): number[] {
     .filter(m => (((m - startMonth) % step) + step) % step === 0);
 }
 
-export function hasShortMonthFallback(config: RecurConfig): boolean {
-  return getShortMonthFallbackMonths(config).length > 0;
+// Whether some months lack one of the schedule's days and use their last
+// day instead, either through the fallback rule or a lone 31st
+export function usesLastDayFallback(config: RecurConfig): boolean {
+  const dayValues = getShortMonthDayValues(config);
+  return (
+    (dayValues.length === 1 && dayValues[0] === 31) ||
+    getShortMonthFallbackMonths(config).length > 0
+  );
 }
 
 // `count` is applied per rule by rschedule, so a schedule made of several
@@ -314,50 +320,27 @@ export function recurConfigToRSchedule(config) {
       return [base];
     case 'monthly': {
       const patterns = config.patterns ?? [];
-      const days = patterns.filter(p => p.type === 'day');
       const dayNames = patterns.filter(p => p.type !== 'day');
+      // The pattern days, or the start day when it is the 29th or later
+      const dayValues = getShortMonthDayValues(config);
 
-      let dayValues: number[] = [];
-      if (days.length > 0) {
-        dayValues = days.map(p => p.value);
-      } else if (patterns.length === 0) {
-        const startDay = parseInt(monthUtils.format(config.start, 'd'), 10);
-        if (startDay <= 28) {
-          // Nothing to do
-          return [base];
-        }
-        dayValues = [startDay];
+      if (patterns.length === 0 && dayValues.length === 0) {
+        // Nothing to do
+        return [base];
       }
 
+      const fallbackMonths = getShortMonthFallbackMonths(config);
       let dayRules: ScheduleRuleOptions[] = [];
-
-      if (dayValues.length > 0) {
-        const dayRule: ScheduleRuleOptions = {
-          ...base,
-          byDayOfMonth: dayValues,
-        };
-
-        if (dayValues.includes(-1)) {
-          dayRules = [dayRule];
-        } else if (dayValues.length === 1 && dayValues[0] === 31) {
-          dayRules = [{ ...base, byDayOfMonth: [31, -1] }];
-        } else if (dayValues.some(v => v >= 29)) {
-          const fallbackMonths = getShortMonthFallbackMonths(config);
-
-          if (fallbackMonths.length > 0) {
-            dayRules = [
-              dayRule,
-              {
-                ...base,
-                byMonthOfYear: fallbackMonths,
-                byDayOfMonth: [-1],
-              },
-            ];
-          } else {
-            dayRules = [dayRule];
-          }
-        } else {
-          dayRules = [dayRule];
+      if (dayValues.length === 1 && dayValues[0] === 31) {
+        dayRules = [{ ...base, byDayOfMonth: [31, -1] }];
+      } else if (dayValues.length > 0) {
+        dayRules = [{ ...base, byDayOfMonth: dayValues }];
+        if (fallbackMonths.length > 0) {
+          dayRules.push({
+            ...base,
+            byMonthOfYear: fallbackMonths,
+            byDayOfMonth: [-1],
+          });
         }
       }
 

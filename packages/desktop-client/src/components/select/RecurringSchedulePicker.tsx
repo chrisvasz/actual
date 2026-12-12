@@ -21,7 +21,7 @@ import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import { sendCatch } from '@actual-app/core/platform/client/connection';
 import * as monthUtils from '@actual-app/core/shared/months';
-import { hasShortMonthFallback } from '@actual-app/core/shared/schedules';
+import { usesLastDayFallback } from '@actual-app/core/shared/schedules';
 import type { RecurConfig, RecurPattern } from '@actual-app/core/types/models';
 import type { WithRequired } from '@actual-app/core/types/util';
 
@@ -282,6 +282,14 @@ function validInterval(interval: string | number) {
   return Number.isInteger(intInterval) && intInterval > 0 ? intInterval : 1;
 }
 
+function LastDayFallbackHint({ style }: { style: CSSProperties }) {
+  return (
+    <Text style={{ color: theme.pageTextLight, ...style }}>
+      Months without this day will use the last day of that month.
+    </Text>
+  );
+}
+
 function MonthlyPatterns({
   config,
   dispatch,
@@ -360,22 +368,8 @@ function MonthlyPatterns({
           </View>
           {recurrence.type === 'day' &&
             recurrence.value >= 29 &&
-            ((recurrence.value === 31 &&
-              config.patterns.filter(p => p.type === 'day').length === 1) ||
-              hasShortMonthFallback(unparseConfig(config))) && (
-              <View
-                style={{
-                  display: 'flex',
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 5,
-                  marginTop: -5,
-                }}
-              >
-                <Text style={{ color: theme.pageTextLight }}>
-                  Months without this day will use the last day of that month.
-                </Text>
-              </View>
+            usesLastDayFallback(unparseConfig(config)) && (
+              <LastDayFallbackHint style={{ marginTop: -5 }} />
             )}
         </Fragment>
       ))}
@@ -415,7 +409,6 @@ function RecurringScheduleTooltip({
   }, [currentConfig]);
 
   const { config } = state;
-  const startDay = parseInt(monthUtils.format(config.start, 'd'), 10);
 
   const updateField = <Field extends keyof RecurConfig>(
     field: Field,
@@ -517,23 +510,10 @@ function RecurringScheduleTooltip({
         ) : null}
       </SpaceBetween>
       {config.frequency === 'monthly' &&
-      (config.patterns == null || config.patterns.length === 0) &&
-      startDay >= 29 &&
-      (startDay === 31 || hasShortMonthFallback(unparseConfig(config))) ? (
-        <View
-          style={{
-            display: 'flex',
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 5,
-            marginTop: 5,
-          }}
-        >
-          <Text style={{ color: theme.pageTextLight }}>
-            Months without this day will use the last day of that month.
-          </Text>
-        </View>
-      ) : null}
+        (config.patterns == null || config.patterns.length === 0) &&
+        usesLastDayFallback(unparseConfig(config)) && (
+          <LastDayFallbackHint style={{ marginTop: 5 }} />
+        )}
       {config.frequency === 'monthly' &&
         config.patterns &&
         config.patterns.length > 0 && (

@@ -16,7 +16,6 @@ import {
   getScheduleOccurrenceMatchStartDate,
   getStatus,
   getUpcomingDays,
-  hasShortMonthFallback,
   indexPostedScheduleTransactions,
   isCustomUpcomingLength,
   isScheduleOccurrencePosted,
@@ -24,6 +23,7 @@ import {
   UPCOMING_LENGTH_PRESET_LABELS,
   UPCOMING_LENGTH_PRESET_OPTIONS,
   UPCOMING_LENGTH_PRESET_VALUES,
+  usesLastDayFallback,
 } from './schedules';
 import type { ScheduleStatuses } from './schedules';
 
@@ -1010,7 +1010,7 @@ describe('schedules', () => {
         expect(rules[0].byDayOfMonth).toBeUndefined();
         expect(rules[0].byMonthOfYear).toBeUndefined();
         expect(rules[0].byDayOfWeek).toEqual([['FR', 1]]);
-        expect(hasShortMonthFallback(config)).toBe(false);
+        expect(usesLastDayFallback(config)).toBe(false);
       });
 
       it('adds a short-month fallback rule for days >= 29', () => {
@@ -1076,9 +1076,28 @@ describe('schedules', () => {
         expect(rules[1].byDayOfMonth).toEqual([-1]);
       });
 
-      it('reports fallback reachability for the UI hint', () => {
+      it('reports when the last-day fallback applies, for the UI hint', () => {
         expect(
-          hasShortMonthFallback({
+          usesLastDayFallback({
+            frequency: 'monthly',
+            start: '2024-01-31',
+          } as RecurConfig),
+        ).toBe(true);
+        expect(
+          usesLastDayFallback({
+            frequency: 'monthly',
+            start: '2024-01-15',
+            patterns: [{ value: 31, type: 'day' }],
+          } as RecurConfig),
+        ).toBe(true);
+        expect(
+          usesLastDayFallback({
+            frequency: 'monthly',
+            start: '2024-01-28',
+          } as RecurConfig),
+        ).toBe(false);
+        expect(
+          usesLastDayFallback({
             frequency: 'monthly',
             start: '2026-09-30',
             interval: 2,
@@ -1086,7 +1105,7 @@ describe('schedules', () => {
           }),
         ).toBe(false);
         expect(
-          hasShortMonthFallback({
+          usesLastDayFallback({
             frequency: 'monthly',
             start: '2027-02-28',
             interval: 2,
@@ -1094,14 +1113,14 @@ describe('schedules', () => {
           }),
         ).toBe(true);
         expect(
-          hasShortMonthFallback({
+          usesLastDayFallback({
             frequency: 'monthly',
             start: '2024-01-30',
             patterns: [{ value: 30, type: 'day' }],
           }),
         ).toBe(true);
         expect(
-          hasShortMonthFallback({
+          usesLastDayFallback({
             frequency: 'monthly',
             start: '2024-01-30',
             endMode: 'after_n_occurrences',
