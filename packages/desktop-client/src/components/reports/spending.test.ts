@@ -44,7 +44,6 @@ describe('computeSpending', () => {
         { category: 'rent', payee: 'market', amount: -400 },
       ],
       categoryGroups,
-      excludedGroups: new Set(),
       payeeNames,
     });
 
@@ -84,15 +83,13 @@ describe('computeSpending', () => {
     ]);
   });
 
-  it('leaves out income and excluded groups', () => {
+  it('leaves out income', () => {
     const data = computeSpending({
       sums: [
         { category: 'rent', payee: 'landlord', amount: -1000 },
-        { category: 'invest', payee: 'broker', amount: -500 },
         { category: 'salary', payee: 'boss', amount: 4000 },
       ],
       categoryGroups,
-      excludedGroups: new Set(['savings']),
       payeeNames,
     });
 
@@ -108,7 +105,6 @@ describe('computeSpending', () => {
         { category: 'food', payee: 'deli', amount: 80 },
       ],
       categoryGroups,
-      excludedGroups: new Set(),
       payeeNames,
     });
 
@@ -124,7 +120,6 @@ describe('computeSpending', () => {
     const data = computeSpending({
       sums: [{ category: null, payee: null, amount: -25 }],
       categoryGroups,
-      excludedGroups: new Set(),
       payeeNames,
     });
 
@@ -139,7 +134,6 @@ describe('computeSpending', () => {
     const data = computeSpending({
       sums: [],
       categoryGroups,
-      excludedGroups: new Set(),
       payeeNames,
     });
     expect(data.byCategory).toEqual({ total: 0, groups: [] });

@@ -2,6 +2,7 @@ import { aqlQuery } from '#server/aql';
 import * as db from '#server/db';
 
 import {
+  categoryPayeeSumsQuery,
   contributionsFilter,
   contributionsQuery,
   monthlyExpenseSumsQuery,
@@ -164,6 +165,44 @@ describe('monthlyExpenseSumsQuery', () => {
     });
 
     expect(sums()).toEqual([]);
+  });
+});
+
+describe('categoryPayeeSumsQuery', () => {
+  it('sums spending by category and payee, leaving out off-budget transfers and excluded accounts', () => {
+    setUpBudget();
+    db.insertTransaction({
+      account: 'checking',
+      date: '2026-01-05',
+      amount: -2000,
+      category: 'rent',
+      payee: 'store',
+    });
+    db.insertTransaction({
+      account: 'checking',
+      date: '2026-01-06',
+      amount: -500,
+      payee: 'to-mortgage',
+    });
+    db.insertTransaction({
+      account: 'checking',
+      date: '2026-01-07',
+      amount: -700,
+      category: 'rent',
+      payee: 'to-mortgage',
+    });
+    db.insertTransaction({
+      account: 'savings',
+      date: '2026-01-08',
+      amount: -90,
+      category: 'rent',
+      payee: 'store',
+    });
+
+    const { data } = aqlQuery(
+      categoryPayeeSumsQuery('2026-01', '2026-01', ['savings']),
+    );
+    expect(data).toEqual([{ category: 'rent', payee: 'store', amount: -2000 }]);
   });
 });
 

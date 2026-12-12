@@ -29,7 +29,6 @@ import type { CategoryPayeeSum } from './spending';
 import { SpendingDonut } from './SpendingDonut';
 import type { DonutSlice } from './SpendingDonut';
 import { SpendingTable } from './SpendingTable';
-import { useSplitGroups } from './useSplitGroups';
 
 const SLICE_COLORS = [
   theme.chartQual1,
@@ -58,7 +57,6 @@ export function SpendingReport({ earliestMonth }: SpendingReportProps) {
   const accounts = useSidebarOrderedAccounts();
   const payees = usePayees();
   const { grouped: categoryGroups } = useCategories();
-  const { savingGroups } = useSplitGroups();
 
   const [storedGroupBy, setGroupBy] = useLocalPref('reports.spending.groupBy');
   const groupBy = storedGroupBy === 'payee' ? 'payee' : 'category';
@@ -92,7 +90,6 @@ export function SpendingReport({ earliestMonth }: SpendingReportProps) {
   const spending = computeSpending({
     sums: months.length > 0 ? (sums ?? []) : [],
     categoryGroups,
-    excludedGroups: savingGroups,
     payeeNames: new Map(payees.map(payee => [payee.id, payee.name])),
   });
   const { total, groups } =

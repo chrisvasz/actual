@@ -46,7 +46,8 @@ export function monthlyExpenseSumsQuery(
 /**
  * Spending from `firstMonth` to `lastMonth`, both `yyyy-MM`, by category and
  * payee, summed: the transactions `monthlyExpenseSumsQuery` picks, from the
- * on-budget accounts not in `excludedAccounts`.
+ * on-budget accounts not in `excludedAccounts`. Transfers to and from
+ * off-budget accounts are left out, as Income split counts them as saving.
  */
 export function categoryPayeeSumsQuery(
   firstMonth: string,
@@ -56,9 +57,10 @@ export function categoryPayeeSumsQuery(
   return q('transactions')
     .filter({
       ...spendingFilter(firstMonth, lastMonth),
-      ...(excludedAccounts.length > 0 && {
-        $and: excludedAccounts.map(id => ({ account: { $ne: id } })),
-      }),
+      $and: [
+        { 'payee.transfer_acct.offbudget': { $ne: true } },
+        ...excludedAccounts.map(id => ({ account: { $ne: id } })),
+      ],
     })
     .groupBy(['category', 'payee'])
     .select(['category', 'payee', { amount: { $sum: '$amount' } }]);

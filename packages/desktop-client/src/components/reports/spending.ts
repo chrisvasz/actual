@@ -40,23 +40,20 @@ export const NO_PAYEE_ID = 'no-payee';
 
 /**
  * Spending by category with each category's payees, and by payee with each
- * payee's categories. Income categories aren't spending, and neither are
- * those in `excludedGroups`, like the groups counted as saving.
+ * payee's categories. Income categories aren't spending.
  */
 export function computeSpending({
   sums,
   categoryGroups,
-  excludedGroups,
   payeeNames,
 }: {
   sums: readonly CategoryPayeeSum[];
   categoryGroups: readonly CategoryGroupEntity[];
-  excludedGroups: ReadonlySet<string>;
   payeeNames: ReadonlyMap<string, string>;
 }): SpendingData {
   const categoryNames = new Map<string, string>();
   for (const group of categoryGroups) {
-    if (group.is_income || excludedGroups.has(group.id)) {
+    if (group.is_income) {
       continue;
     }
     for (const category of group.categories ?? []) {
