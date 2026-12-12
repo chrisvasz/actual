@@ -34,7 +34,6 @@ import {
 import { ReportRangePicker } from './ReportRangePicker';
 import { ReportStat } from './ReportStat';
 import { useMonthlyExpenseSums } from './useMonthlyExpenseSums';
-import { useSplitGroups } from './useSplitGroups';
 
 const GROUP_COLORS = [
   theme.chartQual1,
@@ -74,13 +73,7 @@ export function ExpensesReport({ earliestMonth }: ExpensesReportProps) {
   const [storedRunwayAccounts, setRunwayAccounts] = useLocalPref(
     'reports.expenses.runwayAccounts',
   );
-  // Saving groups are never spending, as on Income split; the user's own
-  // exclusions come on top
-  const { savingGroups } = useSplitGroups();
-  const excluded = new Set([
-    ...(Array.isArray(storedExcluded) ? storedExcluded : []),
-    ...savingGroups,
-  ]);
+  const excluded = new Set(Array.isArray(storedExcluded) ? storedExcluded : []);
   const runwayAccounts = new Set(
     Array.isArray(storedRunwayAccounts) ? storedRunwayAccounts : [],
   );
@@ -313,20 +306,8 @@ export function ExpensesReport({ earliestMonth }: ExpensesReportProps) {
                   ? 'All groups'
                   : `${countedGroupCount} of ${expenseGroups.length} groups`
               }
-              description="Uncheck groups that aren't spending. Groups counted as saving on Income split are never spending."
-              items={expenseGroups.map(group =>
-                savingGroups.has(group.id)
-                  ? {
-                      ...group,
-                      disabled: true,
-                      note: (
-                        <Text style={{ color: theme.pageTextLight }}>
-                          Saving
-                        </Text>
-                      ),
-                    }
-                  : group,
-              )}
+              description="Uncheck groups that aren't spending, like money set aside for savings."
+              items={expenseGroups}
               checked={
                 new Set(
                   expenseGroups
@@ -334,16 +315,7 @@ export function ExpensesReport({ earliestMonth }: ExpensesReportProps) {
                     .map(group => group.id),
                 )
               }
-              onToggle={id =>
-                setExcluded(
-                  toggle(
-                    new Set(
-                      Array.isArray(storedExcluded) ? storedExcluded : [],
-                    ),
-                    id,
-                  ),
-                )
-              }
+              onToggle={id => setExcluded(toggle(excluded, id))}
             />
           </ReportField>
         </View>

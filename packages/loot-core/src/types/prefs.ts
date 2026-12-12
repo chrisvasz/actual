@@ -55,7 +55,9 @@ export type SyncedPrefs = Partial<
     | 'reports.market-payee'
     // 'false' while the net worth report keeps market changes in, without
     // forgetting the payee
-    | 'reports.exclude-market-changes',
+    | 'reports.exclude-market-changes'
+    // JSON array of report ids in the order the reports page lists them
+    | 'reports.order',
     string
   >
 >;
@@ -110,8 +112,6 @@ export type LocalPrefs = Partial<{
   'reports.split.range': { preset: string } | { start: string; end: string };
   /** Expense groups the income split report counts as giving */
   'reports.split.givingGroups': string[];
-  /** Expense groups the income split report counts as saving */
-  'reports.split.savingGroups': string[];
   /** Payees the income split report counts as taxes, in any account */
   'reports.split.taxPayees': string[];
   /**

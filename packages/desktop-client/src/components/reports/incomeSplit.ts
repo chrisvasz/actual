@@ -9,10 +9,10 @@ const MAX_MONTHLY_PERIODS = 24;
 export type SplitPart = 'taxes' | 'giving' | 'spending' | 'saving';
 
 export const SPLIT_PARTS: readonly SplitPart[] = [
-  'taxes',
   'giving',
-  'spending',
   'saving',
+  'spending',
+  'taxes',
 ];
 
 export type SplitRow = {
@@ -25,7 +25,7 @@ export type SplitRow = {
   taxes: number;
   /** Spent in the giving groups' categories, net of refunds */
   giving: number;
-  /** Spent everywhere else, saving groups aside, net of refunds */
+  /** Spent everywhere else, net of refunds */
   spending: number;
   /**
    * What income left after taxes, giving and spending, so the four add up
@@ -58,13 +58,14 @@ export type IncomeSplit = {
 
 /**
  * How income divided into taxes, giving, spending and saving over `months`.
- * Saving is what's left, so money moved to savings through an expense
- * category counts as saving only when its group is in `savingGroups`;
- * otherwise it's spending. Uncategorized money going out counts as
- * spending, as on the runway report.
+ * Saving is what's left: money kept on budget, and money moved to
+ * off-budget accounts, like investments or a loan's principal, which `sums`
+ * leaves out whatever its category. Every other expense category counts as
+ * spending, and so does uncategorized money going out, as on the runway
+ * report.
  *
  * `sums` should cover on-budget accounts, leaving out the tax payees and
- * transfers with paycheck accounts. `taxes` is what went to the tax payees
+ * transfers with off-budget accounts. `taxes` is what went to the tax payees
  * in any account. `paycheck` is what came into and went out of paycheck
  * accounts other than to tax payees and through transfers, like gross pay
  * and health premiums: money in counts as income, money out as spending.
@@ -77,7 +78,6 @@ export function computeIncomeSplit({
   paycheck = [],
   categoryGroups,
   givingGroups,
-  savingGroups,
 }: {
   months: string[];
   sums: readonly MonthlyCategorySum[];
@@ -85,17 +85,14 @@ export function computeIncomeSplit({
   paycheck?: readonly MonthlyAmount[];
   categoryGroups: readonly CategoryGroupEntity[];
   givingGroups: ReadonlySet<string>;
-  savingGroups: ReadonlySet<string>;
 }): IncomeSplit {
-  const partOf = new Map<string, keyof SplitRow | null>();
+  const partOf = new Map<string, keyof SplitRow>();
   for (const group of categoryGroups) {
     const part = group.is_income
       ? 'income'
       : givingGroups.has(group.id)
         ? 'giving'
-        : savingGroups.has(group.id)
-          ? null
-          : 'spending';
+        : 'spending';
     for (const category of group.categories ?? []) {
       partOf.set(category.id, part);
     }
@@ -107,11 +104,8 @@ export function computeIncomeSplit({
   for (const { category, month, amount } of sums) {
     const row = byMonth.get(month);
     // Categories that no longer exist count as uncategorized: spending
-    const part =
-      category != null && partOf.has(category)
-        ? partOf.get(category)
-        : 'spending';
-    if (row && part) {
+    const part = (category != null && partOf.get(category)) || 'spending';
+    if (row) {
       // Income is positive and outgoings negative, so both add up positive
       row[part] += part === 'income' ? amount : -amount;
     }

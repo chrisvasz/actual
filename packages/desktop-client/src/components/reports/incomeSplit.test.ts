@@ -32,7 +32,6 @@ const categoryGroups: CategoryGroupEntity[] = [
 const groups = {
   categoryGroups,
   givingGroups: new Set(['giving']),
-  savingGroups: new Set(['savings']),
 };
 
 describe('computeIncomeSplit', () => {
@@ -44,7 +43,6 @@ describe('computeIncomeSplit', () => {
         { category: 'salary', month: '2026-01', amount: 10000 },
         { category: 'rent', month: '2026-01', amount: -5000 },
         { category: 'church', month: '2026-01', amount: -1000 },
-        { category: 'ira', month: '2026-01', amount: -2000 },
         { category: null, month: '2026-01', amount: -500 },
         { category: 'salary', month: '2026-02', amount: 10000 },
         { category: 'rent', month: '2026-02', amount: -12000 },
@@ -70,16 +68,17 @@ describe('computeIncomeSplit', () => {
       saving: 1500,
     });
     const row = split.periods[0];
-    const shares = (['taxes', 'giving', 'spending', 'saving'] as const).map(
+    const shares = (['giving', 'saving', 'spending', 'taxes'] as const).map(
       part => shareOf(row, part) ?? 0,
     );
     expect(shares.reduce((a, b) => a + b)).toBeCloseTo(1);
   });
 
-  it('counts a saving group as spending when it is not picked', () => {
+  it('counts money moved out through a category as spending', () => {
+    // Moves to saving accounts are left out of the sums, so whatever is left
+    // in them went somewhere else
     const split = computeIncomeSplit({
       ...groups,
-      savingGroups: new Set(),
       months: ['2026-01'],
       sums: [
         { category: 'salary', month: '2026-01', amount: 10000 },

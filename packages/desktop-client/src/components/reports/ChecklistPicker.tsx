@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Dialog, DialogTrigger } from 'react-aria-components';
 
 import { Button } from '@actual-app/components/button';
+import { SvgDelete } from '@actual-app/components/icons/v0';
 import { SvgCheveronDown } from '@actual-app/components/icons/v1';
 import { Input } from '@actual-app/components/input';
 import { Popover } from '@actual-app/components/popover';
@@ -32,7 +33,8 @@ type ChecklistPickerProps = {
   onToggle: (id: string) => void;
   /**
    * Labels a box that narrows the items by name, for long lists; without
-   * one there's no box
+   * one there's no box. A long list also shows what's checked above it, each
+   * with a button to uncheck it, so picks aren't lost far down the list.
    */
   searchLabel?: string;
 };
@@ -52,6 +54,9 @@ export function ChecklistPicker({
   const shown = needle
     ? items.filter(item => item.name.toLowerCase().includes(needle))
     : items;
+  const picked = searchLabel
+    ? items.filter(item => checked.has(item.id) && !item.disabled)
+    : [];
 
   return (
     <DialogTrigger
@@ -71,6 +76,47 @@ export function ChecklistPicker({
             <Text style={{ fontSize: 12, color: theme.pageTextLight }}>
               {description}
             </Text>
+            {picked.length > 0 && (
+              <View
+                aria-label="Picked"
+                role="group"
+                style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}
+              >
+                {picked.map(item => (
+                  <View
+                    key={item.id}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      maxWidth: '100%',
+                      backgroundColor: theme.pillBackground,
+                      borderRadius: 4,
+                    }}
+                  >
+                    <Text
+                      title={item.name}
+                      style={{
+                        fontSize: 12,
+                        padding: '3px 0 3px 5px',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {item.name}
+                    </Text>
+                    <Button
+                      variant="bare"
+                      aria-label={`Remove ${item.name}`}
+                      onPress={() => onToggle(item.id)}
+                      style={{ padding: 4, flexShrink: 0 }}
+                    >
+                      <SvgDelete width={8} height={8} aria-hidden />
+                    </Button>
+                  </View>
+                ))}
+              </View>
+            )}
             {searchLabel && items.length > 0 && (
               <Input
                 aria-label={searchLabel}
