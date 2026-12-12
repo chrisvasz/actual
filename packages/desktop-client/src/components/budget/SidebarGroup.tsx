@@ -1,6 +1,6 @@
 // @ts-strict-ignore
 import React, { useRef } from 'react';
-import type { CSSProperties, RefCallback } from 'react';
+import type { CSSProperties, HTMLAttributes } from 'react';
 
 import { Button } from '@actual-app/components/button';
 import { SvgAdd, SvgExpandArrow } from '@actual-app/components/icons/v0';
@@ -25,7 +25,8 @@ type SidebarGroupProps = {
   editing?: boolean;
   collapsed: boolean;
   dragPreview?: boolean;
-  innerRef?: RefCallback<HTMLDivElement>;
+  /** Native drag props for the group's name cell, from `useDrag`. */
+  dragProps?: HTMLAttributes<HTMLElement>;
   style?: CSSProperties;
   onEdit?: (id: CategoryGroupEntity['id']) => void;
   onSave?: (group: CategoryGroupEntity) => Promise<void>;
@@ -44,7 +45,7 @@ export function SidebarGroup({
   editing,
   collapsed,
   dragPreview,
-  innerRef,
+  dragProps,
   style,
   onEdit,
   onSave,
@@ -186,7 +187,7 @@ export function SidebarGroup({
 
   return (
     <View
-      innerRef={innerRef}
+      {...dragProps}
       className={CATEGORY_COLUMN_CLASS}
       style={{
         ...style,

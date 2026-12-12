@@ -1,6 +1,6 @@
 // @ts-strict-ignore
 import React, { useRef } from 'react';
-import type { CSSProperties, Ref } from 'react';
+import type { CSSProperties, HTMLAttributes } from 'react';
 
 import { TextOneLine } from '@actual-app/components/text-one-line';
 import { theme } from '@actual-app/components/theme';
@@ -18,7 +18,8 @@ import { CATEGORY_COLUMN_CLASS } from './categoryColumnStyles';
 import { SidebarCategoryButtons } from './SidebarCategoryButtons';
 
 type SidebarCategoryProps = {
-  innerRef: Ref<HTMLDivElement>;
+  /** Native drag props for the category's name cell, from `useDrag`. */
+  dragProps?: HTMLAttributes<HTMLElement>;
   category: CategoryEntity;
   categoryGroup?: CategoryGroupEntity;
   dragPreview?: boolean;
@@ -41,7 +42,7 @@ type SidebarCategoryProps = {
 );
 
 export function SidebarCategory({
-  innerRef,
+  dragProps,
   category,
   categoryGroup,
   dragPreview,
@@ -112,7 +113,7 @@ export function SidebarCategory({
 
   return (
     <View
-      innerRef={innerRef}
+      {...dragProps}
       className={CATEGORY_COLUMN_CLASS}
       style={{
         overflow: 'hidden',
