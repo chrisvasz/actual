@@ -231,7 +231,6 @@ export function AccountHeader({
     {
       enableOnFormTags: true,
       preventDefault: false,
-      scopes: ['app'],
     },
     [searchInput],
   );
@@ -240,18 +239,10 @@ export function AccountHeader({
     () => onAddTransaction(),
     {
       preventDefault: true,
-      scopes: ['app'],
     },
     [onAddTransaction],
   );
-  useHotkeys(
-    'ctrl+i, cmd+i, meta+i',
-    () => onImport(),
-    {
-      scopes: ['app'],
-    },
-    [onImport],
-  );
+  useHotkeys('ctrl+i, cmd+i, meta+i', () => onImport(), {}, [onImport]);
 
   return (
     <>

@@ -58,6 +58,7 @@ export function DeleteFileModal({ file }: DeleteFileModalProps) {
                 {serverStatus === 'online' ? (
                   <ButtonWithLoading
                     variant="primary"
+                    autoFocus
                     isLoading={loadingState === 'cloud'}
                     style={{
                       backgroundColor: theme.errorText,
@@ -125,6 +126,7 @@ export function DeleteFileModal({ file }: DeleteFileModalProps) {
 
                 <ButtonWithLoading
                   variant={isCloudFile ? 'normal' : 'primary'}
+                  autoFocus={!isCloudFile}
                   isLoading={loadingState === 'local'}
                   style={{
                     alignSelf: 'center',

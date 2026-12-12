@@ -271,7 +271,6 @@ const TransactionHeader = memo(
       () => dispatchSelected({ type: 'select-all' }),
       {
         preventDefault: true,
-        scopes: ['app'],
       },
       [dispatchSelected],
     );

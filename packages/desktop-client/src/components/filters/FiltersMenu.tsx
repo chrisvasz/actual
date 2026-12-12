@@ -734,9 +734,7 @@ export function FilterButton<T extends RuleConditionEntity>({
       dispatch({ type: 'close' });
     }
   }
-  useHotkeys('f', () => dispatch({ type: 'select-field' }), {
-    scopes: ['app'],
-  });
+  useHotkeys('f', () => dispatch({ type: 'select-field' }));
 
   const visibleFilterFields = translatedFilterFields
     .filter(([field]) => shouldShowFilterField(field, include, exclude))

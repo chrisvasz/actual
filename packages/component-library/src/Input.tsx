@@ -67,14 +67,25 @@ export function Input({
           : cx(defaultInputClassName, className)
       }
       {...props}
-      onKeyUp={e => {
-        props.onKeyUp?.(e);
+      // Enter and Escape act on key press, like the dialogs, popovers and
+      // forms around the input do. Acting on release instead let a dialog
+      // close before the input could cancel its edit, and let the release of
+      // an Enter that opened a dialog land in the dialog's input.
+      onKeyDown={e => {
+        props.onKeyDown?.(e);
+
+        if (e.nativeEvent.isComposing) {
+          return;
+        }
 
         if (e.key === 'Enter' && onEnter) {
           onEnter(e.currentTarget.value, e);
         }
 
         if (e.key === 'Escape' && onEscape) {
+          // The input handles Escape itself, so keep it from also closing
+          // the dialog or popover the input sits in
+          e.stopPropagation();
           onEscape(e.currentTarget.value, e);
         }
       }}
