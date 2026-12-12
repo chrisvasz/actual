@@ -127,6 +127,48 @@ describe('API handlers', () => {
       expect(group?.categories?.[0]).not.toHaveProperty('budgeted');
       expect(group?.categories?.[0]).not.toHaveProperty('balance');
     });
+
+    it('includes the last month of the budget range', async () => {
+      const months = await handlers['api/budget-months']();
+      expect(months.at(-1)).toBe('2026-12');
+
+      await expect(
+        handlers['api/budget-month']({ month: '2026-12' }),
+      ).resolves.toHaveProperty('month', '2026-12');
+      await expect(
+        handlers['api/budget-month']({ month: '2027-01' }),
+      ).rejects.toThrow('No budget exists for month: 2027-01');
+    });
+  });
+
+  describe('api/get-id-by-name', () => {
+    // Names the AQL compiler would read as a field reference ($), a named
+    // parameter (:) or an escaped $ (\$) if passed as a filter value.
+    const names = ['$Netflix', ':Netflix', '$name', '\\$Netflix', '\\:Netflix'];
+
+    beforeEach(global.emptyDatabase());
+
+    test.each(names)('finds a payee named %s by its own name', async name => {
+      const ids: Record<string, string> = {};
+      for (const n of names) {
+        ids[n] = db.insertPayee({ name: n });
+      }
+
+      await expect(
+        handlers['api/get-id-by-name']({ type: 'payees', name }),
+      ).resolves.toBe(ids[name]);
+    });
+
+    it('reports not found for a missing name starting with $ or :', async () => {
+      db.insertPayee({ name: 'Hulu' });
+
+      await expect(
+        handlers['api/get-id-by-name']({ type: 'payees', name: '$Missing' }),
+      ).rejects.toThrow('Not found: payees with name $Missing');
+      await expect(
+        handlers['api/get-id-by-name']({ type: 'payees', name: ':Missing' }),
+      ).rejects.toThrow('Not found: payees with name :Missing');
+    });
   });
 
   describe('api/rule-create', () => {
