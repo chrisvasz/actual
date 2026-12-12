@@ -3,12 +3,10 @@ import type { Handlers } from '#types/handlers';
 import type { ServerEvents } from '#types/server-events';
 
 /**
- * Connect to the backend: the given Worker (API browser build), or the
- * in-process channel from `global.Actual.getServerSocket()` (browser app).
+ * Connect to the backend over the in-process channel from
+ * `global.Actual.getServerSocket()` (browser app).
  */
-export declare function init(
-  socket?: Worker | InProcessChannel,
-): Promise<unknown>;
+export declare function init(socket?: InProcessChannel): Promise<unknown>;
 export type Init = typeof init;
 
 /** Error shape posted by the backend when a handler rejects. */
