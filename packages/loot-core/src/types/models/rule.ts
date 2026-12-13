@@ -137,8 +137,7 @@ export type RuleActionEntity =
   | SetSplitAmountRuleActionEntity
   | LinkScheduleRuleActionEntity
   | PrependNoteRuleActionEntity
-  | AppendNoteRuleActionEntity
-  | DeleteTransactionRuleActionEntity;
+  | AppendNoteRuleActionEntity;
 
 export type SetRuleActionEntity = {
   field: string;
@@ -171,10 +170,5 @@ export type PrependNoteRuleActionEntity = {
 
 export type AppendNoteRuleActionEntity = {
   op: 'append-notes';
-  value: string;
-};
-
-export type DeleteTransactionRuleActionEntity = {
-  op: 'delete-transaction';
   value: string;
 };

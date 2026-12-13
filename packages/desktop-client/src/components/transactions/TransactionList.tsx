@@ -31,7 +31,6 @@ import type { TableHandleRef } from '#components/table';
 import { isValidBoundaryDrop } from '#hooks/useDragDrop';
 import type { DropPosition } from '#hooks/useDragDrop';
 import { useNavigate } from '#hooks/useNavigate';
-import { useSyncedPref } from '#hooks/useSyncedPref';
 import { pushModal } from '#modals/modalsSlice';
 import { useDispatch } from '#redux';
 
@@ -59,11 +58,8 @@ import type { TransactionTableProps } from './TransactionsTable';
 // differently than a full refresh. It's up to you to decide which
 // one to use when doing updates.
 
-async function saveDiff(diff, learnCategories) {
-  const remoteUpdates = await send('transactions-batch-update', {
-    ...diff,
-    learnCategories,
-  });
+async function saveDiff(diff) {
+  const remoteUpdates = await send('transactions-batch-update', diff);
 
   if (remoteUpdates && remoteUpdates.updated.length > 0) {
     return { updates: remoteUpdates };
@@ -71,8 +67,8 @@ async function saveDiff(diff, learnCategories) {
   return {};
 }
 
-async function saveDiffAndApply(diff, changes, onChange, learnCategories) {
-  const remoteDiff = await saveDiff(diff, learnCategories);
+async function saveDiffAndApply(diff, changes, onChange) {
+  const remoteDiff = await saveDiff(diff);
   onChange(
     // TODO:
     // @ts-expect-error - fix me
@@ -182,8 +178,6 @@ export function TransactionList({
 }: TransactionListProps) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const [learnCategories = 'true'] = useSyncedPref('learn-categories');
-  const isLearnCategoriesEnabled = String(learnCategories) === 'true';
 
   const transactionsLatest = useRef<readonly TransactionEntity[]>([]);
   useLayoutEffect(() => {
@@ -200,10 +194,10 @@ export function TransactionList({
   const onAdd = useCallback(
     async (newTransactions: TransactionEntity[]) => {
       newTransactions = realizeTempTransactions(newTransactions);
-      await saveDiff({ added: newTransactions }, isLearnCategoriesEnabled);
+      await saveDiff({ added: newTransactions });
       onRefetch();
     },
-    [isLearnCategoriesEnabled, onRefetch],
+    [onRefetch],
   );
 
   const onSave = useCallback(
@@ -219,38 +213,28 @@ export function TransactionList({
           const dateChanged = !!changes.diff.updated[0].date;
           if (dateChanged) {
             changes.diff.updated[0].sort_order = Date.now();
-            await saveDiff(changes.diff, isLearnCategoriesEnabled);
+            await saveDiff(changes.diff);
             onRefetch();
           } else {
             onChange(changes.newTransaction, changes.data);
-            void saveDiffAndApply(
-              changes.diff,
-              changes,
-              onChange,
-              isLearnCategoriesEnabled,
-            );
+            void saveDiffAndApply(changes.diff, changes, onChange);
           }
         }
       };
 
       await saveTransaction();
     },
-    [isLearnCategoriesEnabled, onChange, onRefetch],
+    [onChange, onRefetch],
   );
 
   const onAddSplit = useCallback(
     (id: TransactionEntity['id']) => {
       const changes = addSplitTransaction(transactionsLatest.current, id);
       onChange(changes.newTransaction, changes.data);
-      void saveDiffAndApply(
-        changes.diff,
-        changes,
-        onChange,
-        isLearnCategoriesEnabled,
-      );
+      void saveDiffAndApply(changes.diff, changes, onChange);
       return changes.diff.added[0].id;
     },
-    [isLearnCategoriesEnabled, onChange],
+    [onChange],
   );
 
   const onSplit = useCallback(
@@ -261,15 +245,10 @@ export function TransactionList({
         makeEmptySplitSubtransactions,
       );
       onChange(changes.newTransaction, changes.data);
-      void saveDiffAndApply(
-        changes.diff,
-        changes,
-        onChange,
-        isLearnCategoriesEnabled,
-      );
+      void saveDiffAndApply(changes.diff, changes, onChange);
       return changes.diff.added[0].id;
     },
-    [isLearnCategoriesEnabled, onChange],
+    [onChange],
   );
 
   const onApplyRules = useCallback(

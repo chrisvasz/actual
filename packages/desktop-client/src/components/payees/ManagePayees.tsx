@@ -101,7 +101,7 @@ export const ManagePayees = ({
   }
 
   const onUpdate = useCallback(
-    <T extends 'name' | 'favorite' | 'learn_categories'>(
+    <T extends 'name' | 'favorite'>(
       id: PayeeEntity['id'],
       name: T,
       value: PayeeEntity[T],
@@ -153,32 +153,6 @@ export const ManagePayees = ({
     selected.dispatch({ type: 'select-none' });
   }
 
-  function onLearn() {
-    const allLearnCategories = [...selected.items]
-      .map(id => payeesById[id].learn_categories)
-      .every(f => f);
-    if (allLearnCategories) {
-      onBatchChange({
-        updated: [...selected.items].map(id => ({
-          id,
-          learn_categories: false,
-        })),
-        added: [],
-        deleted: [],
-      });
-    } else {
-      onBatchChange({
-        updated: [...selected.items].map(id => ({
-          id,
-          learn_categories: true,
-        })),
-        added: [],
-        deleted: [],
-      });
-    }
-    selected.dispatch({ type: 'select-none' });
-  }
-
   async function onMerge() {
     const ids = [...selected.items];
     if (ids.length < 2) return;
@@ -201,10 +175,6 @@ export const ManagePayees = ({
       }),
     );
   }
-
-  const onChangeCategoryLearning = useCallback(() => {
-    dispatch(pushModal({ modal: { name: 'payee-category-learning' } }));
-  }, [dispatch]);
 
   const buttonsDisabled = selected.items.size === 0;
 
@@ -249,7 +219,6 @@ export const ManagePayees = ({
               onDelete={onDelete}
               onMerge={onMerge}
               onFavorite={onFavorite}
-              onLearn={onLearn}
             />
           </Popover>
         </View>
@@ -306,31 +275,6 @@ export const ManagePayees = ({
           )}
         </View>
       </SelectedProvider>
-
-      <View
-        style={{
-          flexDirection: 'row',
-          justifyContent: 'space-between',
-          margin: '20px 0',
-          flexShrink: 0,
-        }}
-      >
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: '1em',
-          }}
-        >
-          <Button
-            aria-label="Category learning settings"
-            variant="normal"
-            onPress={onChangeCategoryLearning}
-          >
-            Category learning settings
-          </Button>
-        </View>
-      </View>
     </View>
   );
 };

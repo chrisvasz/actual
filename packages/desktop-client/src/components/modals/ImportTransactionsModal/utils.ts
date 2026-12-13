@@ -181,7 +181,6 @@ export function applyFieldMappings(
   result.ignored = transaction.ignored;
   result.selected = transaction.selected;
   result.selected_merge = transaction.selected_merge;
-  result.tombstone = transaction.tombstone;
   return result as ImportTransaction;
 }
 
@@ -307,7 +306,6 @@ export function stripCsvImportTransaction(transaction: ImportTransaction) {
     selected: _selected,
     selected_merge: _selected_merge,
     trx_id: _trx_id,
-    tombstone: _tombstone,
     ...trans
   } = transaction;
 

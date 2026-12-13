@@ -37,14 +37,12 @@ async function handleBatchUpdateTransactions({
   added,
   deleted,
   updated,
-  learnCategories,
   runTransfers = true,
 }: Parameters<typeof batchUpdateTransactions>[0]) {
   const result = batchUpdateTransactions({
     added,
     updated,
     deleted,
-    learnCategories,
     runTransfers,
   });
 

@@ -41,7 +41,6 @@ export function registerTransactionsCommand(program: Command) {
       '--file <path>',
       'Read transaction data from JSON file (use - for stdin)',
     )
-    .option('--learn-categories', 'Learn category assignments', false)
     .option('--run-transfers', 'Process transfers', false)
     .action(async cmdOpts => {
       const opts = program.opts();
@@ -54,10 +53,7 @@ export function registerTransactionsCommand(program: Command) {
           const result = await api.addTransactions(
             cmdOpts.account,
             transactions,
-            {
-              learnCategories: cmdOpts.learnCategories,
-              runTransfers: cmdOpts.runTransfers,
-            },
+            { runTransfers: cmdOpts.runTransfers },
           );
           printOutput(result, opts.format);
         },

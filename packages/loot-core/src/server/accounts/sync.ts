@@ -179,7 +179,6 @@ export type ReconcileTransactionsResult = {
     transaction: TransactionEntity;
     existing?: TransactionEntity;
     ignored?: boolean;
-    tombstone?: boolean;
   }>;
 };
 
@@ -268,14 +267,6 @@ export async function reconcileTransactions(
         for (const child of children) {
           updated.push({ id: child.id, ...childUpdates });
         }
-      }
-    } else if (trans.tombstone) {
-      if (isPreview) {
-        updatedPreview.push({
-          transaction: trans,
-          existing: false,
-          tombstone: true,
-        });
       }
     } else {
       // Insert a new transaction
@@ -528,7 +519,7 @@ export async function matchTransactions(
 export async function addTransactions(
   acctId,
   transactions,
-  { runTransfers = true, learnCategories = false } = {},
+  { runTransfers = true } = {},
 ) {
   const added = [];
 
@@ -575,12 +566,8 @@ export async function addTransactions(
   });
 
   let newTransactions;
-  if (runTransfers || learnCategories) {
-    const res = batchUpdateTransactions({
-      added,
-      learnCategories,
-      runTransfers,
-    });
+  if (runTransfers) {
+    const res = batchUpdateTransactions({ added, runTransfers });
     newTransactions = res.added.map(t => t.id);
   } else {
     batchMessages(() => {

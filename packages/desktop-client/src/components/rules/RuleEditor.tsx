@@ -441,7 +441,6 @@ function getActionFields() {
   return [
     'category',
     'payee',
-    'payee_name',
     'notes',
     'cleared',
     'account',
@@ -489,16 +488,16 @@ function ActionEditor({
     options,
   } = action;
 
-  const fields = (
-    options?.splitIndex ? getSplitActionFields() : getActionFields()
-  ).filter(([s]) => !s.includes('_name') || field === s);
+  const fields = options?.splitIndex
+    ? getSplitActionFields()
+    : getActionFields();
 
   return (
     <Editor style={editorStyle} error={error}>
       {op === 'set' ? (
         <>
           <OpSelect
-            ops={['set', 'prepend-notes', 'append-notes', 'delete-transaction']}
+            ops={['set', 'prepend-notes', 'append-notes']}
             value={op}
             onChange={onChange}
           />
@@ -582,7 +581,7 @@ function ActionEditor({
       ) : op === 'prepend-notes' || op === 'append-notes' ? (
         <>
           <OpSelect
-            ops={['set', 'prepend-notes', 'append-notes', 'delete-transaction']}
+            ops={['set', 'prepend-notes', 'append-notes']}
             value={op}
             onChange={onChange}
           />
@@ -599,27 +598,17 @@ function ActionEditor({
             />
           </View>
         </>
-      ) : op === 'delete-transaction' ? (
-        <OpSelect
-          ops={['set', 'prepend-notes', 'append-notes', 'delete-transaction']}
-          value={op}
-          onChange={onChange}
-        />
       ) : null}
 
-      {op !== 'delete-transaction' && (
-        <SpaceBetween gap={0} style={{ flexShrink: 0 }}>
-          <EditorButtons
-            onAdd={onAdd}
-            onDelete={
-              (op === 'set' ||
-                op === 'prepend-notes' ||
-                op === 'append-notes') &&
-              onDelete
-            }
-          />
-        </SpaceBetween>
-      )}
+      <SpaceBetween gap={0} style={{ flexShrink: 0 }}>
+        <EditorButtons
+          onAdd={onAdd}
+          onDelete={
+            (op === 'set' || op === 'prepend-notes' || op === 'append-notes') &&
+            onDelete
+          }
+        />
+      </SpaceBetween>
     </Editor>
   );
 }

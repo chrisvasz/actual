@@ -285,9 +285,6 @@ export type Modal =
     }
   | {
       name: 'schedules-upcoming-length';
-    }
-  | {
-      name: 'payee-category-learning';
     };
 
 type OpenAccountCloseModalPayload = {

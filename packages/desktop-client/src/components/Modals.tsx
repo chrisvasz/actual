@@ -35,7 +35,6 @@ import { NewAccountGroupModal } from './modals/NewAccountGroupModal';
 import { OutOfSyncMigrationsModal } from './modals/OutOfSyncMigrationsModal';
 import { PayeeAutocompleteModal } from './modals/PayeeAutocompleteModal';
 import { TransactionTableColumnsModal } from './modals/TransactionTableColumnsModal';
-import { CategoryLearning } from './payees/CategoryLearning';
 import { DiscoverSchedules } from './schedules/DiscoverSchedules';
 import { PostsOfflineNotification } from './schedules/PostsOfflineNotification';
 import { ScheduleEditModal } from './schedules/ScheduleEditModal';
@@ -142,9 +141,6 @@ export function Modals() {
 
         case 'payee-autocomplete':
           return <PayeeAutocompleteModal key={key} {...modal.options} />;
-
-        case 'payee-category-learning':
-          return <CategoryLearning key={key} />;
 
         case 'schedule-edit':
           return <ScheduleEditModal key={key} {...modal.options} />;

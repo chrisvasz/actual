@@ -522,13 +522,9 @@ handlers['api/transactions-add'] = withMutation(async function ({
   accountId,
   transactions,
   runTransfers = false,
-  learnCategories = false,
 }) {
   checkFileOpen();
-  await addTransactions(accountId, transactions, {
-    runTransfers,
-    learnCategories,
-  });
+  await addTransactions(accountId, transactions, { runTransfers });
   return 'ok' as const;
 });
 
