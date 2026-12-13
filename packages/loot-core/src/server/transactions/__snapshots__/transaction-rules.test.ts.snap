@@ -6,7 +6,6 @@ exports[`Learning categories > updates rules correctly even if multiple rules ex
     "actions": [
       Action {
         "field": "category",
-        "handlebarsTemplate": undefined,
         "op": "set",
         "options": undefined,
         "rawValue": "food",
@@ -33,7 +32,6 @@ exports[`Learning categories > updates rules correctly even if multiple rules ex
     "actions": [
       Action {
         "field": "category",
-        "handlebarsTemplate": undefined,
         "op": "set",
         "options": undefined,
         "rawValue": "food",
@@ -60,7 +58,6 @@ exports[`Learning categories > updates rules correctly even if multiple rules ex
     "actions": [
       Action {
         "field": "category",
-        "handlebarsTemplate": undefined,
         "op": "set",
         "options": undefined,
         "rawValue": "beer",
@@ -92,7 +89,6 @@ exports[`Learning categories > updates rules correctly even if multiple rules ex
     "actions": [
       Action {
         "field": "category",
-        "handlebarsTemplate": undefined,
         "op": "set",
         "options": undefined,
         "rawValue": "beer",
@@ -119,7 +115,6 @@ exports[`Learning categories > updates rules correctly even if multiple rules ex
     "actions": [
       Action {
         "field": "category",
-        "handlebarsTemplate": undefined,
         "op": "set",
         "options": undefined,
         "rawValue": "beer",
@@ -146,7 +141,6 @@ exports[`Learning categories > updates rules correctly even if multiple rules ex
     "actions": [
       Action {
         "field": "category",
-        "handlebarsTemplate": undefined,
         "op": "set",
         "options": undefined,
         "rawValue": "beer",

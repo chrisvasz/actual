@@ -157,7 +157,6 @@ async function applyRuleActions({
 }): Promise<null | {
   added: TransactionEntity[];
   updated: unknown[];
-  errors: string[];
 }> {
   return rules.applyActions(transactions, actions);
 }
