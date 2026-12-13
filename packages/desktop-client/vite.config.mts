@@ -78,11 +78,6 @@ const publicDir = path.resolve(__dirname, 'public');
 const publicDataDir = path.resolve(publicDir, 'data');
 const publicKcabDir = path.resolve(publicDir, 'kcab');
 const buildStatsDir = path.resolve(__dirname, 'build-stats');
-const pluginsServiceDistDir = path.resolve(
-  __dirname,
-  '../plugins-service/dist',
-);
-const serviceWorkerDir = path.resolve(__dirname, 'service-worker');
 
 const BACKEND_FILENAME_RE = /^kcab\.backend\.(.+)\.js$/;
 
@@ -105,11 +100,6 @@ const CONTENT_TYPES: Record<string, string> = {
   '.map': 'application/json',
   '.wasm': 'application/wasm',
 };
-
-async function stagePluginsService(): Promise<void> {
-  await rm(serviceWorkerDir, { recursive: true, force: true });
-  await cp(pluginsServiceDistDir, serviceWorkerDir, { recursive: true });
-}
 
 // Extensions of data files served to the backend. Keep in sync
 // with the workbox `globPatterns` below so every listed file is precached.
@@ -215,27 +205,6 @@ const lootCoreBackend = (): Plugin => ({
   },
 });
 
-const pluginsServiceAssets = (): Plugin => ({
-  name: 'plugins-service-assets',
-  configureServer(server) {
-    server.middlewares.use('/service-worker', (req, res, next) => {
-      const url = new URL(req.url ?? '/', 'http://localhost');
-      const filePath = path.join(pluginsServiceDistDir, url.pathname);
-      if (!filePath.startsWith(pluginsServiceDistDir + path.sep)) return next();
-      const stream = createReadStream(filePath);
-      stream
-        .on('open', () => {
-          res.setHeader(
-            'Content-Type',
-            CONTENT_TYPES[path.extname(filePath)] ?? 'application/octet-stream',
-          );
-          stream.pipe(res);
-        })
-        .on('error', () => next());
-    });
-  },
-});
-
 async function readGitHead(): Promise<string> {
   try {
     const { stdout } = await promisify(execFile)('git', ['rev-parse', 'HEAD'], {
@@ -275,11 +244,7 @@ export default defineConfig(async ({ mode, command }) => {
       await cp(lootCoreOutDir, publicKcabDir, { recursive: true });
       return hash;
     });
-    const [, , hash] = await Promise.all([
-      stagePublicData(),
-      stagePluginsService(),
-      stageKcab,
-    ]);
+    const [, hash] = await Promise.all([stagePublicData(), stageKcab]);
     process.env.REACT_APP_BACKEND_HASH = hash;
   } else {
     await stagePublicData();
@@ -353,26 +318,8 @@ export default defineConfig(async ({ mode, command }) => {
     plugins: [
       VitePWA({
         registerType: 'prompt',
-        // TODO:  The plugin worker build is currently disabled due to issues with offline support. Fix this
-        // strategies: 'injectManifest',
-        // srcDir: 'service-worker',
-        // filename: 'plugin-sw.js',
-        // manifest: {
-        //   name: 'Actual',
-        //   short_name: 'Actual',
-        //   description: 'A local-first personal finance tool',
-        //   theme_color: '#5c3dbb',
-        //   background_color: '#5c3dbb',
-        //   display: 'standalone',
-        //   start_url: './',
-        // },
-        // injectManifest: {
-        //   maximumFileSizeToCacheInBytes: 10 * 1024 * 1024, // 10MB
-        //   swSrc: `service-worker/plugin-sw.js`,
-        // },
         devOptions: {
-          // Disabled: caches stale assets across reloads in dev. Plugin
-          // code that explicitly needs a SW can register one itself.
+          // Disabled: caches stale assets across reloads in dev.
           enabled: false,
           type: 'module',
         },
@@ -387,7 +334,6 @@ export default defineConfig(async ({ mode, command }) => {
             /^\/account\/.*$/,
             /^\/plugins\/.*$/,
             /^\/kcab\/.*$/,
-            /^\/plugin-data\/.*$/,
           ],
         },
       }),
@@ -395,7 +341,6 @@ export default defineConfig(async ({ mode, command }) => {
       isVitest ? undefined : lootCoreBackend(),
       // Tests load date-fns from one bundled file instead of ~250 modules
       isVitest ? await dateFnsBundle() : undefined,
-      pluginsServiceAssets(),
       react({ include: reactCompilerInclude, compiler: true }),
       visualizer({
         template: 'raw-data',

@@ -27,8 +27,6 @@ packages/desktop-client/dev-dist
 packages/desktop-client/public/kcab
 packages/desktop-client/playwright-report
 packages/desktop-client/test-results
-packages/desktop-client/service-worker
-packages/plugins-service/dist
 packages/component-library/dist
 packages/loot-core/lib-dist
 **/.tsbuildinfo

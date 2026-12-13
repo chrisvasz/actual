@@ -439,7 +439,6 @@
         "packages/api/**/*",
         "packages/desktop-client/**/*",
         "packages/loot-core/**/*",
-        "packages/plugins-service/**/*",
         "packages/sync-server/**/*"
       ],
       "rules": {

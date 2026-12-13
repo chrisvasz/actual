@@ -18,13 +18,13 @@ import {
   ModalCloseButton,
   ModalHeader,
 } from '#components/common/Modal';
-import type { Modal as ModalType } from '#modals/modalsSlice';
 import { getTestKeyError } from '#util/error';
 
-type FixEncryptionKeyModalProps = Extract<
-  ModalType,
-  { name: 'fix-encryption-key' }
->['options'];
+type FixEncryptionKeyModalProps = {
+  hasExistingKey?: boolean;
+  cloudFileId?: string;
+  onSuccess?: () => void;
+};
 
 export function FixEncryptionKeyModal({
   cloudFileId,

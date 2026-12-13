@@ -159,14 +159,16 @@ export function addTransactions(
   accountId: APIAccountEntity['id'],
   transactions: Omit<ImportTransactionEntity, 'account'>[],
   {
-    learnCategories = false,
     runTransfers = false,
-  }: { learnCategories?: boolean; runTransfers?: boolean } = {},
+  }: {
+    /** @deprecated Category learning was removed; this option is ignored. */
+    learnCategories?: boolean;
+    runTransfers?: boolean;
+  } = {},
 ) {
   return send('api/transactions-add', {
     accountId,
     transactions,
-    learnCategories,
     runTransfers,
   });
 }

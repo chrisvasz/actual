@@ -4,17 +4,23 @@ import { Button } from '@actual-app/components/button';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import * as monthUtils from '@actual-app/core/shared/months';
+import type { CategoryGroupEntity } from '@actual-app/core/types/models';
 
 import { CategoryAutocomplete } from '#components/autocomplete/CategoryAutocomplete';
 import { Modal } from '#components/common/Modal';
 import { SectionLabel } from '#components/forms';
 import { SheetNameProvider } from '#hooks/useSheetName';
-import type { Modal as ModalType } from '#modals/modalsSlice';
 
-type CategoryAutocompleteModalProps = Extract<
-  ModalType,
-  { name: 'category-autocomplete' }
->['options'];
+type CategoryAutocompleteModalProps = {
+  categoryGroups?: CategoryGroupEntity[];
+  onSelect: (categoryId: string | null, categoryName: string) => void;
+  month?: string | undefined;
+  showHiddenCategories?: boolean;
+  showNoneOption?: boolean;
+  closeOnSelect?: boolean;
+  clearOnSelect?: boolean;
+  onClose?: () => void;
+};
 
 export function CategoryAutocompleteModal({
   month,

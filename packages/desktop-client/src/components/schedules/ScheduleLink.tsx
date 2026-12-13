@@ -8,20 +8,25 @@ import { Text } from '@actual-app/components/text';
 import { View } from '@actual-app/components/view';
 import { send } from '@actual-app/core/platform/client/connection';
 import { q } from '@actual-app/core/shared/query';
+import type {
+  ScheduleEntity,
+  TransactionEntity,
+} from '@actual-app/core/types/models';
 
 import { Modal, ModalCloseButton, ModalHeader } from '#components/common/Modal';
 import { Search } from '#components/common/Search';
 import { useSchedules } from '#hooks/useSchedules';
 import { pushModal } from '#modals/modalsSlice';
-import type { Modal as ModalType } from '#modals/modalsSlice';
 import { useDispatch } from '#redux';
 
 import { ROW_HEIGHT, SchedulesTable } from './SchedulesTable';
 
-type ScheduleLinkProps = Extract<
-  ModalType,
-  { name: 'schedule-link' }
->['options'];
+type ScheduleLinkProps = {
+  transactionIds: string[];
+  getTransaction: (transactionId: TransactionEntity['id']) => TransactionEntity;
+  accountName?: string;
+  onScheduleLinked?: (schedule: ScheduleEntity) => void;
+};
 
 export function ScheduleLink({
   transactionIds: ids,

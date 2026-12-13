@@ -4,17 +4,16 @@ import { Button, ButtonWithLoading } from '@actual-app/components/button';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
+import type { File } from '@actual-app/core/types/file';
 
 import { deleteBudget } from '#budgetfiles/budgetfilesSlice';
 import { Modal, ModalCloseButton, ModalHeader } from '#components/common/Modal';
 import { useSyncServerStatus } from '#hooks/useSyncServerStatus';
-import type { Modal as ModalType } from '#modals/modalsSlice';
 import { useDispatch } from '#redux';
 
-type DeleteFileModalProps = Extract<
-  ModalType,
-  { name: 'delete-budget' }
->['options'];
+type DeleteFileModalProps = {
+  file: File;
+};
 
 export function DeleteFileModal({ file }: DeleteFileModalProps) {
   // If the state is "broken" that means it was created by another

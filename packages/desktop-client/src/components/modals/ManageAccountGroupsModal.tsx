@@ -18,7 +18,8 @@ import {
 import { useAccountGroups } from '#hooks/useAccountGroups';
 import { useAccounts } from '#hooks/useAccounts';
 
-import { AccountGroupRow, groupMoveHandlers } from './AccountGroupsModal';
+import { AccountGroupRow } from './AccountGroupsModal/AccountGroupRow';
+import { groupMoveHandlers } from './AccountGroupsModal/groupMoveHandlers';
 
 // Every account group in one place: add, rename, reorder and delete. Moving
 // accounts between groups stays in the sidebar (drag and drop) and in each

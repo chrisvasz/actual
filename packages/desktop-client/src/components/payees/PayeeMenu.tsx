@@ -1,12 +1,10 @@
 import { SvgDelete, SvgMerge } from '@actual-app/components/icons/v0';
-import { SvgBookmark, SvgLightBulb } from '@actual-app/components/icons/v1';
+import { SvgBookmark } from '@actual-app/components/icons/v1';
 import { Menu } from '@actual-app/components/menu';
 import type { MenuItem } from '@actual-app/components/menu';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import type { PayeeEntity } from '@actual-app/core/types/models';
-
-import { useSyncedPref } from '#hooks/useSyncedPref';
 
 type PayeeMenuProps = {
   payeesById: Record<PayeeEntity['id'], PayeeEntity>;
@@ -14,7 +12,6 @@ type PayeeMenuProps = {
   onDelete: () => void;
   onMerge: () => Promise<void>;
   onFavorite: () => void;
-  onLearn: () => void;
   onClose: () => void;
 };
 
@@ -24,12 +21,8 @@ export function PayeeMenu({
   onDelete,
   onMerge,
   onFavorite,
-  onLearn,
   onClose,
 }: PayeeMenuProps) {
-  const [learnCategories = 'true'] = useSyncedPref('learn-categories');
-  const isLearnCategoriesEnabled = String(learnCategories) === 'true';
-
   // Transfer accounts are never editable
   const isDisabled = [...selectedPayees].some(
     id => payeesById[id] == null || payeesById[id].transfer_acct,
@@ -61,19 +54,8 @@ export function PayeeMenu({
       text: 'Merge',
       disabled: isDisabled || selectedPayees.size < 2,
     },
+    Menu.line,
   ];
-
-  if (isLearnCategoriesEnabled) {
-    items.push({
-      icon: SvgLightBulb,
-      iconSize: 9,
-      name: 'learn',
-      text: 'Category Learning',
-      disabled: isDisabled,
-    });
-  }
-
-  items.push(Menu.line);
 
   return (
     <Menu
@@ -88,9 +70,6 @@ export function PayeeMenu({
             break;
           case 'favorite':
             onFavorite();
-            break;
-          case 'learn':
-            onLearn();
             break;
           default:
         }

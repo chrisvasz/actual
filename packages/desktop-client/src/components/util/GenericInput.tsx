@@ -32,29 +32,28 @@ type GenericInputProps = {
   style?: CSSProperties;
   inputStyle?: CSSProperties;
 } & (
-  | ((
+  | ({
+      type: 'id';
+      field:
+        | 'payee'
+        | 'category'
+        | 'category_group'
+        | 'account'
+        | 'account_group';
+      // Account conditions like "is on budget" take no value
+      op?: RuleConditionOp;
+    } & (
       | {
-          type: 'id';
-          field: 'payee' | 'category' | 'category_group' | 'account_group';
+          multi: true;
+          value: string[];
+          onChange: (value: string[]) => void;
         }
       | {
-          type: 'id';
-          field: 'account';
-          op?: RuleConditionOp;
+          multi?: false;
+          value: string | null;
+          onChange: (value: string) => void;
         }
-    ) &
-      (
-        | {
-            multi: true;
-            value: string[];
-            onChange: (value: string[]) => void;
-          }
-        | {
-            multi?: false;
-            value: string;
-            onChange: (value: string) => void;
-          }
-      ))
+    ))
   | ({
       type: 'saved';
       field: 'saved';

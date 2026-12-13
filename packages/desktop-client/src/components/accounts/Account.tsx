@@ -92,7 +92,10 @@ import { getLiveCell, getLiveQuery } from '#queries/liveStore';
 import { useDispatch, useSelector } from '#redux';
 import type { AppDispatch } from '#redux/store';
 import * as bindings from '#spreadsheet/bindings';
-import { updateNewTransactions } from '#transactions/transactionsSlice';
+import {
+  removeNewTransactions,
+  updateNewTransactions,
+} from '#transactions/transactionsSlice';
 import { clearPendingUndo } from '#undo';
 
 import { AccountEmptyMessage } from './AccountEmptyMessage';
@@ -1254,7 +1257,8 @@ class AccountInternal extends PureComponent<
 
     // No `workingHard` here: the reconciliation banner's own button shows the
     // loading state for this action.
-    await reconciliation.lockTransactions(accountId, date);
+    const lockedIds = await reconciliation.lockTransactions(accountId, date);
+    this.props.dispatch(removeNewTransactions({ ids: lockedIds }));
     await this.refetchTransactions();
   };
 

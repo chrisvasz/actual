@@ -127,7 +127,6 @@
     "jsdom": "^29.1.1",
     "mdast-util-newline-to-break": "^2.0.0",
     "oxc-transform-react": "~0.156.0",
-    "plugins-service": "workspace:*",
     "re-resizable": "^6.11.2",
     "react": "19.3.1",
     "react-aria": "^3.50.0",

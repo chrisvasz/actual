@@ -155,11 +155,7 @@ CRDT (Conflict-free Replicated Data Type) implementation for data synchronizatio
 - Protocol buffers for serialization
 - Core sync logic
 
-#### 7. **plugins-service** (`packages/plugins-service/`)
-
-Service for handling plugins/extensions.
-
-#### 8. **eslint-plugin-actual** (`packages/eslint-plugin-actual/`)
+#### 7. **eslint-plugin-actual** (`packages/eslint-plugin-actual/`)
 
 Custom ESLint rules specific to Actual.
 
@@ -547,7 +543,7 @@ All storage is **SQLite** (file-based via `better-sqlite3`). No external databas
 
 ### Running the app
 
-- `yarn start` builds the plugins-service worker, loot-core browser backend, and starts the Vite dev server on port **3001**.
+- `yarn start` builds the loot-core browser backend and starts the Vite dev server on port **3001**.
 - `yarn start:server-dev` starts both the sync server (port 5006) and the web frontend together.
 - The Vite HMR dev server serves many unbundled modules. In constrained environments, the browser may hit `ERR_INSUFFICIENT_RESOURCES`. If that happens, use `yarn build:browser` followed by serving the built output from `packages/desktop-client/build/` (e.g. with `packages/desktop-client/bin/serve-build.mjs`).
 

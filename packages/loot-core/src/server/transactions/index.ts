@@ -7,7 +7,6 @@ import { batchMessages } from '#server/sync';
 import type { Diff } from '#shared/util';
 import type { PayeeEntity, TransactionEntity } from '#types/models';
 
-import * as rules from './transaction-rules';
 import * as transfer from './transfer';
 
 function idsWithChildren(ids: string[]) {
@@ -39,11 +38,9 @@ export function batchUpdateTransactions({
   added,
   deleted,
   updated,
-  learnCategories = false,
   detectOrphanPayees = true,
   runTransfers = true,
 }: Partial<Diff<TransactionEntity>> & {
-  learnCategories?: boolean;
   detectOrphanPayees?: boolean;
   runTransfers?: boolean;
 }) {
@@ -163,20 +160,6 @@ export function batchUpdateTransactions({
         transfer.onDelete(t);
       }
     });
-  }
-
-  if (learnCategories) {
-    // Analyze any updated categories and update rules to learn from
-    // the user's activity
-    const ids = new Set([
-      ...(added ? added.filter(add => add.category).map(add => add.id) : []),
-      ...(updated
-        ? updated.filter(update => update.category).map(update => update.id)
-        : []),
-    ]);
-    rules.updateCategoryRules(
-      allAdded.concat(allUpdated).filter(trans => ids.has(trans.id)),
-    );
   }
 
   if (detectOrphanPayees) {

@@ -114,7 +114,6 @@ export type ApiHandlers = {
     accountId: APIAccountEntity['id'];
     transactions: Omit<ImportTransactionEntity, 'account'>[];
     runTransfers?: boolean;
-    learnCategories?: boolean;
   }) => Promise<'ok'>;
 
   'api/transactions-get': (arg: {

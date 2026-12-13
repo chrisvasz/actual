@@ -8,7 +8,6 @@ import express from 'express';
 import rateLimit from 'express-rate-limit';
 
 import * as accountApp from './app-account';
-import * as corsApp from './app-cors-proxy';
 import * as syncApp from './app-sync';
 import { createDriveBackup, describeError } from './backup/drive-backup';
 import { createDriveRestore, RestoreError } from './backup/drive-restore';
@@ -56,10 +55,6 @@ app.use(
 
 app.use('/sync', syncApp.handlers);
 app.use('/account', accountApp.handlers);
-
-if (config.get('corsProxy.enabled')) {
-  app.use('/cors-proxy', corsApp.handlers);
-}
 
 app.get('/mode', (req, res) => {
   res.send(config.get('mode'));

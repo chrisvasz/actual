@@ -1,5 +1,3 @@
-import { useCallback } from 'react';
-
 import { popModal } from '#modals/modalsSlice';
 import type { Modal } from '#modals/modalsSlice';
 import { useDispatch, useSelector } from '#redux';
@@ -17,27 +15,13 @@ export function useModalState(): ModalState {
   const isHidden = useSelector(state => state.modals.isHidden);
   const dispatch = useDispatch();
 
-  const popModalCallback = useCallback(() => {
-    dispatch(popModal());
-  }, [dispatch]);
-
   const lastModal = modalStack[modalStack.length - 1];
-  const isActive = useCallback(
-    (name: string) => {
-      if (!lastModal || name === lastModal.name) {
-        return true;
-      }
-
-      return false;
-    },
-    [lastModal],
-  );
 
   return {
-    onClose: popModalCallback,
+    onClose: () => dispatch(popModal()),
     modalStack,
     activeModal: lastModal?.name,
-    isActive,
+    isActive: name => !lastModal || name === lastModal.name,
     isHidden,
   };
 }
