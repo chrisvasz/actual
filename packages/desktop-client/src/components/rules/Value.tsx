@@ -17,26 +17,23 @@ import { useLocale } from '#hooks/useLocale';
 import { usePayees } from '#hooks/usePayees';
 import { getRecurringDescription } from '#util/schedule';
 
-type ValueProps<T> = {
-  value: T;
+import { isBetween } from './ruleDrafts';
+
+type ValueProps = {
+  value: unknown;
   field: unknown;
   valueIsRaw?: boolean;
   inline?: boolean;
-  data?: unknown;
-  describe?: (item: T) => string;
   style?: CSSProperties;
 };
 
-export function Value<T>({
+export function Value({
   value,
   field,
   valueIsRaw,
   inline = false,
-  data: dataProp,
-  // @ts-expect-error fix this later
-  describe = x => x.name,
   style,
-}: ValueProps<T>) {
+}: ValueProps) {
   const format = useFormat();
   const dateFormat = useDateFormat() || 'MM/dd/yyyy';
   const payees = usePayees();
@@ -50,10 +47,6 @@ export function Value<T>({
   const locale = useLocale();
 
   function getData() {
-    if (dataProp) {
-      return dataProp;
-    }
-
     switch (field) {
       case 'payee':
         return payees;
@@ -121,7 +114,7 @@ export function Value<T>({
           if (data && Array.isArray(data)) {
             const item = data.find(item => item.id === value);
             if (item) {
-              return describe(item);
+              return item.name;
             } else {
               return '(deleted)';
             }
@@ -190,10 +183,8 @@ export function Value<T>({
         ]
       </Text>
     );
-    // @ts-expect-error Fix typechecker here
-  } else if (value && value.num1 != null && value.num2 != null) {
+  } else if (isBetween(value) && value.num1 != null && value.num2 != null) {
     // An "in between" type
-    // @ts-expect-error Fix typechecker here
     const { num1, num2 } = value;
     return (
       <Text>

@@ -179,7 +179,8 @@ export function loadRules() {
 
   for (let i = 0; i < rules.length; i++) {
     const desc = rules[i];
-    // These are old stages, can be removed before release
+    // Stages from before rules were open-sourced; very old budgets may
+    // still have them
     if (desc.stage === 'cleanup' || desc.stage === 'modify') {
       desc.stage = 'pre';
     }
@@ -366,51 +367,28 @@ export function runRules(
   // not link new transactions that happen to match.
   const completedScheduleRuleIds = getCompletedScheduleRuleIds();
 
-  for (let i = 0; i < rules.length; i++) {
-    // If there is a scheduleRuleID (meaning this transaction came from a schedule) then exclude rules linked to other schedules.
-    if (scheduleRuleID !== '') {
-      if (rules[i].id === scheduleRuleID) {
-        // bypass condition checking to run the rule even if the transaction date falls outside of the schedule's date range.
-        const changes = rules[i].execActions(finalTrans);
-        finalTrans = Object.assign({}, finalTrans, changes);
-        lastCategoryIdForGroup = refreshCategoryGroupIfChanged(
-          finalTrans,
-          lastCategoryIdForGroup,
-        );
-      } else if (RuleIdsLinkedToSchedules.includes(rules[i].id)) {
-        // skip all other rules that are linked to other schedules.
-        continue;
-      } else {
-        // if a rule is not linked to a schedule, run it.
-        if (rules[i].evalConditions(finalTrans)) {
-          finalTrans = Object.assign(
-            {},
-            finalTrans,
-            rules[i].execActions(finalTrans),
-          );
-        }
-        lastCategoryIdForGroup = refreshCategoryGroupIfChanged(
-          finalTrans,
-          lastCategoryIdForGroup,
-        );
-      }
-    } else if (completedScheduleRuleIds.has(rules[i].id)) {
-      // Completed schedules must not link new transactions.
+  for (const rule of rules) {
+    // A transaction that came from a schedule runs its schedule's rule even
+    // when its date falls outside the schedule's date range, and skips the
+    // rules of other schedules. Any other transaction skips the rules of
+    // completed schedules, which are only kept around for reference.
+    const isOwnScheduleRule =
+      scheduleRuleID !== '' && rule.id === scheduleRuleID;
+    const skip =
+      scheduleRuleID !== ''
+        ? !isOwnScheduleRule && RuleIdsLinkedToSchedules.includes(rule.id)
+        : completedScheduleRuleIds.has(rule.id);
+    if (skip) {
       continue;
-    } else {
-      // if there is no scheduleRuleID then just run all rules.
-      if (rules[i].evalConditions(finalTrans)) {
-        finalTrans = Object.assign(
-          {},
-          finalTrans,
-          rules[i].execActions(finalTrans),
-        );
-      }
-      lastCategoryIdForGroup = refreshCategoryGroupIfChanged(
-        finalTrans,
-        lastCategoryIdForGroup,
-      );
     }
+
+    if (isOwnScheduleRule || rule.evalConditions(finalTrans)) {
+      finalTrans = { ...finalTrans, ...rule.execActions(finalTrans) };
+    }
+    lastCategoryIdForGroup = refreshCategoryGroupIfChanged(
+      finalTrans,
+      lastCategoryIdForGroup,
+    );
   }
 
   const result = finalizeTransactionForRules(finalTrans);

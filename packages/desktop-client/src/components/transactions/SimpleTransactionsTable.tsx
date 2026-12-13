@@ -160,7 +160,7 @@ function TransactionRow({
 
 type SimpleTransactionsTableProps = {
   transactions: readonly TransactionEntity[];
-  renderEmpty: ReactNode;
+  renderEmpty?: ReactNode;
   fields?: string[];
   style?: CSSProperties;
 };

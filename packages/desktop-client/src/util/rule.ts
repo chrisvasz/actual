@@ -1,4 +1,3 @@
-// @ts-strict-ignore
 import type { RuleEntity } from '@actual-app/core/types/models';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -30,7 +29,10 @@ export function getAllocationMethods() {
   };
 }
 
-export function mapField(field, opts?) {
+export function mapField(
+  field: string,
+  opts?: { inflow?: boolean; outflow?: boolean } | null,
+) {
   opts = opts || {};
 
   switch (field) {
@@ -74,7 +76,7 @@ export function mapField(field, opts?) {
   }
 }
 
-export function friendlyOp(op, type?) {
+export function friendlyOp(op: string, type?: string) {
   switch (op) {
     case 'oneOf':
       return 'one of';

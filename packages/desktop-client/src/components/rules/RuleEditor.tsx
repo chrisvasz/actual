@@ -1,5 +1,4 @@
-// @ts-strict-ignore
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 
 import { Button } from '@actual-app/components/button';
@@ -20,51 +19,62 @@ import { View } from '@actual-app/components/view';
 import { send } from '@actual-app/core/platform/client/connection';
 import * as monthUtils from '@actual-app/core/shared/months';
 import { q } from '@actual-app/core/shared/query';
-import {
-  FIELD_TYPES,
-  getFieldError,
-  getValidOps,
-  isValidOp,
-  makeValue,
-  parse,
-  unparse,
-} from '@actual-app/core/shared/rules';
+import { getFieldError, getValidOps } from '@actual-app/core/shared/rules';
 import type { ScheduleStatusType } from '@actual-app/core/shared/schedules';
 import type {
   NewRuleEntity,
-  RuleActionEntity,
+  RuleConditionOp,
   RuleEntity,
+  ScheduleEntity,
+  TransactionEntity,
 } from '@actual-app/core/types/models';
 import { css } from '@emotion/css';
 import { v4 as uuidv4 } from 'uuid';
 
-import { TagMultiAutocomplete } from '#components/autocomplete/TagMultiAutocomplete';
 import { FinancialText } from '#components/FinancialText';
 import { StatusBadge } from '#components/schedules/StatusBadge';
 import { SimpleTransactionsTable } from '#components/transactions/SimpleTransactionsTable';
-import { BetweenAmountInput } from '#components/util/AmountInput';
-import { BetweenDateInput } from '#components/util/BetweenDateInput';
 import { DisplayId } from '#components/util/DisplayId';
 import { GenericInput } from '#components/util/GenericInput';
 import { useDateFormat } from '#hooks/useDateFormat';
 import { useFormat } from '#hooks/useFormat';
+import type { UseFormatResult } from '#hooks/useFormat';
 import { useSchedules } from '#hooks/useSchedules';
 import { SelectedProvider, useSelected } from '#hooks/useSelected';
 import { aqlQuery } from '#queries/aqlQuery';
 import { disableUndo, enableUndo } from '#undo';
 import { friendlyOp, getAllocationMethods, mapField } from '#util/rule';
 
-function updateValue(array, value, update) {
-  return array.map(v => (v === value ? update() : v));
-}
+import { ConditionValueInput } from './ConditionValueInput';
+import {
+  changeActionOp,
+  changeConditionField,
+  changeConditionOp,
+  changeSetActionField,
+  fromActionDraft,
+  fromConditionDraft,
+  isRecurConfig,
+  makeSetActionDraft,
+  newConditionDraft,
+  toActionDraft,
+  toConditionDraft,
+} from './ruleDrafts';
+import type {
+  ActionDraft,
+  ConditionDraft,
+  ConditionFieldChoice,
+  EditableActionOp,
+  RuleField,
+  SplitAmountActionDraft,
+} from './ruleDrafts';
+import { SetValueInput } from './SetValueInput';
 
-function applyErrors(array, errorsArray) {
-  return array.map((item, i) => {
-    return { ...item, error: errorsArray[i] };
-  });
-}
+type ActionSplit = { id: string; actions: ActionDraft[] };
 
-function getTransactionFields(conditions, actions) {
+function getTransactionFields(
+  conditions: ConditionDraft[],
+  actions: ActionDraft[],
+): string[] {
   const fields = ['date'];
 
   if (conditions.find(c => c.field === 'imported_payee')) {
@@ -73,13 +83,30 @@ function getTransactionFields(conditions, actions) {
 
   fields.push('payee');
 
-  if (actions.find(a => a.field === 'category')) {
+  // Notes actions change the notes field
+  const actionFields = actions.flatMap(a => {
+    if (a.op === 'set') {
+      return [a.field];
+    }
+    if (a.op === 'prepend-notes' || a.op === 'append-notes') {
+      return ['notes'];
+    }
+    return [];
+  });
+  const firstActionField =
+    actions.length > 0 &&
+    actionFields.length > 0 &&
+    actions[0].op !== 'set-split-amount' &&
+    actions[0].op !== 'link-schedule'
+      ? actionFields[0]
+      : undefined;
+  if (actionFields.includes('category')) {
     fields.push('category');
   } else if (
-    actions.length > 0 &&
-    !['payee', 'date', 'amount'].includes(actions[0].field)
+    firstActionField &&
+    !['payee', 'date', 'amount'].includes(firstActionField)
   ) {
-    fields.push(actions[0].field);
+    fields.push(firstActionField);
   }
 
   fields.push('amount');
@@ -121,8 +148,8 @@ type OpSelectProps<T extends string> = {
   type?: string;
   style?: CSSProperties;
   value: T;
-  formatOp?: (op: string, type: string) => string;
-  onChange: (name: string, value: T) => void;
+  formatOp?: (op: T, type?: string) => string;
+  onChange: (name: 'op', value: T) => void;
 };
 
 export function OpSelect<T extends string>({
@@ -133,38 +160,32 @@ export function OpSelect<T extends string>({
   formatOp = friendlyOp,
   onChange,
 }: OpSelectProps<T>) {
-  const opOptions = useMemo(() => {
-    const options = ops
-      // We don't support the `contains`, `doesNotContain`, `matches` operators
-      // for the id type rules yet
-      // TODO: Add matches op support for payees, accounts, categories.
-      .filter(op =>
-        type === 'id'
-          ? ![
-              'contains',
-              'matches',
-              'doesNotContain',
-              'hasTags',
-              'hasAnyTag',
-            ].includes(op)
-          : true,
-      )
-      .map(op => [op, formatOp(op, type)]);
+  const options: Array<readonly [T, string] | typeof Menu.line> = ops
+    // We don't support the `contains`, `doesNotContain`, `matches` operators
+    // for the id type rules yet
+    // TODO: Add matches op support for payees, accounts, categories.
+    .filter(op =>
+      type === 'id'
+        ? ![
+            'contains',
+            'matches',
+            'doesNotContain',
+            'hasTags',
+            'hasAnyTag',
+          ].includes(op)
+        : true,
+    )
+    .map(op => [op, formatOp(op, type)] as const);
 
-    if (type === 'string' || type === 'id') {
-      // @ts-expect-error fix this
-      options.splice(Math.ceil(options.length / 2), 0, Menu.line);
-    }
-
-    return options;
-  }, [formatOp, ops, type]);
+  if (type === 'string' || type === 'id') {
+    options.splice(Math.ceil(options.length / 2), 0, Menu.line);
+  }
 
   return (
     <View data-testid="op-select">
       <Select
         bare
-        // @ts-expect-error fix this
-        options={opOptions}
+        options={options}
         value={value}
         onChange={value => onChange('op', value)}
         style={style}
@@ -173,34 +194,38 @@ export function OpSelect<T extends string>({
   );
 }
 
+type AllocationMethod = SplitAmountActionDraft['options']['method'];
+
 type SplitAmountMethodSelectProps = {
-  options: [string, string][];
   style?: CSSProperties;
-  value: string;
-  onChange: (name: string, value: string) => void;
+  value: AllocationMethod;
+  onChange: (value: AllocationMethod) => void;
 };
 function SplitAmountMethodSelect({
-  options,
   style,
   value,
   onChange,
 }: SplitAmountMethodSelectProps) {
+  const methods = getAllocationMethods();
+  const options = (Object.keys(methods) as AllocationMethod[]).map(
+    method => [method, methods[method]] as const,
+  );
   return (
     <View
       style={{ color: theme.pageTextPositive, ...style }}
       data-testid="field-select"
     >
-      <Select
-        bare
-        options={options}
-        value={value}
-        onChange={value => onChange('method', value)}
-      />
+      <Select bare options={options} value={value} onChange={onChange} />
     </View>
   );
 }
 
-function EditorButtons({ onAdd, onDelete }) {
+type EditorButtonsProps = {
+  onAdd?: () => void;
+  onDelete?: (() => void) | null;
+};
+
+function EditorButtons({ onAdd, onDelete }: EditorButtonsProps) {
   return (
     <>
       {onDelete && (
@@ -227,7 +252,7 @@ function EditorButtons({ onAdd, onDelete }) {
   );
 }
 
-function FieldError({ type }) {
+function FieldError({ type }: { type: string }) {
   return (
     <Text
       style={{
@@ -242,7 +267,13 @@ function FieldError({ type }) {
   );
 }
 
-function Editor({ error, style, children }) {
+type EditorProps = {
+  error?: string | null;
+  style?: CSSProperties;
+  children: ReactNode;
+};
+
+function Editor({ error, style, children }: EditorProps) {
   return (
     <View style={style} data-testid="editor-row">
       <SpaceBetween gap={5} style={{ alignItems: 'center' }}>
@@ -253,6 +284,16 @@ function Editor({ error, style, children }) {
   );
 }
 
+type ConditionEditorProps = {
+  ops: RuleConditionOp[];
+  condition: ConditionDraft;
+  editorStyle?: CSSProperties;
+  isSchedule: boolean;
+  onChange: (condition: ConditionDraft) => void;
+  onDelete: () => void;
+  onAdd: () => void;
+};
+
 function ConditionEditor({
   ops,
   condition,
@@ -261,31 +302,10 @@ function ConditionEditor({
   onChange,
   onDelete,
   onAdd,
-}) {
-  const {
-    field: originalField,
-    op,
-    value,
-    type,
-    options,
-    error,
-    inputKey,
-  } = condition;
-  const dateFormat = useDateFormat() || 'MM/dd/yyyy';
+}: ConditionEditorProps) {
+  const { op, type, options, error } = condition;
 
-  const translatedConditions = useMemo(() => {
-    const retValue = [...conditionFields];
-
-    if (retValue && retValue.length > 0) {
-      retValue.forEach(field => {
-        field[1] = mapField(field[0]);
-      });
-    }
-
-    return retValue;
-  }, []);
-
-  let field = originalField;
+  let field: ConditionFieldChoice = condition.field;
   if (field === 'amount' && options) {
     if (options.inflow) {
       field = 'amount-inflow';
@@ -294,58 +314,23 @@ function ConditionEditor({
     }
   }
 
-  let valueEditor;
-  if (type === 'number' && op === 'isbetween') {
-    valueEditor = (
-      <BetweenAmountInput
-        key={inputKey}
-        defaultValue={value}
-        onChange={v => onChange('value', v)}
-      />
-    );
-  } else if (type === 'date' && op === 'isbetween') {
-    valueEditor = (
-      <BetweenDateInput
-        key={inputKey}
-        value={value}
-        dateFormat={dateFormat}
-        onChange={v => onChange('value', v)}
-      />
-    );
-  } else if (type === 'string' && (op === 'hasTags' || op === 'hasAnyTag')) {
-    valueEditor = (
-      <TagMultiAutocomplete
-        key={inputKey}
-        value={value ?? ''}
-        setValue={(value: string) => onChange('value', value)}
-      />
-    );
-  } else {
-    valueEditor = (
-      <GenericInput
-        key={inputKey}
-        field={field}
-        type={type}
-        value={value ?? ''}
-        op={op}
-        multi={op === 'oneOf' || op === 'notOneOf'}
-        onChange={v => onChange('value', v)}
-        numberFormatType="currency"
-      />
-    );
-  }
-
   return (
     <Editor style={editorStyle} error={error}>
       <FieldSelect
-        // @ts-expect-error fix this
-        fields={translatedConditions}
+        fields={conditionFields}
         value={field}
-        onChange={value => onChange('field', value)}
+        onChange={value => onChange(changeConditionField(condition, value))}
       />
-      <OpSelect ops={ops} value={op} type={type} onChange={onChange} />
+      <OpSelect
+        ops={ops}
+        value={op}
+        type={type}
+        onChange={(_, value) => onChange(changeConditionOp(condition, value))}
+      />
 
-      <View style={{ flex: 1, minWidth: 80 }}>{valueEditor}</View>
+      <View style={{ flex: 1, minWidth: 80 }}>
+        <ConditionValueInput condition={condition} onChange={onChange} />
+      </View>
 
       <SpaceBetween direction="horizontal" gap={0}>
         <EditorButtons
@@ -357,7 +342,10 @@ function ConditionEditor({
   );
 }
 
-function formatAmount(amount, format) {
+function formatAmount(
+  amount: ScheduleEntity['_amount'] | null,
+  format: UseFormatResult,
+) {
   if (!amount) {
     return format(0, 'financial');
   } else if (typeof amount === 'number') {
@@ -370,13 +358,10 @@ function formatAmount(amount, format) {
   }
 }
 
-function ScheduleDescription({ id }) {
+function ScheduleDescription({ id }: { id: ScheduleEntity['id'] }) {
   const dateFormat = useDateFormat() || 'MM/dd/yyyy';
   const format = useFormat();
-  const scheduleQuery = useMemo(
-    () => q('schedules').filter({ id }).select('*'),
-    [id],
-  );
+  const scheduleQuery = q('schedules').filter({ id }).select('*');
   const {
     schedules,
     statusLabels,
@@ -389,7 +374,8 @@ function ScheduleDescription({ id }) {
 
   const [schedule] = schedules;
 
-  if (schedule && schedules.length === 0) {
+  // The schedule was deleted
+  if (!schedule) {
     return <View style={{ flex: 1 }}>{id}</View>;
   }
 
@@ -437,36 +423,46 @@ function ScheduleDescription({ id }) {
   );
 }
 
-function getActionFields() {
-  return [
-    'category',
-    'payee',
-    'notes',
-    'cleared',
-    'account',
-    'date',
-    'amount',
-  ].map(field => [field, mapField(field)]);
+type SetActionField = Extract<
+  RuleField,
+  'category' | 'payee' | 'notes' | 'cleared' | 'account' | 'date' | 'amount'
+>;
+
+const actionFields: SetActionField[] = [
+  'category',
+  'payee',
+  'notes',
+  'cleared',
+  'account',
+  'date',
+  'amount',
+];
+
+function getActionFields(): [SetActionField, string][] {
+  return actionFields.map(field => [field, mapField(field)]);
 }
-const parentOnlyFields = ['amount', 'cleared', 'account', 'date'];
-function getSplitActionFields() {
+const parentOnlyFields: SetActionField[] = [
+  'amount',
+  'cleared',
+  'account',
+  'date',
+];
+function getSplitActionFields(): [SetActionField, string][] {
   return getActionFields().filter(
     ([field]) => !parentOnlyFields.includes(field),
   );
 }
-function getAllocationMethodOptions() {
-  return Object.entries(getAllocationMethods());
-}
+
+const editableActionOps: EditableActionOp[] = [
+  'set',
+  'prepend-notes',
+  'append-notes',
+];
 
 type ActionEditorProps = {
-  action: RuleActionEntity & {
-    field: string;
-    type: string;
-    error: unknown;
-    inputKey?: string;
-  };
-  editorStyle: CSSProperties;
-  onChange: (name: string, value: unknown) => void;
+  action: ActionDraft;
+  editorStyle?: CSSProperties;
+  onChange: (action: ActionDraft) => void;
   onDelete: () => void;
   onAdd: () => void;
 };
@@ -477,56 +473,31 @@ function ActionEditor({
   onDelete,
   onAdd,
 }: ActionEditorProps) {
-  const {
-    field,
-    op,
-    value,
-    type,
-    error,
-    inputKey = 'initial',
-    // @ts-expect-error fix this
-    options,
-  } = action;
-
-  const fields = options?.splitIndex
-    ? getSplitActionFields()
-    : getActionFields();
-
   return (
-    <Editor style={editorStyle} error={error}>
-      {op === 'set' ? (
+    <Editor style={editorStyle} error={action.error}>
+      {action.op === 'set' ? (
         <>
           <OpSelect
-            ops={['set', 'prepend-notes', 'append-notes']}
-            value={op}
-            onChange={onChange}
+            ops={editableActionOps}
+            value={action.op}
+            onChange={(_, op) => onChange(changeActionOp(action, op))}
           />
 
-          <FieldSelect
-            // @ts-expect-error fix this
-            fields={fields}
-            value={field}
-            onChange={value => onChange('field', value)}
+          <FieldSelect<RuleField>
+            fields={
+              action.options?.splitIndex
+                ? getSplitActionFields()
+                : getActionFields()
+            }
+            value={action.field}
+            onChange={field => onChange(changeSetActionField(action, field))}
           />
 
           <View style={{ flex: 1 }}>
-            <GenericInput
-              key={inputKey}
-              // @ts-expect-error fix this
-              field={field}
-              // @ts-expect-error fix this
-              type={type}
-              // @ts-expect-error fix this
-              op={op}
-              // @ts-expect-error fix this
-              value={value}
-              onChange={v => onChange('value', v)}
-              numberFormatType="currency"
-              inputStyle={{ height: 30 }}
-            />
+            <SetValueInput action={action} onChange={onChange} />
           </View>
         </>
-      ) : op === 'set-split-amount' ? (
+      ) : action.op === 'set-split-amount' ? (
         <>
           <View
             style={{
@@ -539,34 +510,40 @@ function ActionEditor({
           </View>
 
           <SplitAmountMethodSelect
-            options={getAllocationMethodOptions()}
-            value={options.method}
-            onChange={onChange}
+            value={action.options.method}
+            onChange={method =>
+              onChange({
+                ...action,
+                options: { ...action.options, method },
+                // A remainder split has no value; the others start from the
+                // zero their input shows
+                value: method === 'remainder' ? null : (action.value ?? 0),
+              })
+            }
           />
 
           <View
             style={{
               flex: 1,
-              minWidth: options.method === 'fixed-percent' ? 45 : 70,
+              minWidth: action.options.method === 'fixed-percent' ? 45 : 70,
             }}
           >
-            {options.method !== 'remainder' ? (
+            {action.options.method !== 'remainder' ? (
               <GenericInput
-                key={inputKey}
-                // @ts-expect-error fix this
-                field={field}
-                op={op}
+                key={action.inputKey}
                 type="number"
                 numberFormatType={
-                  options.method === 'fixed-percent' ? 'percentage' : 'currency'
+                  action.options.method === 'fixed-percent'
+                    ? 'percentage'
+                    : 'currency'
                 }
-                value={value}
-                onChange={v => onChange('value', v)}
+                value={action.value ?? 0}
+                onChange={value => onChange({ ...action, value })}
               />
             ) : null}
           </View>
         </>
-      ) : op === 'link-schedule' ? (
+      ) : action.op === 'link-schedule' ? (
         <>
           <View
             style={{
@@ -574,38 +551,38 @@ function ActionEditor({
               color: theme.pageTextPositive,
             }}
           >
-            {friendlyOp(op)}
+            {friendlyOp(action.op)}
           </View>
-          <ScheduleDescription id={value || null} />
+          <ScheduleDescription id={action.value} />
         </>
-      ) : op === 'prepend-notes' || op === 'append-notes' ? (
+      ) : (
         <>
           <OpSelect
-            ops={['set', 'prepend-notes', 'append-notes']}
-            value={op}
-            onChange={onChange}
+            ops={editableActionOps}
+            value={action.op}
+            onChange={(_, op) => onChange(changeActionOp(action, op))}
           />
 
           <View style={{ flex: 1 }}>
             <GenericInput
-              key={inputKey}
-              // @ts-expect-error fix this
-              field={field}
+              key={action.inputKey}
               type="string"
-              op={op}
-              value={value}
-              onChange={v => onChange('value', v)}
+              value={action.value}
+              onChange={value => onChange({ ...action, value })}
             />
           </View>
         </>
-      ) : null}
+      )}
 
       <SpaceBetween gap={0} style={{ flexShrink: 0 }}>
         <EditorButtons
           onAdd={onAdd}
           onDelete={
-            (op === 'set' || op === 'prepend-notes' || op === 'append-notes') &&
-            onDelete
+            action.op === 'set' ||
+            action.op === 'prepend-notes' ||
+            action.op === 'append-notes'
+              ? onDelete
+              : null
           }
         />
       </SpaceBetween>
@@ -665,9 +642,13 @@ function StageButton({
   );
 }
 
-function newInput(item) {
-  return { ...item, inputKey: uuidv4() };
-}
+type ConditionsListProps = {
+  conditionsOp: NewRuleEntity['conditionsOp'];
+  conditions: ConditionDraft[];
+  editorStyle?: CSSProperties;
+  isSchedule: boolean;
+  onChangeConditions: (conditions: ConditionDraft[]) => void;
+};
 
 function ConditionsList({
   conditionsOp,
@@ -675,18 +656,14 @@ function ConditionsList({
   editorStyle,
   isSchedule,
   onChangeConditions,
-}) {
-  function addCondition(index) {
-    if (conditionFields && conditionFields.length > 0) {
-      conditionFields.forEach(field => {
-        field[1] = mapField(field[0]);
-      });
-    }
-
+}: ConditionsListProps) {
+  function addCondition(index: number) {
     // (remove the inflow and outflow pseudo-fields since they'd be a pain to get right)
     let fields = conditionFields
       .map(f => f[0])
-      .filter(f => f !== 'amount-inflow' && f !== 'amount-outflow');
+      .filter(
+        (f): f is RuleField => f !== 'amount-inflow' && f !== 'amount-outflow',
+      );
 
     // suggest a sensible next field: the same if 'or' or different if 'and'
     if (conditions.length && conditionsOp === 'or') {
@@ -696,16 +673,10 @@ function ConditionsList({
         f => !conditions.some(c => c.field.includes(f) || f.includes(c.field)),
       );
     }
-    const field = fields[0] || 'payee';
+    const field: RuleField = fields[0] || 'payee';
 
     const copy = [...conditions];
-    copy.splice(index + 1, 0, {
-      type: FIELD_TYPES.get(field),
-      field,
-      op: 'is',
-      value: null,
-      inputKey: uuidv4(),
-    });
+    copy.splice(index + 1, 0, newConditionDraft(field));
     onChangeConditions(copy);
   }
 
@@ -713,102 +684,12 @@ function ConditionsList({
     addCondition(-1);
   }
 
-  function removeCondition(cond) {
+  function removeCondition(cond: ConditionDraft) {
     onChangeConditions(conditions.filter(c => c !== cond));
   }
 
-  function updateCondition(cond, field, value) {
-    onChangeConditions(
-      updateValue(conditions, cond, () => {
-        if (field === 'field') {
-          const newCond = { field: value };
-
-          if (value === 'amount-inflow') {
-            newCond.field = 'amount';
-            // @ts-expect-error fix this
-            newCond.options = { inflow: true };
-          } else if (value === 'amount-outflow') {
-            newCond.field = 'amount';
-            // @ts-expect-error fix this
-            newCond.options = { outflow: true };
-          }
-
-          // @ts-expect-error fix this
-          newCond.type = FIELD_TYPES.get(newCond.field);
-
-          const prevType = FIELD_TYPES.get(cond.field);
-          if (
-            (prevType === 'string' || prevType === 'number') &&
-            // @ts-expect-error fix this
-            prevType === newCond.type &&
-            cond.op !== 'isbetween' &&
-            isValidOp(newCond.field, cond.op)
-          ) {
-            // Don't clear the value & op if the type is string/number and
-            // the type hasn't changed
-            // @ts-expect-error fix this
-            newCond.op = cond.op;
-            return newInput(makeValue(cond.value, newCond));
-          } else {
-            // @ts-expect-error fix this
-            newCond.op = getValidOps(newCond.field)[0];
-            return newInput(makeValue(null, newCond));
-          }
-        } else if (field === 'op') {
-          const op = value;
-
-          // Switching between oneOf and other operators is a
-          // special-case. It changes the input type, so we need to
-          // clear the value
-          if (
-            cond.op !== 'oneOf' &&
-            cond.op !== 'notOneOf' &&
-            (op === 'oneOf' || op === 'notOneOf')
-          ) {
-            return newInput(
-              makeValue(cond.value != null ? [cond.value] : [], {
-                ...cond,
-                op: value,
-              }),
-            );
-          } else if (
-            (cond.op === 'oneOf' || cond.op === 'notOneOf') &&
-            op !== 'oneOf' &&
-            op !== 'notOneOf'
-          ) {
-            return newInput(
-              makeValue(cond.value.length > 0 ? cond.value[0] : null, {
-                ...cond,
-                op: value,
-              }),
-            );
-          } else if (cond.op !== 'isbetween' && op === 'isbetween') {
-            // TODO: I don't think we need `makeValue` anymore. It
-            // tries to parse the value as a float and we had to
-            // special-case isbetween. I don't know why we need that
-            // behavior and we can probably get rid of `makeValue`
-            return makeValue(
-              {
-                num1: cond.value,
-                num2: cond.value,
-              },
-              { ...cond, op: value },
-            );
-          } else if (cond.op === 'isbetween' && op !== 'isbetween') {
-            return makeValue(cond.value.num1 || 0, {
-              ...cond,
-              op: value,
-            });
-          } else {
-            return { ...cond, op: value };
-          }
-        } else if (field === 'value') {
-          return makeValue(value, cond);
-        }
-
-        return cond;
-      }),
-    );
+  function updateCondition(cond: ConditionDraft, next: ConditionDraft) {
+    onChangeConditions(conditions.map(c => (c === cond ? next : c)));
   }
 
   return conditions.length === 0 ? (
@@ -822,12 +703,9 @@ function ConditionsList({
 
         // Hack for now, these ops should be the only ones available
         // for recurring dates
-        if (cond.type === 'date' && cond.value && cond.value.frequency) {
+        if (cond.type === 'date' && isRecurConfig(cond.value)) {
           ops = ['is', 'isapprox'];
-        } else if (
-          cond.options &&
-          (cond.options.inflow || cond.options.outflow)
-        ) {
+        } else if (cond.options?.inflow || cond.options?.outflow) {
           ops = ops.filter(op => op !== 'isbetween');
         }
 
@@ -838,9 +716,7 @@ function ConditionsList({
               ops={ops}
               condition={cond}
               isSchedule={isSchedule}
-              onChange={(name, value) => {
-                updateCondition(cond, name, value);
-              }}
+              onChange={next => updateCondition(cond, next)}
               onDelete={() => removeCondition(cond)}
               onAdd={() => addCondition(i)}
             />
@@ -851,28 +727,45 @@ function ConditionsList({
   );
 }
 
-const getActions = splits => splits.flatMap(s => s.actions);
-const getUnparsedActions = splits => getActions(splits).map(unparse);
+function getActions(splits: ActionSplit[]) {
+  return splits.flatMap(s => s.actions);
+}
+
+function getSplitIndex(action: ActionDraft): number {
+  return action.op === 'link-schedule' ? 0 : (action.options?.splitIndex ?? 0);
+}
+
+function withSplitIndex(action: ActionDraft, splitIndex: number): ActionDraft {
+  switch (action.op) {
+    case 'link-schedule':
+      return action;
+    case 'set-split-amount':
+      return { ...action, options: { ...action.options, splitIndex } };
+    default:
+      return { ...action, options: { ...action.options, splitIndex } };
+  }
+}
 
 // TODO:
 // * Dont touch child transactions?
 
-const conditionFields = [
-  'imported_payee',
-  'account',
-  'category',
-  'category_group',
-  'date',
-  'payee',
-  'notes',
-  'amount',
-]
-  .map(field => [field, mapField(field)])
-  .concat([
-    ['amount-inflow', mapField('amount', { inflow: true })],
-    ['amount-outflow', mapField('amount', { outflow: true })],
-    ['cleared', mapField('cleared')],
-  ]);
+const conditionFields: [ConditionFieldChoice, string][] = [
+  ...(
+    [
+      'imported_payee',
+      'account',
+      'category',
+      'category_group',
+      'date',
+      'payee',
+      'notes',
+      'amount',
+    ] as const
+  ).map((field): [ConditionFieldChoice, string] => [field, mapField(field)]),
+  ['amount-inflow', mapField('amount', { inflow: true })],
+  ['amount-outflow', mapField('amount', { outflow: true })],
+  ['cleared', mapField('cleared')],
+];
 
 type RuleEditorProps = {
   rule: RuleEntity | NewRuleEntity;
@@ -889,32 +782,28 @@ export function RuleEditor({
   onCancel,
   style,
 }: RuleEditorProps) {
-  const [conditions, setConditions] = useState(
-    defaultRule.conditions.map(parse).map(c => ({ ...c, inputKey: uuidv4() })),
+  const [conditions, setConditions] = useState(() =>
+    defaultRule.conditions.map(toConditionDraft),
   );
-  const [actionSplits, setActionSplits] = useState(() => {
-    const parsedActions = defaultRule.actions.map(parse);
-    return parsedActions.reduce(
+  const [actionSplits, setActionSplits] = useState(() =>
+    defaultRule.actions.map(toActionDraft).reduce<ActionSplit[]>(
       (acc, action) => {
-        const splitIndex = action.options?.splitIndex ?? 0;
+        const splitIndex = getSplitIndex(action);
         acc[splitIndex] = acc[splitIndex] ?? {
           id: uuidv4(),
           actions: [],
         };
-        acc[splitIndex].actions.push({
-          ...action,
-          inputKey: uuidv4(),
-        });
+        acc[splitIndex].actions.push(action);
         return acc;
       },
       // The pre-split group is always there
       [{ id: uuidv4(), actions: [] }],
-    );
-  });
+    ),
+  );
   const [stage, setStage] = useState(defaultRule.stage);
   const [conditionsOp, setConditionsOp] = useState(defaultRule.conditionsOp);
-  const [transactions, setTransactions] = useState([]);
-  const scrollableEl = useRef(undefined);
+  const [transactions, setTransactions] = useState<TransactionEntity[]>([]);
+  const scrollableEl = useRef<HTMLDivElement>(null);
 
   const isSchedule = getActions(actionSplits).some(
     action => action.op === 'link-schedule',
@@ -938,7 +827,7 @@ export function RuleEditor({
     // Run it here
     async function run() {
       const { filters } = await send('make-filters-from-conditions', {
-        conditions: conditions.map(unparse),
+        conditions: conditions.map(fromConditionDraft),
       });
 
       if (filters.length > 0) {
@@ -964,10 +853,11 @@ export function RuleEditor({
     addActionToSplitAfterIndex(0, -1);
   }
 
-  function addActionToSplitAfterIndex(splitIndex, actionIndex) {
-    let newAction;
-    if (splitIndex && !actionSplits[splitIndex]?.actions?.length) {
-      actionSplits[splitIndex] = { id: uuidv4(), actions: [] };
+  function addActionToSplitAfterIndex(splitIndex: number, actionIndex: number) {
+    const split = actionSplits[splitIndex] ?? { id: uuidv4(), actions: [] };
+
+    let newAction: ActionDraft;
+    if (splitIndex && split.actions.length === 0) {
       newAction = {
         op: 'set-split-amount',
         options: { method: 'remainder', splitIndex },
@@ -975,68 +865,45 @@ export function RuleEditor({
         inputKey: uuidv4(),
       };
     } else {
+      const usedFields = split.actions.flatMap(a =>
+        a.op === 'set' ? [a.field] : [],
+      );
       const fieldsArray =
         splitIndex === 0 ? getActionFields() : getSplitActionFields();
-      let fields = fieldsArray.map(f => f[0]);
-      for (const action of actionSplits[splitIndex].actions) {
-        fields = fields.filter(f => f !== action.field);
-      }
-      const field = fields[0] || 'category';
-      newAction = {
-        type: FIELD_TYPES.get(field),
-        field,
-        op: 'set',
-        value: '',
-        options: { splitIndex },
+      const field =
+        fieldsArray.map(f => f[0]).find(f => !usedFields.includes(f)) ||
+        'category';
+      newAction = makeSetActionDraft(field, '', {
         inputKey: uuidv4(),
-      };
+        options: { splitIndex },
+      });
     }
 
-    const actionsCopy = [...actionSplits[splitIndex].actions];
+    const actionsCopy = [...split.actions];
     actionsCopy.splice(actionIndex + 1, 0, newAction);
     const copy = [...actionSplits];
-    copy[splitIndex] = { ...actionSplits[splitIndex], actions: actionsCopy };
+    copy[splitIndex] = { ...split, actions: actionsCopy };
     setActionSplits(copy);
   }
 
-  function onChangeAction(action, field, value) {
+  function onChangeAction(action: ActionDraft, next: ActionDraft) {
     setActionSplits(
       actionSplits.map(({ id, actions }) => ({
         id,
-        actions: updateValue(actions, action, () => {
-          const a = { ...action };
-
-          if (field === 'method') {
-            a.options = { ...a.options, method: value };
-          } else {
-            a[field] = value;
-
-            if (field === 'field') {
-              a.type = FIELD_TYPES.get(a.field);
-              a.value = value === 'date' ? '' : null;
-              return newInput(a);
-            } else if (field === 'op') {
-              a.value = null;
-              a.inputKey = '' + Math.random();
-              return newInput(a);
-            }
-          }
-
-          return a;
-        }),
+        actions: actions.map(a => (a === action ? next : a)),
       })),
     );
   }
 
-  function onChangeStage(stage) {
+  function onChangeStage(stage: NewRuleEntity['stage']) {
     setStage(stage);
   }
 
-  function onChangeConditionsOp(value) {
+  function onChangeConditionsOp(value: NewRuleEntity['conditionsOp']) {
     setConditionsOp(value);
   }
 
-  function onRemoveAction(action) {
+  function onRemoveAction(action: ActionDraft) {
     setActionSplits(splits =>
       splits.map(({ id, actions }) => ({
         id,
@@ -1045,9 +912,9 @@ export function RuleEditor({
     );
   }
 
-  function onRemoveSplit(splitIndexToRemove) {
+  function onRemoveSplit(splitIndexToRemove: number) {
     setActionSplits(splits => {
-      const copy = [];
+      const copy: ActionSplit[] = [];
       splits.forEach(({ id }, index) => {
         if (index === splitIndexToRemove) {
           return;
@@ -1055,7 +922,7 @@ export function RuleEditor({
         copy.push({ id, actions: [] });
       });
       getActions(splits).forEach(action => {
-        const currentSplitIndex = action.options?.splitIndex ?? 0;
+        const currentSplitIndex = getSplitIndex(action);
         if (currentSplitIndex === splitIndexToRemove) {
           return;
         }
@@ -1063,10 +930,7 @@ export function RuleEditor({
           currentSplitIndex > splitIndexToRemove
             ? currentSplitIndex - 1
             : currentSplitIndex;
-        copy[newSplitIndex].actions.push({
-          ...action,
-          options: { ...action.options, splitIndex: newSplitIndex },
-        });
+        copy[newSplitIndex].actions.push(withSplitIndex(action, newSplitIndex));
       });
       return copy;
     });
@@ -1078,7 +942,7 @@ export function RuleEditor({
     );
     void send('rule-apply-actions', {
       transactions: selectedTransactions,
-      actions: getUnparsedActions(actionSplits),
+      actions: getActions(actionSplits).map(fromActionDraft),
     }).then(() => {
       // This makes it refetch the transactions
       setActionSplits([...actionSplits]);
@@ -1090,45 +954,41 @@ export function RuleEditor({
       ...defaultRule,
       stage,
       conditionsOp,
-      conditions: conditions.map(unparse),
-      actions: getUnparsedActions(actionSplits),
+      conditions: conditions.map(fromConditionDraft),
+      actions: getActions(actionSplits).map(fromActionDraft),
     };
 
-    // @ts-expect-error fix this
-    const method = rule.id ? 'rule-update' : 'rule-add';
-    // @ts-expect-error fix this
-    const { error, id: newId } = await send(method, rule);
+    const result =
+      'id' in rule
+        ? await send('rule-update', rule)
+        : await send('rule-add', rule);
 
-    if (error) {
-      // @ts-expect-error fix this
-      if (error.conditionErrors) {
-        // @ts-expect-error fix this
-        setConditions(applyErrors(conditions, error.conditionErrors));
+    if ('error' in result) {
+      const { conditionErrors, actionErrors } = result.error;
+      if (conditionErrors) {
+        setConditions(
+          conditions.map((condition, i) => ({
+            ...condition,
+            error: conditionErrors[i],
+          })),
+        );
       }
 
-      // @ts-expect-error fix this
-      if (error.actionErrors) {
+      if (actionErrors) {
         let usedErrorIdx = 0;
         setActionSplits(
           actionSplits.map(item => ({
             ...item,
             actions: item.actions.map(action => ({
               ...action,
-              // @ts-expect-error fix this
-              error: error.actionErrors[usedErrorIdx++] ?? null,
+              error: actionErrors[usedErrorIdx++] ?? null,
             })),
           })),
         );
       }
     } else {
       // If adding a rule, we got back an id
-      if (newId) {
-        // @ts-expect-error fix this
-        rule.id = newId;
-      }
-
-      // @ts-expect-error fix this
-      originalOnSave?.(rule);
+      originalOnSave?.({ ...rule, id: result.id });
     }
   }
 
@@ -1285,9 +1145,7 @@ export function RuleEditor({
                         <ActionEditor
                           action={action}
                           editorStyle={styles.editorPill}
-                          onChange={(name, value) =>
-                            onChangeAction(action, name, value)
-                          }
+                          onChange={next => onChangeAction(action, next)}
                           onDelete={() => onRemoveAction(action)}
                           onAdd={() =>
                             addActionToSplitAfterIndex(splitIndex, actionIndex)
@@ -1355,7 +1213,6 @@ export function RuleEditor({
             </Button>
           </SpaceBetween>
 
-          {/* @ts-expect-error fix this */}
           <SimpleTransactionsTable
             transactions={transactions}
             fields={getTransactionFields(conditions, getActions(actionSplits))}

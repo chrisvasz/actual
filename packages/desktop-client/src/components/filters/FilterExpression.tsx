@@ -82,7 +82,7 @@ export function FilterExpression<T extends RuleConditionEntity>({
               <Text style={{ color: theme.pageTextPositive }}>
                 {mapField(field, options)}
               </Text>{' '}
-              <Text>{friendlyOp(op, null)}</Text>{' '}
+              <Text>{friendlyOp(op)}</Text>{' '}
               {!['onbudget', 'offbudget'].includes(op?.toLocaleLowerCase()) && (
                 <Value
                   value={value}

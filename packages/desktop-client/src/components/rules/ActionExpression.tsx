@@ -57,17 +57,11 @@ export function ActionExpression({ style, ...props }: ActionExpressionProps) {
   );
 }
 
-function SetActionExpression({
-  op,
-  field,
-  value,
-  options,
-}: SetRuleActionEntity) {
+function SetActionExpression({ op, field, value }: SetRuleActionEntity) {
   return (
     <>
       <Text>{friendlyOp(op)}</Text>{' '}
-      <Text style={valueStyle}>{mapField(field, options)}</Text>{' '}
-      <Text>{'to '}</Text>
+      <Text style={valueStyle}>{mapField(field)}</Text> <Text>{'to '}</Text>
       <Value style={valueStyle} value={value} field={field} />
     </>
   );
