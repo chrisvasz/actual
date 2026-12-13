@@ -176,6 +176,4 @@ export type GlobalPrefsJson = Partial<{
   showNewsFeed?: GlobalPrefs['showNewsFeed'];
 }>;
 
-export type ServerPrefs = Partial<{
-  'flags.plugins': 'true' | 'false';
-}>;
+export type ServerPrefs = Record<string, string>;

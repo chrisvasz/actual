@@ -40,8 +40,7 @@ jobs:
           run "tsconfig project references" yarn check:tsconfig-references &
           run "Lint" yarn lint &
           run "Typecheck" yarn typecheck &
-          run "Unused files, dependencies and exports" \
-            bash -c 'yarn build:plugins-service && yarn knip' &
+          run "Unused files, dependencies and exports" yarn knip &
           wait
           # Runs last: it rewrites packages' dist/ output that typecheck reads,
           # and stages files into public/ while knip loads the vite config
