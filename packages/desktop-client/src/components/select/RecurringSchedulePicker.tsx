@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import {
+  Fragment,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from 'react';
 import type { CSSProperties, Dispatch } from 'react';
 
 import { Button } from '@actual-app/components/button';
@@ -14,6 +21,7 @@ import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import { sendCatch } from '@actual-app/core/platform/client/connection';
 import * as monthUtils from '@actual-app/core/shared/months';
+import { usesLastDayFallback } from '@actual-app/core/shared/schedules';
 import type { RecurConfig, RecurPattern } from '@actual-app/core/types/models';
 import type { WithRequired } from '@actual-app/core/types/util';
 
@@ -244,7 +252,7 @@ function SchedulePreview({
         <Text style={{ fontWeight: 600 }}>Upcoming dates</Text>
         <SpaceBetween gap={20} style={{ marginTop: 10 }}>
           {previewDates.map((d, idx) => (
-            <View key={idx} style={{ flex: 1 }}>
+            <View key={idx} style={{ flex: 1 }} data-vrt-mask>
               <Text>{monthUtils.format(d, dateFormat, locale)}</Text>
               <Text>{monthUtils.format(d, 'EEEE', locale)}</Text>
             </View>
@@ -274,6 +282,14 @@ function validInterval(interval: string | number) {
   return Number.isInteger(intInterval) && intInterval > 0 ? intInterval : 1;
 }
 
+function LastDayFallbackHint({ style }: { style: CSSProperties }) {
+  return (
+    <Text style={{ color: theme.pageTextLight, ...style }}>
+      Months without this day will use the last day of that month.
+    </Text>
+  );
+}
+
 function MonthlyPatterns({
   config,
   dispatch,
@@ -286,70 +302,76 @@ function MonthlyPatterns({
   return (
     <SpaceBetween direction="vertical" gap={10} style={{ marginTop: 10 }}>
       {config.patterns.map((recurrence, idx) => (
-        <View
-          key={idx}
-          style={{
-            display: 'flex',
-            flexDirection: 'row',
-            width: '100%',
-          }}
-        >
-          <Select
-            options={[
-              [-1, 'Last'],
-              Menu.line,
-              ...DAY_OF_MONTH_OPTIONS.map(opt => [opt, String(opt)] as const),
-            ]}
-            value={recurrence.value}
-            onChange={value =>
-              dispatch({
-                type: 'update-recurrence',
-                recurrence,
-                field: 'value',
-                value: parsePatternValue(value),
-              })
-            }
-            style={{ flex: 1, marginRight: 10 }}
-          />
-          <Select
-            options={[
-              ['day', 'Day'],
-              Menu.line,
-              ...DAY_OF_WEEK_OPTIONS.map(opt => [opt.id, opt.name] as const),
-            ]}
-            value={recurrence.type}
-            onChange={value => {
-              dispatch({
-                type: 'update-recurrence',
-                recurrence,
-                field: 'type',
-                value,
-              });
+        <Fragment key={idx}>
+          <View
+            style={{
+              display: 'flex',
+              flexDirection: 'row',
+              width: '100%',
             }}
-            style={{ flex: 1, marginRight: 10 }}
-          />
-          <Button
-            variant="bare"
-            aria-label="Remove recurrence"
-            style={{ padding: 7 }}
-            onPress={() =>
-              dispatch({
-                type: 'remove-recurrence',
-                recurrence,
-              })
-            }
           >
-            <SvgSubtract style={{ width: 8, height: 8 }} />
-          </Button>
-          <Button
-            variant="bare"
-            aria-label="Add recurrence"
-            style={{ padding: 7, marginLeft: 5 }}
-            onPress={() => dispatch({ type: 'add-recurrence' })}
-          >
-            <SvgAdd style={{ width: 10, height: 10 }} />
-          </Button>
-        </View>
+            <Select
+              options={[
+                [-1, 'Last'],
+                Menu.line,
+                ...DAY_OF_MONTH_OPTIONS.map(opt => [opt, String(opt)] as const),
+              ]}
+              value={recurrence.value}
+              onChange={value =>
+                dispatch({
+                  type: 'update-recurrence',
+                  recurrence,
+                  field: 'value',
+                  value: parsePatternValue(value),
+                })
+              }
+              style={{ flex: 1, marginRight: 10 }}
+            />
+            <Select
+              options={[
+                ['day', 'Day'],
+                Menu.line,
+                ...DAY_OF_WEEK_OPTIONS.map(opt => [opt.id, opt.name] as const),
+              ]}
+              value={recurrence.type}
+              onChange={value => {
+                dispatch({
+                  type: 'update-recurrence',
+                  recurrence,
+                  field: 'type',
+                  value,
+                });
+              }}
+              style={{ flex: 1, marginRight: 10 }}
+            />
+            <Button
+              variant="bare"
+              aria-label="Remove recurrence"
+              style={{ padding: 7 }}
+              onPress={() =>
+                dispatch({
+                  type: 'remove-recurrence',
+                  recurrence,
+                })
+              }
+            >
+              <SvgSubtract style={{ width: 8, height: 8 }} />
+            </Button>
+            <Button
+              variant="bare"
+              aria-label="Add recurrence"
+              style={{ padding: 7, marginLeft: 5 }}
+              onPress={() => dispatch({ type: 'add-recurrence' })}
+            >
+              <SvgAdd style={{ width: 10, height: 10 }} />
+            </Button>
+          </View>
+          {recurrence.type === 'day' &&
+            recurrence.value >= 29 &&
+            usesLastDayFallback(unparseConfig(config)) && (
+              <LastDayFallbackHint style={{ marginTop: -5 }} />
+            )}
+        </Fragment>
       ))}
     </SpaceBetween>
   );
@@ -488,6 +510,11 @@ function RecurringScheduleTooltip({
         ) : null}
       </SpaceBetween>
       {config.frequency === 'monthly' &&
+        (config.patterns == null || config.patterns.length === 0) &&
+        usesLastDayFallback(unparseConfig(config)) && (
+          <LastDayFallbackHint style={{ marginTop: 5 }} />
+        )}
+      {config.frequency === 'monthly' &&
         config.patterns &&
         config.patterns.length > 0 && (
           <MonthlyPatterns config={config} dispatch={dispatch} />
@@ -599,6 +626,7 @@ export function RecurringSchedulePicker({
     <View>
       <Button
         ref={triggerRef}
+        data-testid="recurring-picker-trigger"
         style={{ textAlign: 'left', ...buttonStyle }}
         onPress={() => setIsOpen(true)}
       >

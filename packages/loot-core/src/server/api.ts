@@ -94,7 +94,7 @@ async function validateMonth(month) {
 
   if (!IMPORT_MODE) {
     const { start, end } = await handlers['get-budget-bounds']();
-    const range = monthUtils.range(start, end);
+    const range = monthUtils.rangeInclusive(start, end);
     if (!range.includes(month)) {
       throw APIError('No budget exists for month: ' + month);
     }
@@ -377,7 +377,7 @@ handlers['api/query'] = async function ({ query }) {
 handlers['api/budget-months'] = async function () {
   checkFileOpen();
   const { start, end } = await handlers['get-budget-bounds']();
-  return monthUtils.range(start, end);
+  return monthUtils.rangeInclusive(start, end);
 };
 
 handlers['api/budget-month'] = async function ({ month }) {
@@ -947,7 +947,8 @@ handlers['api/schedule-update'] = withMutation(async function ({
       case 'name': {
         const newName = String(value);
         const { data: existing } = aqlQuery(
-          q('schedules').filter({ name: newName }).select('*'),
+          q('schedules').filter({ name: ':name' }).select('*'),
+          { name: newName },
         );
         if (!existing || existing.length === 0 || existing[0].id === sched.id) {
           sched.name = newName;
@@ -1076,7 +1077,11 @@ handlers['api/get-id-by-name'] = async function ({ type, name }) {
     throw APIError('Provide a valid type');
   }
 
-  const { data } = aqlQuery(q(type).filter({ name }).select('*'));
+  // Pass the name as a parameter so one starting with $ or : isn't read as
+  // a field reference or a named parameter.
+  const { data } = aqlQuery(q(type).filter({ name: ':name' }).select('*'), {
+    name,
+  });
 
   if (!data || data.length === 0) {
     throw APIError(`Not found: ${type} with name ${name}`);

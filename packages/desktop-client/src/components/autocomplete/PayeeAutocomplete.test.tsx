@@ -231,3 +231,88 @@ describe('PayeeAutocomplete escape', () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 });
+
+describe('PayeeAutocomplete keyboard highlight', () => {
+  // A transfer payee comes first in `payees` but the list draws it last, in
+  // its own section, so list order and drawn order differ.
+  const transferPayee: PayeeEntity = {
+    id: 'transfer-id',
+    name: 'Test',
+    favorite: false,
+    transfer_acct: accounts[0].id,
+  };
+  const testA = makePayee('Test A');
+  const testB = makePayee('Test B');
+
+  test.each([
+    [1, 'Test A-payee-item', testA.id],
+    [2, 'Test B-payee-item', testB.id],
+    [3, 'Test-payee-item', transferPayee.id],
+  ])(
+    'ArrowDown %i time(s) then Tab takes the highlighted row',
+    async (arrowDowns, row, id) => {
+      const onUpdate = vi.fn();
+      render(
+        <TestProviders>
+          <PayeeAutocomplete
+            type="single"
+            value={testB.id}
+            embedded={false}
+            payees={[transferPayee, testA, testB]}
+            accounts={accounts}
+            onUpdate={onUpdate}
+            onSelect={vi.fn()}
+          />
+        </TestProviders>,
+      );
+
+      await userEvent.click(screen.getByRole('textbox'));
+      for (let i = 0; i < arrowDowns; i++) {
+        await userEvent.keyboard('{ArrowDown}');
+      }
+      const highlighted = document
+        .querySelector('[data-highlighted]')
+        ?.getAttribute('data-testid');
+      await userEvent.keyboard('{Tab}');
+      await waitForAutocomplete();
+
+      // A table saves the value last reported through onUpdate on Tab.
+      expect(highlighted).toBe(row);
+      expect(onUpdate.mock.calls.at(-1)?.[0]).toBe(id);
+    },
+  );
+});
+
+describe('PayeeAutocomplete typing then Tab', () => {
+  test('takes the highlighted row when a favorite is drawn above the best match', async () => {
+    // Typing "Test" ranks "Test" above "Test X", but the favorite "Test X"
+    // is drawn first and so is the highlighted row.
+    const favorite = makePayee('Test X', { favorite: true });
+    const plain = makePayee('Test');
+    const onUpdate = vi.fn();
+    render(
+      <TestProviders>
+        <PayeeAutocomplete
+          type="single"
+          value={null}
+          embedded={false}
+          payees={[plain, favorite]}
+          accounts={accounts}
+          onUpdate={onUpdate}
+          onSelect={vi.fn()}
+        />
+      </TestProviders>,
+    );
+
+    await userEvent.click(screen.getByRole('textbox'));
+    await userEvent.keyboard('Test');
+    const highlighted = document
+      .querySelector('[data-highlighted]')
+      ?.getAttribute('data-testid');
+    await userEvent.keyboard('{Tab}');
+    await waitForAutocomplete();
+
+    expect(highlighted).toBe('Test X-payee-item');
+    expect(onUpdate.mock.calls.at(-1)?.[0]).toBe(favorite.id);
+  });
+});

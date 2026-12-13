@@ -110,6 +110,25 @@ function determineItemType(item: PayeeEntity, isFavorite: boolean): ItemTypes {
   }
 }
 
+const DRAWN_ORDER: Record<ItemTypes | 'new', number> = {
+  new: 0,
+  favorite_payee: 1,
+  payee: 2,
+  account: 3,
+};
+
+// PayeeList draws its items in groups (create, favorites, payees, transfers),
+// and the highlighted index counts drawn rows. Return the suggestions in that
+// same order so every lookup by index (Tab, Enter, the highlight) agrees.
+// The sort is stable, so each group keeps its match ranking.
+function inDrawnOrder(items: PayeeAutocompleteItem[]) {
+  return [...items].sort(
+    (a, b) =>
+      DRAWN_ORDER[a.id === 'new' ? 'new' : a.itemType] -
+      DRAWN_ORDER[b.id === 'new' ? 'new' : b.itemType],
+  );
+}
+
 function PayeeList({
   items,
   getItemProps,
@@ -126,54 +145,28 @@ function PayeeList({
   // entered
 
   const { newPayee, favoritePayees, payees, transferPayees } = useMemo(() => {
-    let currentIndex = 0;
-    const result = items.reduce(
-      (acc, item) => {
-        if (item.id === 'new') {
-          acc.newPayee = { ...item };
-        } else if (item.itemType === 'favorite_payee') {
-          acc.favoritePayees.push({ ...item });
-        } else if (item.itemType === 'payee') {
-          acc.payees.push({ ...item });
-        } else if (item.itemType === 'account') {
-          acc.transferPayees.push({ ...item });
-        }
-        return acc;
-      },
-      {
-        newPayee: null as PayeeAutocompleteItem | null,
-        favoritePayees: [] as Array<PayeeAutocompleteItem>,
-        payees: [] as Array<PayeeAutocompleteItem>,
-        transferPayees: [] as Array<PayeeAutocompleteItem>,
-      },
-    );
-
-    // assign indexes in render order
-    const newPayeeWithIndex = result.newPayee
-      ? { ...result.newPayee, highlightedIndex: currentIndex++ }
-      : null;
-
-    const favoritePayeesWithIndex = result.favoritePayees.map(item => ({
-      ...item,
-      highlightedIndex: currentIndex++,
-    }));
-
-    const payeesWithIndex = result.payees.map(item => ({
-      ...item,
-      highlightedIndex: currentIndex++,
-    }));
-
-    const transferPayeesWithIndex = result.transferPayees.map(item => ({
-      ...item,
-      highlightedIndex: currentIndex++,
-    }));
-
-    return {
-      newPayee: newPayeeWithIndex,
-      favoritePayees: favoritePayeesWithIndex,
-      payees: payeesWithIndex,
-      transferPayees: transferPayeesWithIndex,
+    // Items arrive in drawn order (see inDrawnOrder), so an item's position
+    // is the highlighted index Downshift gives its row.
+    type IndexedItem = PayeeAutocompleteItem & { highlightedIndex: number };
+    const result = {
+      newPayee: null as IndexedItem | null,
+      favoritePayees: [] as IndexedItem[],
+      payees: [] as IndexedItem[],
+      transferPayees: [] as IndexedItem[],
     };
+    items.forEach((item, highlightedIndex) => {
+      const indexed = { ...item, highlightedIndex };
+      if (item.id === 'new') {
+        result.newPayee = indexed;
+      } else if (item.itemType === 'favorite_payee') {
+        result.favoritePayees.push(indexed);
+      } else if (item.itemType === 'payee') {
+        result.payees.push(indexed);
+      } else if (item.itemType === 'account') {
+        result.transferPayees.push(indexed);
+      }
+    });
+    return result;
   }, [items]);
 
   // We limit the number of payees shown to 100.
@@ -404,10 +397,10 @@ export function PayeeAutocomplete({
         !firstFiltered.transfer_acct
       ) {
         // Exact match found, remove the 'Create payee' option.
-        return results.slice(1);
+        return inDrawnOrder(results.slice(1));
       }
     }
-    return results;
+    return inDrawnOrder(results);
   };
 
   return (

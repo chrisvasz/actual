@@ -31,6 +31,7 @@ import {
   parseDate,
   subDays,
 } from '#shared/months';
+import { escapeAqlString } from '#shared/query';
 import { getApproxNumberThreshold, sortNumbers } from '#shared/rules';
 import { extractTagsForFilter } from '#shared/tags';
 import { ungroupTransaction } from '#shared/transactions';
@@ -523,6 +524,12 @@ export function conditionsToAQL(
       field = 'category.group';
     }
 
+    // Tag conditions build their own regex from the value.
+    if (!['hasTags', 'hasAnyTag'].includes(op)) {
+      const escape = v => (typeof v === 'string' ? escapeAqlString(v) : v);
+      value = Array.isArray(value) ? value.map(escape) : escape(value);
+    }
+
     const apply = (field, aqlOp, value) => {
       if (type === 'number') {
         if (options) {
@@ -682,7 +689,10 @@ export function conditionsToAQL(
           $and: tagValues.map(v => {
             const escapedTag = v
               .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-              .replace(/\\\$/g, '[$]'); // Use '[$]' instead of '\$' so AQL string unescaping doesn't turn it into a bare '$' end-of-string anchor
+              // AQL unescapes `\$` and `\:`, so a character class is needed
+              // for a literal `$` or `:`.
+              .replace(/\\\$/g, '[$]')
+              .replace(/:/g, '[:]');
             const pattern = `(?<!#)${escapedTag}([\\s#]|$)`;
             return apply(field, '$regexp', pattern);
           }),
@@ -698,7 +708,10 @@ export function conditionsToAQL(
           $or: tagValues.map(v => {
             const escapedTag = v
               .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-              .replace(/\\\$/g, '[$]'); // Use '[$]' instead of '\$' so AQL string unescaping doesn't turn it into a bare '$' end-of-string anchor
+              // AQL unescapes `\$` and `\:`, so a character class is needed
+              // for a literal `$` or `:`.
+              .replace(/\\\$/g, '[$]')
+              .replace(/:/g, '[:]');
             const pattern = `(?<!#)${escapedTag}([\\s#]|$)`;
             return apply(field, '$regexp', pattern);
           }),
