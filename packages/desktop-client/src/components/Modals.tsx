@@ -31,7 +31,7 @@ import { DuplicateFileModal } from './modals/manager/DuplicateFileModal';
 import { ImportActualModal } from './modals/manager/ImportActualModal';
 import { ManageRulesModal } from './modals/ManageRulesModal';
 import { MergeUnusedPayeesModal } from './modals/MergeUnusedPayeesModal';
-import { NewCategoryModal } from './modals/NewCategoryModal';
+import { NewAccountGroupModal } from './modals/NewAccountGroupModal';
 import { OutOfSyncMigrationsModal } from './modals/OutOfSyncMigrationsModal';
 import { PayeeAutocompleteModal } from './modals/PayeeAutocompleteModal';
 import { TransactionTableColumnsModal } from './modals/TransactionTableColumnsModal';
@@ -71,7 +71,10 @@ export function Modals() {
           return <ImportTransactionsModal key={key} {...modal.options} />;
 
         case 'add-local-account':
-          return <CreateLocalAccountModal key={key} />;
+          return <CreateLocalAccountModal key={key} {...modal.options} />;
+
+        case 'new-account-group':
+          return <NewAccountGroupModal key={key} />;
 
         case 'account-groups':
           return <AccountGroupsModal key={key} {...modal.options} />;
@@ -142,9 +145,6 @@ export function Modals() {
 
         case 'payee-category-learning':
           return <CategoryLearning key={key} />;
-
-        case 'new-category':
-          return <NewCategoryModal key={key} {...modal.options} />;
 
         case 'schedule-edit':
           return <ScheduleEditModal key={key} {...modal.options} />;

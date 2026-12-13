@@ -1,5 +1,3 @@
-import { theme } from '@actual-app/components/theme';
-import { spacing } from '@actual-app/components/tokens';
 import { View } from '@actual-app/components/view';
 
 import { useGlobalPref } from '#hooks/useGlobalPref';
@@ -26,7 +24,7 @@ export function Sidebar() {
       <View
         role="navigation"
         aria-label="Sidebar"
-        style={{ flex: 1, minHeight: 0 }}
+        style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}
       >
         <SidebarHeader>
           {!sidebar.alwaysFloats && (
@@ -35,15 +33,6 @@ export function Sidebar() {
         </SidebarHeader>
 
         <PrimaryNav />
-
-        <View
-          style={{
-            height: 1,
-            margin: `${spacing.sm}px ${spacing.md}px`,
-            backgroundColor: theme.sidebarBorder,
-            flexShrink: 0,
-          }}
-        />
 
         <AccountsSection />
 

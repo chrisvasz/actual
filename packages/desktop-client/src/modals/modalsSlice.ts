@@ -3,6 +3,7 @@ import { readSync } from '@actual-app/core/platform/client/live-reads';
 import type { File } from '@actual-app/core/types/file';
 import type {
   AccountEntity,
+  AccountGroupEntity,
   CategoryEntity,
   CategoryGroupEntity,
   NewRuleEntity,
@@ -43,6 +44,13 @@ export type Modal =
     }
   | {
       name: 'add-local-account';
+      options?: {
+        accountGroupId?: AccountGroupEntity['id'];
+        offBudget?: boolean;
+      };
+    }
+  | {
+      name: 'new-account-group';
     }
   | {
       name: 'account-groups';
@@ -237,13 +245,6 @@ export type Modal =
     }
   | {
       name: 'schedule-posts-offline-notification';
-    }
-  | {
-      name: 'new-category';
-      options: {
-        onValidate?: (value: string) => string | null;
-        onSubmit: (value: string) => Promise<void>;
-      };
     }
   | {
       name: 'confirm-transaction-edit';

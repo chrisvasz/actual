@@ -60,6 +60,11 @@
   --color-sidebarItemAccentSelected: var(--palette-purple500);
   --color-sidebarItemBackgroundSelected: var(--palette-purple100);
   --color-sidebarItemText: var(--palette-navy800);
+  --color-sidebarItemTextSubdued: color-mix(
+    in srgb,
+    var(--color-sidebarItemText) 80%,
+    var(--color-sidebarBackground)
+  );
   --color-sidebarItemTextUpdated: var(--color-sidebarItemText);
   --color-sidebarItemTextSelected: var(--palette-purple600);
   --color-sidebarHeaderText: var(--palette-gray700);

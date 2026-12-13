@@ -22,7 +22,7 @@ import { css } from '@emotion/css';
 import { useDeleteAccountGroup, useUpdateAccountGroup } from '#account-groups';
 import { useContextMenu } from '#hooks/useContextMenu';
 import { usePendingValue } from '#hooks/usePendingValue';
-import { pushModal } from '#modals/modalsSlice';
+import { pushModal, replaceModal } from '#modals/modalsSlice';
 import { useDispatch } from '#redux';
 import * as bindings from '#spreadsheet/bindings';
 
@@ -31,7 +31,7 @@ import { CollapseChevron } from './CollapseChevron';
 import { CountPill } from './CountPill';
 import { DragHandle } from './DragHandle';
 import { SidebarBalance } from './SidebarBalance';
-import { dropZoneStyle, groupLabelStyle } from './styles';
+import { dropZoneStyle, focusRingStyle, groupLabelStyle } from './styles';
 import { treeKeys } from './treeKeys';
 import { useSidebarBalanceMode } from './useSidebarBalanceMode';
 
@@ -61,6 +61,22 @@ export function AccountGroupHeader({
   useContextMenu({
     triggerRef: { current: rowElement },
     items: [
+      {
+        name: 'account-group-add-account',
+        text: 'Add account',
+        onClick: () =>
+          dispatch(
+            replaceModal({
+              modal: {
+                name: 'add-local-account',
+                options: {
+                  accountGroupId: group.id,
+                  offBudget: side === 'off',
+                },
+              },
+            }),
+          ),
+      },
       {
         name: 'account-group-rename',
         text: 'Rename group',
@@ -103,20 +119,23 @@ export function AccountGroupHeader({
       })}
     >
       <TreeItemContent>
-        {({ isExpanded }) => (
+        {({ isExpanded, isHovered, isFocusVisible }) => (
           <View
             className={css({
               flexDirection: 'row',
               alignItems: 'center',
               gap: spacing.xs,
               paddingBlock: spacing.xs,
-              paddingLeft: spacing.xs,
+              // Indented one step under its section, so loose accounts line
+              // up with group names.
+              paddingLeft: spacing.xs + spacing.sm,
               paddingRight: spacing.sm,
               borderRadius: radius.sm,
               cursor: 'pointer',
-              '[data-hovered] > &, [data-focus-visible] > &': {
+              ...((isHovered || isFocusVisible) && {
                 backgroundColor: theme.sidebarItemBackgroundHover,
-              },
+              }),
+              ...(isFocusVisible && focusRingStyle),
             })}
           >
             <Button
@@ -171,7 +190,11 @@ export function AccountGroupHeader({
                     side === 'off',
                     balanceMode,
                   )}
-                  style={{ fontSize: 11, color: groupLabelStyle.color }}
+                  style={{
+                    fontSize: 11,
+                    fontWeight: groupLabelStyle.fontWeight,
+                    color: groupLabelStyle.color,
+                  }}
                 />
               </>
             )}

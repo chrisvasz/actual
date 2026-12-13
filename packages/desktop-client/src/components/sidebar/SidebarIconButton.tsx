@@ -2,7 +2,7 @@ import type { ComponentProps, ComponentType, SVGProps } from 'react';
 
 import { Button } from '@actual-app/components/button';
 import { theme } from '@actual-app/components/theme';
-import { radius } from '@actual-app/components/tokens';
+import { radius, spacing } from '@actual-app/components/tokens';
 import { css } from '@emotion/css';
 
 import { aboveStretchedLinkStyle } from './styles';
@@ -12,7 +12,7 @@ type SidebarIconButtonProps = {
     | ComponentType<SVGProps<SVGElement>>
     | ComponentType<SVGProps<SVGSVGElement>>;
   label: string;
-  onPress: ComponentProps<typeof Button>['onPress'];
+  onPress?: ComponentProps<typeof Button>['onPress'];
 };
 
 export function SidebarIconButton({
@@ -29,6 +29,11 @@ export function SidebarIconButton({
         ...aboveStretchedLinkStyle,
         color: theme.sidebarTextSubdued,
         backgroundColor: 'transparent',
+        // Its menu is open
+        '&[aria-expanded="true"]': {
+          color: theme.sidebarItemTextSelected,
+          backgroundColor: theme.sidebarControlBackground,
+        },
         '&[data-hovered], &[data-focus-visible]': {
           backgroundColor: 'transparent',
           color: theme.sidebarItemTextSelected,
@@ -38,8 +43,9 @@ export function SidebarIconButton({
         },
       })}
       style={{
-        width: 18,
-        height: 18,
+        width: 24,
+        height: 24,
+        marginBlock: -spacing.xxs,
         padding: 0,
         borderRadius: radius.sm,
       }}

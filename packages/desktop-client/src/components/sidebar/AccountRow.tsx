@@ -24,6 +24,7 @@ import { isTouchDevice } from '#util/isTouchDevice';
 
 import { DragHandle } from './DragHandle';
 import { SidebarBalance } from './SidebarBalance';
+import { focusRingStyle } from './styles';
 import { treeKeys } from './treeKeys';
 import { useSidebarBalanceMode } from './useSidebarBalanceMode';
 
@@ -130,11 +131,12 @@ export function AccountRow({ account, isClosed }: AccountRowProps) {
             ? theme.sidebarItemBackgroundSelected
             : theme.sidebarItemBackgroundHover,
         },
+        '&[data-focus-visible]': focusRingStyle,
         '&[data-dragging]': { opacity: 0.5 },
       })}
     >
       <TreeItemContent>
-        {({ level }) => (
+        {({ level, isHovered, isFocusVisible }) => (
           <View
             style={{
               flexDirection: 'row',
@@ -142,9 +144,8 @@ export function AccountRow({ account, isClosed }: AccountRowProps) {
               gap: spacing.xs,
               paddingBlock: spacing.xs,
               paddingRight: spacing.sm,
-              paddingLeft: level > 1 ? spacing.xs + spacing.sm : spacing.xs,
+              paddingLeft: spacing.xs + spacing.sm * level,
               fontSize: 13,
-              textDecoration: isClosed ? 'line-through' : 'none',
             }}
           >
             <View style={{ width: spacing.lg, flexShrink: 0 }} />
@@ -199,7 +200,16 @@ export function AccountRow({ account, isClosed }: AccountRowProps) {
               colorNegative
               style={{
                 fontSize: 12,
-                color: 'inherit',
+                // Balances sit a step quieter than names, except on a row
+                // that is closed, updated, selected, hovered or focused.
+                color:
+                  isClosed ||
+                  isUpdated ||
+                  isActive ||
+                  isHovered ||
+                  isFocusVisible
+                    ? 'inherit'
+                    : theme.sidebarItemTextSubdued,
                 marginLeft: spacing.xs,
               }}
             />
