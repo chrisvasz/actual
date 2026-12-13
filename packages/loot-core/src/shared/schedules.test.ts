@@ -626,6 +626,7 @@ describe('schedules', () => {
       byDayOfMonth?: number[];
       byMonthOfYear?: number[];
       byDayOfWeek?: [string, number][];
+      end?: Date;
     };
 
     function dayConfig(
@@ -1011,6 +1012,29 @@ describe('schedules', () => {
         expect(rules[0].byMonthOfYear).toBeUndefined();
         expect(rules[0].byDayOfWeek).toEqual([['FR', 1]]);
         expect(usesLastDayFallback(config)).toBe(false);
+      });
+
+      it('gives the same combined end on a repeat build, unaffected by changes to the last result', () => {
+        const config = {
+          frequency: 'monthly',
+          start: '2024-01-30',
+          endMode: 'after_n_occurrences',
+          endOccurrences: 5,
+          patterns: [{ value: 30, type: 'day' }],
+        } as RecurConfig;
+        const first = recurConfigToRSchedule(config) as MonthlyRule[];
+        const firstEnd = first[0].end?.getTime();
+        first[0].end?.setFullYear(2000);
+
+        const second = recurConfigToRSchedule(config) as MonthlyRule[];
+        expect(second[0].end?.getTime()).toBe(firstEnd);
+        expect(second[1].end?.getTime()).toBe(firstEnd);
+
+        const longer = recurConfigToRSchedule({
+          ...config,
+          endOccurrences: 6,
+        }) as MonthlyRule[];
+        expect(longer[0].end?.getTime()).toBeGreaterThan(firstEnd ?? 0);
       });
 
       it('adds a short-month fallback rule for days >= 29', () => {

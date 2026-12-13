@@ -110,6 +110,25 @@ function determineItemType(item: PayeeEntity, isFavorite: boolean): ItemTypes {
   }
 }
 
+const DRAWN_ORDER: Record<ItemTypes | 'new', number> = {
+  new: 0,
+  favorite_payee: 1,
+  payee: 2,
+  account: 3,
+};
+
+// PayeeList draws its items in groups (create, favorites, payees, transfers),
+// and the highlighted index counts drawn rows. Return the suggestions in that
+// same order so every lookup by index (Tab, Enter, the highlight) agrees.
+// The sort is stable, so each group keeps its match ranking.
+function inDrawnOrder(items: PayeeAutocompleteItem[]) {
+  return [...items].sort(
+    (a, b) =>
+      DRAWN_ORDER[a.id === 'new' ? 'new' : a.itemType] -
+      DRAWN_ORDER[b.id === 'new' ? 'new' : b.itemType],
+  );
+}
+
 function PayeeList({
   items,
   getItemProps,
@@ -404,10 +423,10 @@ export function PayeeAutocomplete({
         !firstFiltered.transfer_acct
       ) {
         // Exact match found, remove the 'Create payee' option.
-        return results.slice(1);
+        return inDrawnOrder(results.slice(1));
       }
     }
-    return results;
+    return inDrawnOrder(results);
   };
 
   return (

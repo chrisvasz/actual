@@ -282,3 +282,37 @@ describe('PayeeAutocomplete keyboard highlight', () => {
     },
   );
 });
+
+describe('PayeeAutocomplete typing then Tab', () => {
+  test('takes the highlighted row when a favorite is drawn above the best match', async () => {
+    // Typing "Test" ranks "Test" above "Test X", but the favorite "Test X"
+    // is drawn first and so is the highlighted row.
+    const favorite = makePayee('Test X', { favorite: true });
+    const plain = makePayee('Test');
+    const onUpdate = vi.fn();
+    render(
+      <TestProviders>
+        <PayeeAutocomplete
+          type="single"
+          value={null}
+          embedded={false}
+          payees={[plain, favorite]}
+          accounts={accounts}
+          onUpdate={onUpdate}
+          onSelect={vi.fn()}
+        />
+      </TestProviders>,
+    );
+
+    await userEvent.click(screen.getByRole('textbox'));
+    await userEvent.keyboard('Test');
+    const highlighted = document
+      .querySelector('[data-highlighted]')
+      ?.getAttribute('data-testid');
+    await userEvent.keyboard('{Tab}');
+    await waitForAutocomplete();
+
+    expect(highlighted).toBe('Test X-payee-item');
+    expect(onUpdate.mock.calls.at(-1)?.[0]).toBe(favorite.id);
+  });
+});

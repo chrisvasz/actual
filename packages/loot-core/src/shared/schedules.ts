@@ -268,23 +268,50 @@ function withCombinedOccurrenceEnd(
   config,
   rules: ScheduleRuleOptions[],
 ): ScheduleRuleOptions[] {
-  const schedule = new RSchedule({
-    rrules: rules.map(rule => ({ ...rule, count: undefined })),
-  });
-
-  const occurrences = schedule
-    .occurrences({
-      start: monthUtils.parseDate(config.start),
-      take: config.endOccurrences,
-    })
-    .toArray();
-
-  const end = occurrences[occurrences.length - 1]?.date;
-  if (!end) {
+  const rrules = rules.map(rule => ({ ...rule, count: undefined }));
+  const endTime = getCombinedOccurrenceEndTime(
+    rrules,
+    config.start,
+    config.endOccurrences,
+  );
+  if (endTime == null) {
     return rules;
   }
 
-  return rules.map(rule => ({ ...rule, count: undefined, end }));
+  return rrules.map(rule => ({ ...rule, end: new Date(endTime) }));
+}
+
+// Finding the end walks every occurrence, and schedules are turned into rules
+// over and over (each next-date lookup builds them again), so remember recent
+// answers. The result depends only on the rules, start and count, which make
+// up the key, so an edited schedule simply misses.
+const COMBINED_END_CACHE_SIZE = 100;
+const combinedEndCache = new Map<string, number | null>();
+
+function getCombinedOccurrenceEndTime(
+  rrules: ScheduleRuleOptions[],
+  start: string,
+  take: number,
+): number | null {
+  const key = JSON.stringify([rrules, start, take]);
+  const cached = combinedEndCache.get(key);
+  if (cached !== undefined) {
+    // Re-insert so the least recently used entry is the one evicted
+    combinedEndCache.delete(key);
+    combinedEndCache.set(key, cached);
+    return cached;
+  }
+
+  const occurrences = new RSchedule({ rrules })
+    .occurrences({ start: monthUtils.parseDate(start), take })
+    .toArray();
+  const endTime = occurrences[occurrences.length - 1]?.date.getTime() ?? null;
+
+  combinedEndCache.set(key, endTime);
+  if (combinedEndCache.size > COMBINED_END_CACHE_SIZE) {
+    combinedEndCache.delete(combinedEndCache.keys().next().value);
+  }
+  return endTime;
 }
 
 export function recurConfigToRSchedule(config) {
