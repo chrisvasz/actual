@@ -33,7 +33,6 @@ import type { DropPosition } from '#hooks/useDragDrop';
 import { useNavigate } from '#hooks/useNavigate';
 import { useSyncedPref } from '#hooks/useSyncedPref';
 import { pushModal } from '#modals/modalsSlice';
-import { addNotification } from '#notifications/notificationsSlice';
 import { useDispatch } from '#redux';
 
 import { applyRulesToTransaction } from './applyRulesToTransaction';
@@ -281,19 +280,6 @@ export function TransactionList({
     ) => {
       const afterRules = await send('rules-run', { transaction });
 
-      // Show formula errors if any
-      if (afterRules._ruleErrors && afterRules._ruleErrors.length > 0) {
-        dispatch(
-          addNotification({
-            notification: {
-              type: 'error',
-              message: `Formula errors in rules:\n${afterRules._ruleErrors.join('\n')}`,
-              sticky: true,
-            },
-          }),
-        );
-      }
-
       return applyRulesToTransaction(
         transaction,
         afterRules,
@@ -301,7 +287,7 @@ export function TransactionList({
         clearedFields,
       );
     },
-    [dispatch],
+    [],
   );
 
   const onManagePayees = useCallback(

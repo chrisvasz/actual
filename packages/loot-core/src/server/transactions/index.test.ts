@@ -38,7 +38,6 @@ describe('batchUpdateTransactions', () => {
     expect(result.deleted.map(transaction => transaction.id)).toEqual([
       'to-delete',
     ]);
-    expect(result.errors).toEqual([]);
 
     const remaining = db.all<{ id: string; amount: number }>(
       'SELECT id, amount FROM v_transactions_internal WHERE tombstone = 0 ORDER BY id',

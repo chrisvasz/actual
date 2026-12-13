@@ -5,7 +5,6 @@ import type { BudgetHandlers } from '#server/budget/app';
 import type { BudgetFileHandlers } from '#server/budgetfiles/app';
 import type { EncryptionHandlers } from '#server/encryption/app';
 import type { FiltersHandlers } from '#server/filters/app';
-import type { FormulasHandlers } from '#server/formulas/app';
 import type { NotesHandlers } from '#server/notes/app';
 import type { PayeesHandlers } from '#server/payees/app';
 import type { PoliciesHandlers } from '#server/policies/app';
@@ -24,7 +23,6 @@ export type Handlers = {} & ServerHandlers &
   ApiHandlers &
   BudgetHandlers &
   FiltersHandlers &
-  FormulasHandlers &
   NotesHandlers &
   PreferencesHandlers &
   RulesHandlers &

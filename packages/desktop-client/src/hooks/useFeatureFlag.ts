@@ -3,10 +3,7 @@ import type { FeatureFlag } from '@actual-app/core/types/prefs';
 import { useSyncedPref } from './useSyncedPref';
 
 const DEFAULT_FEATURE_FLAG_STATE: Record<FeatureFlag, boolean> = {
-  actionTemplating: false,
-  formulaMode: false,
   currency: false,
-  customThemes: false,
 };
 
 export function useFeatureFlag(name: FeatureFlag): boolean {

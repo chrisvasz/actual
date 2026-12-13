@@ -8,10 +8,7 @@ import {
   SvgDelete,
   SvgSubtract,
 } from '@actual-app/components/icons/v0';
-import {
-  SvgCode,
-  SvgInformationOutline,
-} from '@actual-app/components/icons/v1';
+import { SvgInformationOutline } from '@actual-app/components/icons/v1';
 import { Menu } from '@actual-app/components/menu';
 import { Select } from '@actual-app/components/select';
 import { SpaceBetween } from '@actual-app/components/space-between';
@@ -50,17 +47,12 @@ import { BetweenDateInput } from '#components/util/BetweenDateInput';
 import { DisplayId } from '#components/util/DisplayId';
 import { GenericInput } from '#components/util/GenericInput';
 import { useDateFormat } from '#hooks/useDateFormat';
-import { useFeatureFlag } from '#hooks/useFeatureFlag';
 import { useFormat } from '#hooks/useFormat';
 import { useSchedules } from '#hooks/useSchedules';
 import { SelectedProvider, useSelected } from '#hooks/useSelected';
-import { addNotification } from '#notifications/notificationsSlice';
 import { aqlQuery } from '#queries/aqlQuery';
-import { useDispatch } from '#redux';
 import { disableUndo, enableUndo } from '#undo';
 import { friendlyOp, getAllocationMethods, mapField } from '#util/rule';
-
-import { FormulaActionEditor } from './FormulaActionEditor';
 
 function updateValue(array, value, update) {
   return array.map(v => (v === value ? update() : v));
@@ -463,8 +455,8 @@ function getSplitActionFields() {
     ([field]) => !parentOnlyFields.includes(field),
   );
 }
-function getAllocationMethodOptions(isFormulaEnabled = false) {
-  return Object.entries(getAllocationMethods(isFormulaEnabled));
+function getAllocationMethodOptions() {
+  return Object.entries(getAllocationMethods());
 }
 
 type ActionEditorProps = {
@@ -475,11 +467,7 @@ type ActionEditorProps = {
     inputKey?: string;
   };
   editorStyle: CSSProperties;
-  onChange: (
-    name: string,
-    value: unknown,
-    extraOptions?: Record<string, unknown>,
-  ) => void;
+  onChange: (name: string, value: unknown) => void;
   onDelete: () => void;
   onAdd: () => void;
 };
@@ -501,21 +489,9 @@ function ActionEditor({
     options,
   } = action;
 
-  const templated = options?.template !== undefined;
-  const hasFormula = options?.formula !== undefined;
-
-  // Even if the feature flag is disabled, we still want to be able to turn off templating
-  const actionTemplating = useFeatureFlag('actionTemplating');
-  const formulaMode = useFeatureFlag('formulaMode');
-  const isTemplatingEnabled = actionTemplating || templated;
-  const isFormulaEnabled = formulaMode || hasFormula;
-
   const fields = (
     options?.splitIndex ? getSplitActionFields() : getActionFields()
-  ).filter(
-    ([s]) =>
-      actionTemplating || formulaMode || !s.includes('_name') || field === s,
-  );
+  ).filter(([s]) => !s.includes('_name') || field === s);
 
   return (
     <Editor style={editorStyle} error={error}>
@@ -535,93 +511,21 @@ function ActionEditor({
           />
 
           <View style={{ flex: 1 }}>
-            <View style={{ flex: 1 }}>
-              {hasFormula ? (
-                <FormulaActionEditor
-                  value={options?.formula || ''}
-                  onChange={v => onChange('formula', v, { formula: true })}
-                />
-              ) : (
-                <GenericInput
-                  key={inputKey}
-                  // @ts-expect-error fix this
-                  field={field}
-                  // @ts-expect-error fix this
-                  type={templated ? 'string' : type}
-                  // @ts-expect-error fix this
-                  op={op}
-                  // @ts-expect-error fix this
-                  value={options?.template ?? value}
-                  onChange={v => onChange('value', v)}
-                  numberFormatType="currency"
-                  inputStyle={{ height: 30 }}
-                />
-              )}
-            </View>
-            {templated && (
-              <Text
-                style={{
-                  ...styles.smallText,
-                  color: theme.warningText,
-                  marginTop: 3,
-                }}
-              >
-                Templating is deprecated and will be removed in a future
-                release. Switch this action to a formula instead.
-              </Text>
-            )}
+            <GenericInput
+              key={inputKey}
+              // @ts-expect-error fix this
+              field={field}
+              // @ts-expect-error fix this
+              type={type}
+              // @ts-expect-error fix this
+              op={op}
+              // @ts-expect-error fix this
+              value={value}
+              onChange={v => onChange('value', v)}
+              numberFormatType="currency"
+              inputStyle={{ height: 30 }}
+            />
           </View>
-          {/*Due to that these fields have id's as value it is not helpful to have templating here*/}
-          {isFormulaEnabled &&
-            ['payee', 'category', 'account'].indexOf(field) === -1 && (
-              <Button
-                variant="bare"
-                isDisabled={templated}
-                style={{
-                  padding: 5,
-                  backgroundColor: hasFormula
-                    ? theme.buttonPrimaryBackground
-                    : undefined,
-                  height: 24,
-                  width: 24,
-                }}
-                aria-label={hasFormula ? 'Disable formula' : 'Enable formula'}
-                onPress={() =>
-                  hasFormula
-                    ? onChange('formula', undefined)
-                    : onChange('formula', options.formula || value || '=')
-                }
-              >
-                <span
-                  style={{
-                    fontSize: 14,
-                    fontFamily: 'serif',
-                    textAlign: 'center',
-                  }}
-                >
-                  ƒ
-                </span>
-              </Button>
-            )}
-          {isTemplatingEnabled &&
-            ['payee', 'category', 'account'].indexOf(field) === -1 && (
-              <Button
-                variant="bare"
-                isDisabled={hasFormula}
-                style={{
-                  padding: 5,
-                  backgroundColor: templated
-                    ? theme.buttonPrimaryBackground
-                    : undefined,
-                }}
-                aria-label={
-                  templated ? 'Disable templating' : 'Enable templating'
-                }
-                onPress={() => onChange('template', !templated)}
-              >
-                <SvgCode style={{ width: 12, height: 12, color: 'inherit' }} />
-              </Button>
-            )}
         </>
       ) : op === 'set-split-amount' ? (
         <>
@@ -636,7 +540,7 @@ function ActionEditor({
           </View>
 
           <SplitAmountMethodSelect
-            options={getAllocationMethodOptions(isFormulaEnabled)}
+            options={getAllocationMethodOptions()}
             value={options.method}
             onChange={onChange}
           />
@@ -647,12 +551,7 @@ function ActionEditor({
               minWidth: options.method === 'fixed-percent' ? 45 : 70,
             }}
           >
-            {options.method === 'formula' ? (
-              <FormulaActionEditor
-                value={options?.formula || '='}
-                onChange={v => onChange('formula', v, { formula: true })}
-              />
-            ) : options.method !== 'remainder' ? (
+            {options.method !== 'remainder' ? (
               <GenericInput
                 key={inputKey}
                 // @ts-expect-error fix this
@@ -667,32 +566,6 @@ function ActionEditor({
               />
             ) : null}
           </View>
-          {options.method === 'formula' && (
-            <View
-              style={{
-                padding: 5,
-                backgroundColor: theme.buttonPrimaryBackground,
-                height: 24,
-                width: 24,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderRadius: 4,
-              }}
-              aria-label="Formula mode indicator"
-              role="img"
-            >
-              <span
-                style={{
-                  fontSize: 14,
-                  fontFamily: 'serif',
-                  textAlign: 'center',
-                }}
-              >
-                ƒ
-              </span>
-            </View>
-          )}
         </>
       ) : op === 'link-schedule' ? (
         <>
@@ -1052,7 +925,6 @@ export function RuleEditor({
   const [stage, setStage] = useState(defaultRule.stage);
   const [conditionsOp, setConditionsOp] = useState(defaultRule.conditionsOp);
   const [transactions, setTransactions] = useState([]);
-  const dispatch = useDispatch();
   const scrollableEl = useRef(undefined);
 
   const isSchedule = getActions(actionSplits).some(
@@ -1063,7 +935,7 @@ export function RuleEditor({
     // Disable undo while this modal is open
     disableUndo();
     return () => enableUndo();
-  }, [dispatch]);
+  }, []);
 
   useEffect(() => {
     // Flash the scrollbar
@@ -1138,7 +1010,7 @@ export function RuleEditor({
     setActionSplits(copy);
   }
 
-  function onChangeAction(action, field, value, extraOptions?) {
+  function onChangeAction(action, field, value) {
     setActionSplits(
       actionSplits.map(({ id, actions }) => ({
         id,
@@ -1147,54 +1019,16 @@ export function RuleEditor({
 
           if (field === 'method') {
             a.options = { ...a.options, method: value };
-          } else if (field === 'template') {
-            if (value) {
-              a.options = { ...a.options, template: a.value };
-            } else {
-              a.options = { ...a.options, template: undefined };
-              if (a.type !== 'string') a.value = null;
-            }
-          } else if (field === 'formula') {
-            if (value === undefined) {
-              // Disable formula mode
-              a.options = { ...a.options, formula: undefined };
-              if (a.type !== 'string') a.value = null;
-            } else {
-              // Keep formula mode; allow empty string while editing
-              a.options = { ...a.options, formula: String(value) };
-            }
           } else {
-            // Handle formula updates
-            if (extraOptions?.formula && a.options?.formula !== undefined) {
-              // Only update formula, not the value field
-              a.options = {
-                ...a.options,
-                formula: value,
-              };
-            } else if (a.options?.template !== undefined) {
-              // Only update template, not the value field
-              a.options = {
-                ...a.options,
-                template: value,
-              };
-            } else {
-              // Normal value update
-              a[field] = value;
-            }
+            a[field] = value;
 
             if (field === 'field') {
               a.type = FIELD_TYPES.get(a.field);
               a.value = value === 'date' ? '' : null;
-              a.options = {
-                ...a.options,
-                template: undefined,
-                formula: undefined,
-              };
               return newInput(a);
             } else if (field === 'op') {
               a.value = null;
               a.inputKey = '' + Math.random();
-              a.options = { ...a.options, template: undefined };
               return newInput(a);
             }
           }
@@ -1256,18 +1090,8 @@ export function RuleEditor({
     void send('rule-apply-actions', {
       transactions: selectedTransactions,
       actions: getUnparsedActions(actionSplits),
-    }).then(content => {
+    }).then(() => {
       // This makes it refetch the transactions
-      content.errors.forEach(error => {
-        dispatch(
-          addNotification({
-            notification: {
-              type: 'error',
-              message: error,
-            },
-          }),
-        );
-      });
       setActionSplits([...actionSplits]);
     });
   }
@@ -1472,8 +1296,8 @@ export function RuleEditor({
                         <ActionEditor
                           action={action}
                           editorStyle={styles.editorPill}
-                          onChange={(name, value, extraOptions) =>
-                            onChangeAction(action, name, value, extraOptions)
+                          onChange={(name, value) =>
+                            onChangeAction(action, name, value)
                           }
                           onDelete={() => onRemoveAction(action)}
                           onAdd={() =>

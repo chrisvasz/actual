@@ -71,19 +71,7 @@ function SetActionExpression({
       <Text>{friendlyOp(op)}</Text>{' '}
       <Text style={valueStyle}>{mapField(field, options)}</Text>{' '}
       <Text>{'to '}</Text>
-      {options?.formula ? (
-        <>
-          <Text>{'formula '}</Text>
-          <Text style={valueStyle}>{options.formula}</Text>
-        </>
-      ) : options?.template ? (
-        <>
-          <Text>{'template '}</Text>
-          <Text style={valueStyle}>{options.template}</Text>
-        </>
-      ) : (
-        <Value style={valueStyle} value={value} field={field} />
-      )}
+      <Value style={valueStyle} value={value} field={field} />
     </>
   );
 }
@@ -103,12 +91,7 @@ function SetSplitAmountActionExpression({
       <Text>{friendlyOp(op)}</Text>{' '}
       <Text style={valueStyle}>{getAllocationMethods()[method]}</Text>
       {method !== 'remainder' && ': '}
-      {options?.method === 'formula' ? (
-        <>
-          <Text>{'formula '}</Text>
-          <Text style={valueStyle}>{options.formula}</Text>
-        </>
-      ) : method === 'fixed-amount' ? (
+      {method === 'fixed-amount' ? (
         <Value style={valueStyle} value={value} field="amount" />
       ) : method === 'fixed-percent' ? (
         <Text style={valueStyle}>{value}%</Text>

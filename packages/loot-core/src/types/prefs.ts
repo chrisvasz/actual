@@ -1,8 +1,4 @@
-export type FeatureFlag =
-  | 'actionTemplating'
-  | 'formulaMode'
-  | 'currency'
-  | 'customThemes';
+export type FeatureFlag = 'currency';
 
 /**
  * Cross-device preferences. These sync across devices when they are changed.

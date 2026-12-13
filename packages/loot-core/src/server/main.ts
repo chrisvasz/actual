@@ -21,7 +21,6 @@ import * as encryption from './encryption';
 import { app as encryptionApp } from './encryption/app';
 import { DocumentDirError, PostError, withErrorCode } from './errors';
 import { app as filtersApp } from './filters/app';
-import { app as formulasApp } from './formulas/app';
 import { liveReads } from './live-reads';
 import { app } from './main-app';
 import { mutator, runHandler } from './mutators';
@@ -204,7 +203,6 @@ app.combine(
   preferencesApp,
   toolsApp,
   filtersApp,
-  formulasApp,
   rulesApp,
   transactionsApp,
   accountsApp,

@@ -145,8 +145,6 @@ export type SetRuleActionEntity = {
   op: 'set';
   value: unknown;
   options?: {
-    template?: string;
-    formula?: string;
     splitIndex?: number;
   };
   type?: string;
@@ -157,8 +155,7 @@ export type SetSplitAmountRuleActionEntity = {
   value: number | null;
   options?: {
     splitIndex?: number;
-    method: 'fixed-amount' | 'fixed-percent' | 'formula' | 'remainder';
-    formula?: string;
+    method: 'fixed-amount' | 'fixed-percent' | 'remainder';
   };
 };
 
