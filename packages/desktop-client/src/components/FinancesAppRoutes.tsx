@@ -102,6 +102,19 @@ export function FinancesAppRoutes() {
       />
 
       <Route
+        path="/accounts/group/:groupId/:side"
+        element={
+          <ErrorBoundary
+            key={location.pathname}
+            FallbackComponent={FeatureErrorFallback}
+            resetKeys={[location.pathname]}
+          >
+            <WideComponent name="Account" />
+          </ErrorBoundary>
+        }
+      />
+
+      <Route
         path="/accounts/:id"
         element={
           <ErrorBoundary

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Tree } from 'react-aria-components';
 import type { Key } from 'react-aria-components';
 
@@ -14,33 +15,29 @@ type AccountTreeProps = {
   label: string;
   side: AccountTreeSide;
   buckets: GroupBucket[];
-  isBucketOpen?: (bucket: GroupBucket) => boolean;
-  onToggleBucket?: (bucket: GroupBucket) => void;
 };
 
-export function AccountTree({
-  label,
-  side,
-  buckets,
-  isBucketOpen,
-  onToggleBucket,
-}: AccountTreeProps) {
+export function AccountTree({ label, side, buckets }: AccountTreeProps) {
   const { dragAndDropHooks, isGroupDropZoneActive, isDraggingGroup } =
     useAccountTreeDragAndDrop({ side, buckets });
 
-  const groupBuckets = buckets.filter(bucket => bucket.group != null);
-  const expandedKeys = new Set<Key>(
-    groupBuckets
-      .filter(bucket => !isDraggingGroup && (isBucketOpen?.(bucket) ?? true))
-      .map(bucket => treeKeys.group(bucket.group?.id ?? '')),
+  // Groups show their accounts; there is no fold control. Tree rows with
+  // children still announce as expandable, so the keyboard's Left and Right
+  // arrows fold and unfold a group for this visit only, keeping what screen
+  // readers hear true. Groups also fold while one is dragged, so they move
+  // past each other as single rows.
+  const [keyboardFolded, setKeyboardFolded] = useState<ReadonlySet<Key>>(
+    () => new Set(),
   );
-
+  const groupKeys = buckets.flatMap(bucket =>
+    bucket.group != null ? [treeKeys.group(bucket.group.id)] : [],
+  );
+  const expandedKeys = new Set<Key>(
+    isDraggingGroup ? [] : groupKeys.filter(key => !keyboardFolded.has(key)),
+  );
   const onExpandedChange = (keys: Set<Key>) => {
-    for (const bucket of groupBuckets) {
-      const key = treeKeys.group(bucket.group?.id ?? '');
-      if (keys.has(key) !== expandedKeys.has(key)) {
-        onToggleBucket?.(bucket);
-      }
+    if (!isDraggingGroup) {
+      setKeyboardFolded(new Set(groupKeys.filter(key => !keys.has(key))));
     }
   };
 

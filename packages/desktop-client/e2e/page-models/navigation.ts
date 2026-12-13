@@ -132,9 +132,7 @@ export class Navigation {
   }
 
   async createAccount(data: AccountEntry) {
-    await this.page
-      .getByRole('button', { name: 'Add account or group' })
-      .click();
+    await this.page.getByRole('button', { name: 'New', exact: true }).click();
     await this.page
       .getByRole('menu')
       .getByRole('button', { name: 'Add account', exact: true })

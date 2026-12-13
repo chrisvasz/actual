@@ -21,6 +21,7 @@ type AccountGroupAutocompleteItem = Pick<AccountGroupEntity, 'id' | 'name'>;
 function filterGroupSuggestions(
   suggestions: AccountGroupAutocompleteItem[],
   value: string,
+  allowCreate: boolean,
 ): AccountGroupAutocompleteItem[] {
   const trimmed = value.trim().toLowerCase();
   // An exact match first, then names starting with the text, then the rest,
@@ -34,7 +35,7 @@ function filterGroupSuggestions(
   const hasExactMatch = matches.some(
     suggestion => suggestion.name.toLowerCase() === trimmed,
   );
-  if (trimmed === '' || hasExactMatch) {
+  if (!allowCreate || trimmed === '' || hasExactMatch) {
     return matches;
   }
   return [...matches, { id: NEW_ACCOUNT_GROUP_ID, name: value.trim() }];
@@ -92,6 +93,8 @@ type AccountGroupAutocompleteProps = Omit<
   'suggestions' | 'renderItems'
 > & {
   groups: AccountGroupAutocompleteItem[];
+  /** Offers a "Create" row for a typed name that matches no group */
+  allowCreate?: boolean;
   renderAccountGroupItem?: (
     props: ComponentPropsWithoutRef<typeof AccountGroupItem>,
   ) => ReactElement<typeof AccountGroupItem>;
@@ -99,6 +102,7 @@ type AccountGroupAutocompleteProps = Omit<
 
 export function AccountGroupAutocomplete({
   groups,
+  allowCreate = true,
   embedded,
   renderAccountGroupItem,
   ...props
@@ -109,7 +113,9 @@ export function AccountGroupAutocomplete({
       highlightFirst
       embedded={embedded}
       suggestions={groups}
-      filterSuggestions={filterGroupSuggestions}
+      filterSuggestions={(suggestions, value) =>
+        filterGroupSuggestions(suggestions, value, allowCreate)
+      }
       renderItems={(items, getItemProps, highlightedIndex) => (
         <AccountGroupList
           items={items}

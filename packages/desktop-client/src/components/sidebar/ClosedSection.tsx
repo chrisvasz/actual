@@ -41,19 +41,19 @@ export function ClosedSection({
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'flex-start',
-          gap: spacing.xs + spacing.xxs,
+          gap: spacing.xs,
           paddingBlock: spacing.xs,
-          paddingLeft: spacing.xs + spacing.xxs,
-          paddingRight: spacing.sm,
+          paddingInline: spacing.sm,
           borderRadius: radius.sm,
           width: '100%',
         }}
       >
-        <CollapseChevron isOpen={isOpen} color={theme.sidebarTextMuted} />
+        {/* The label keeps the shared left edge; the fold marker trails it */}
         <Text style={{ ...sectionLabelStyle, color: theme.sidebarTextMuted }}>
           Closed
         </Text>
         {!isOpen && <CountPill count={accounts.length} />}
+        <CollapseChevron isOpen={isOpen} color={theme.sidebarTextMuted} />
       </Button>
       {isOpen && (
         <AccountTree

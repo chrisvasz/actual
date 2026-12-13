@@ -9,34 +9,38 @@ import {
 import { SvgPencil1 } from '@actual-app/components/icons/v2';
 import { InitialFocus } from '@actual-app/components/initial-focus';
 import { Input } from '@actual-app/components/input';
+import { styles } from '@actual-app/components/styles';
 import { Text } from '@actual-app/components/text';
+import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import type { AccountGroupEntity } from '@actual-app/core/types/models';
 
-import { useDeleteAccountGroup, useUpdateAccountGroup } from '#account-groups';
-import { pushModal } from '#modals/modalsSlice';
-import { useDispatch } from '#redux';
+import {
+  useConfirmDeleteAccountGroup,
+  useUpdateAccountGroup,
+} from '#account-groups';
 
 import { SelectedIndicator } from './SelectedIndicator';
 
 type AccountGroupRowProps = {
   group: AccountGroupEntity;
-  selected: boolean;
-  onSelect: () => void;
+  /** Makes the name pick this group, marked when `selected` */
+  selection?: { selected: boolean; onSelect: () => void };
+  /** Shown after the name when given */
+  accountCount?: number;
   onMoveUp?: () => void;
   onMoveDown?: () => void;
 };
 
 export function AccountGroupRow({
   group,
-  selected,
-  onSelect,
+  selection,
+  accountCount,
   onMoveUp,
   onMoveDown,
 }: AccountGroupRowProps) {
-  const dispatch = useDispatch();
   const updateGroup = useUpdateAccountGroup();
-  const deleteGroup = useDeleteAccountGroup();
+  const confirmDeleteGroup = useConfirmDeleteAccountGroup();
   const [isEditing, setIsEditing] = useState(false);
 
   const onRename = (name: string) => {
@@ -54,23 +58,11 @@ export function AccountGroupRow({
     });
   };
 
-  const onDelete = () => {
-    dispatch(
-      pushModal({
-        modal: {
-          name: 'confirm-delete',
-          options: {
-            message: `Are you sure you want to delete the group "${group.name}"? Any accounts in it will be kept but left ungrouped.`,
-            onConfirm: () => void deleteGroup({ id: group.id }),
-          },
-        },
-      }),
-    );
-  };
+  const onDelete = () => confirmDeleteGroup(group);
 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-      <SelectedIndicator selected={selected} />
+      {selection && <SelectedIndicator selected={selection.selected} />}
       {isEditing ? (
         <InitialFocus>
           <Input
@@ -81,16 +73,23 @@ export function AccountGroupRow({
             style={{ flex: 1 }}
           />
         </InitialFocus>
-      ) : (
+      ) : selection ? (
         <Button
           variant="bare"
-          onPress={onSelect}
+          onPress={selection.onSelect}
           style={{ flex: 1, justifyContent: 'flex-start' }}
         >
-          <Text style={{ fontWeight: selected ? 600 : 'normal' }}>
+          <Text style={{ fontWeight: selection.selected ? 600 : 'normal' }}>
             {group.name}
           </Text>
         </Button>
+      ) : (
+        <Text style={{ flex: 1, ...styles.ellipsisText }}>{group.name}</Text>
+      )}
+      {!isEditing && accountCount != null && (
+        <Text style={{ color: theme.pageTextSubdued, flexShrink: 0 }}>
+          {accountCount === 1 ? '1 account' : `${accountCount} accounts`}
+        </Text>
       )}
       {!isEditing && (
         <>

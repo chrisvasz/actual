@@ -17,6 +17,7 @@ import { FixEncryptionKeyModal } from '#components/modals/FixEncryptionKeyModal'
 import { ImportTransactionsModal } from '#components/modals/ImportTransactionsModal/ImportTransactionsModal';
 import { KeyboardShortcutModal } from '#components/modals/KeyboardShortcutModal';
 import { LoadBackupModal } from '#components/modals/LoadBackupModal';
+import { ManageAccountGroupsModal } from '#components/modals/ManageAccountGroupsModal';
 import { DeleteFileModal } from '#components/modals/manager/DeleteFileModal';
 import { DuplicateFileModal } from '#components/modals/manager/DuplicateFileModal';
 import { ImportActualModal } from '#components/modals/manager/ImportActualModal';
@@ -59,6 +60,7 @@ export const modalComponents = {
   'import-transactions': ImportTransactionsModal,
   'keyboard-shortcuts': KeyboardShortcutModal,
   'load-backup': LoadBackupModal,
+  'manage-account-groups': ManageAccountGroupsModal,
   'manage-rules': ManageRulesModal,
   'merge-unused-payees': MergeUnusedPayeesModal,
   'new-account-group': NewAccountGroupModal,

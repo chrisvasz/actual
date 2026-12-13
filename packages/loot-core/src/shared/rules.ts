@@ -80,6 +80,18 @@ const FIELD_INFO = {
     internalOps: new Set(['and']),
   },
   account: { type: 'id' },
+  account_group: {
+    type: 'id',
+    disallowedOps: new Set([
+      'oneOf',
+      'notOneOf',
+      'contains',
+      'doesNotContain',
+      'matches',
+      'onBudget',
+      'offBudget',
+    ]),
+  },
   cleared: { type: 'boolean' },
   reconciled: { type: 'boolean' },
   saved: { type: 'saved' },
