@@ -83,15 +83,30 @@ function getTransactionFields(
 
   fields.push('payee');
 
-  const setFields = actions.flatMap(a => (a.op === 'set' ? [a.field] : []));
-  if (setFields.includes('category')) {
+  // Notes actions change the notes field
+  const actionFields = actions.flatMap(a => {
+    if (a.op === 'set') {
+      return [a.field];
+    }
+    if (a.op === 'prepend-notes' || a.op === 'append-notes') {
+      return ['notes'];
+    }
+    return [];
+  });
+  const firstActionField =
+    actions.length > 0 &&
+    actionFields.length > 0 &&
+    actions[0].op !== 'set-split-amount' &&
+    actions[0].op !== 'link-schedule'
+      ? actionFields[0]
+      : undefined;
+  if (actionFields.includes('category')) {
     fields.push('category');
   } else if (
-    actions.length > 0 &&
-    actions[0].op === 'set' &&
-    !['payee', 'date', 'amount'].includes(actions[0].field)
+    firstActionField &&
+    !['payee', 'date', 'amount'].includes(firstActionField)
   ) {
-    fields.push(actions[0].field);
+    fields.push(firstActionField);
   }
 
   fields.push('amount');
