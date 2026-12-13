@@ -1,6 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { DndProvider } from 'react-dnd';
-import { HTML5Backend } from 'react-dnd-html5-backend';
 import { ErrorBoundary, useErrorBoundary } from 'react-error-boundary';
 import type { FallbackProps } from 'react-error-boundary';
 import { HotkeysProvider } from 'react-hotkeys-hook';
@@ -185,38 +183,36 @@ export function App() {
         <HotkeysProvider initiallyActiveScopes={['app']}>
           <SidebarProvider>
             <BudgetMonthCountProvider>
-              <DndProvider backend={HTML5Backend}>
+              <View
+                data-theme={theme}
+                style={{
+                  height: '100%',
+                  display: 'flex',
+                  flexDirection: 'column',
+                }}
+              >
                 <View
-                  data-theme={theme}
+                  key={hiddenScrollbars ? 'hidden-scrollbars' : 'scrollbars'}
                   style={{
-                    height: '100%',
-                    display: 'flex',
-                    flexDirection: 'column',
+                    flexGrow: 1,
+                    overflow: 'hidden',
+                    ...styles.lightScrollbar,
                   }}
                 >
-                  <View
-                    key={hiddenScrollbars ? 'hidden-scrollbars' : 'scrollbars'}
-                    style={{
-                      flexGrow: 1,
-                      overflow: 'hidden',
-                      ...styles.lightScrollbar,
-                    }}
-                  >
-                    <ErrorBoundary FallbackComponent={ErrorFallback}>
-                      {import.meta.env.REACT_APP_REVIEW_ID && !isTestEnv && (
-                        <DevelopmentTopBar />
-                      )}
-                      <AppInner />
-                    </ErrorBoundary>
-                    <ThemeStyle />
-                    <CustomThemeStyle />
-                    <ErrorBoundary FallbackComponent={FatalError}>
-                      <Modals />
-                    </ErrorBoundary>
-                    <UpdateNotification />
-                  </View>
+                  <ErrorBoundary FallbackComponent={ErrorFallback}>
+                    {import.meta.env.REACT_APP_REVIEW_ID && !isTestEnv && (
+                      <DevelopmentTopBar />
+                    )}
+                    <AppInner />
+                  </ErrorBoundary>
+                  <ThemeStyle />
+                  <CustomThemeStyle />
+                  <ErrorBoundary FallbackComponent={FatalError}>
+                    <Modals />
+                  </ErrorBoundary>
+                  <UpdateNotification />
                 </View>
-              </DndProvider>
+              </View>
             </BudgetMonthCountProvider>
           </SidebarProvider>
         </HotkeysProvider>

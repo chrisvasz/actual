@@ -11,7 +11,7 @@ import type {
   CategoryGroupEntity,
 } from '@actual-app/core/types/models';
 
-import type { DropPosition } from '#components/sort';
+import type { DropPosition } from '#hooks/useDragDrop';
 
 // Default width of the budget table's category column. The user can drag it
 // between the min and max below; see categoryColumnStyles.ts.
@@ -122,7 +122,7 @@ export function findSortDown<T extends { id: string }>(
   pos: DropPosition | null,
   targetId: string,
 ) {
-  if (pos === 'top') {
+  if (pos === 'before') {
     return { targetId };
   } else {
     const idx = arr.findIndex(item => item.id === targetId);
@@ -146,7 +146,7 @@ export function findSortUp<T extends { id: string }>(
   pos: DropPosition | null,
   targetId: string,
 ) {
-  if (pos === 'bottom') {
+  if (pos === 'after') {
     return { targetId };
   } else {
     const idx = arr.findIndex(item => item.id === targetId);
