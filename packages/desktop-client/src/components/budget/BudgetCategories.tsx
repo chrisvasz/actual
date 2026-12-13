@@ -8,9 +8,9 @@ import type {
   CategoryGroupEntity,
 } from '@actual-app/core/types/models';
 
-import { DropHighlightPosContext } from '#components/sort';
-import type { DragState, OnDropCallback } from '#components/sort';
 import { Row } from '#components/table';
+import { DropHighlightPosContext } from '#hooks/useDragDrop';
+import type { DragState, OnDropCallback } from '#hooks/useDragDrop';
 import { useLocalPref } from '#hooks/useLocalPref';
 
 import { CATEGORY_ROW_CLASS } from './categoryColumnStyles';
@@ -282,7 +282,6 @@ export const BudgetCategories = memo<BudgetCategoriesProps>(
               content = (
                 <Row>
                   <SidebarCategory
-                    innerRef={null}
                     category={{
                       name: '',
                       group: newCategoryForGroup!,

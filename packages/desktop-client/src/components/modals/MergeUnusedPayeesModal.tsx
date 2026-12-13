@@ -170,7 +170,7 @@ export function MergeUnusedPayeesModal({
               </label>
             )}
 
-            <ModalButtons style={{ marginTop: 20 }} focusButton>
+            <ModalButtons style={{ marginTop: 20 }}>
               <Button
                 variant="primary"
                 autoFocus

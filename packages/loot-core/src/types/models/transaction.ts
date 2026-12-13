@@ -34,5 +34,4 @@ export type TransactionEntity = {
     version: 1;
     difference: number;
   } | null;
-  _ruleErrors?: string[];
 };

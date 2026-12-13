@@ -190,11 +190,7 @@ export function isScheduleRelevantToAccount({
       return false;
     }
 
-    if (
-      action.options.formula != null ||
-      action.options.template != null ||
-      typeof action.value !== 'string'
-    ) {
+    if (typeof action.value !== 'string') {
       return true;
     }
 

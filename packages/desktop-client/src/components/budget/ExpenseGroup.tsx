@@ -9,14 +9,13 @@ import type {
   CategoryGroupEntity,
 } from '@actual-app/core/types/models';
 
-import { DropHighlight, useDraggable, useDroppable } from '#components/sort';
+import { Row, ROW_HEIGHT } from '#components/table';
+import { DropHighlight, useDrag, useDrop } from '#hooks/useDragDrop';
 import type {
   DragState,
   OnDragChangeCallback,
   OnDropCallback,
-} from '#components/sort';
-import { Row, ROW_HEIGHT } from '#components/table';
-import { useDragRef } from '#hooks/useDragRef';
+} from '#hooks/useDragDrop';
 
 import { RenderMonths } from './RenderMonths';
 import { SidebarGroup } from './SidebarGroup';
@@ -58,21 +57,25 @@ export function ExpenseGroup({
 }: ExpenseGroupProps) {
   const dragging = dragState && dragState.item === group;
 
-  const { dragRef } = useDraggable({
+  const { dragProps } = useDrag({
     type: 'group',
     onDragChange,
     item: group,
     canDrag: editingCell === null,
+    hasDragButton: true,
   });
-  const handleDragRef = useDragRef(dragRef);
 
-  const { dropRef, dropPos } = useDroppable({
+  const { dropRef, dropProps, dropPos } = useDrop({
     types: 'group',
     id: group.id,
     onDrop: onReorderGroup,
   });
 
-  const { dropRef: catDropRef, dropPos: catDropPos } = useDroppable({
+  const {
+    dropRef: catDropRef,
+    dropProps: catDropProps,
+    dropPos: catDropPos,
+  } = useDrop({
     types: 'category',
     id: group.id,
     onDrop: onReorderCategory,
@@ -96,6 +99,7 @@ export function ExpenseGroup({
       {dragState && !dragState.preview && dragState.type === 'group' && (
         <View
           innerRef={dropRef}
+          {...dropProps}
           style={{
             position: 'absolute',
             left: 0,
@@ -114,6 +118,7 @@ export function ExpenseGroup({
 
       <View
         innerRef={catDropRef}
+        {...catDropProps}
         style={{
           flex: 1,
           flexDirection: 'row',
@@ -121,7 +126,7 @@ export function ExpenseGroup({
         }}
       >
         <SidebarGroup
-          innerRef={handleDragRef}
+          dragProps={dragProps}
           group={group}
           editing={
             editingCell &&

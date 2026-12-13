@@ -87,12 +87,13 @@ export function ConfirmPayeesMergeModal({
               associated rules to the target payee.
             </Information>
 
-            <ModalButtons style={{ marginTop: 20 }} focusButton>
+            <ModalButtons style={{ marginTop: 20 }}>
               <Button style={{ marginRight: 10 }} onPress={() => state.close()}>
                 Cancel
               </Button>
               <Button
                 variant="primary"
+                autoFocus
                 style={{ marginRight: 10 }}
                 onPress={async () => {
                   onConfirm?.();

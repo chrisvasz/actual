@@ -22,6 +22,7 @@ import {
   percentFormat,
   SPLIT_LABELS,
 } from './IncomeSplitChart';
+import { IncomeSplitSpending } from './IncomeSplitSpending';
 import { ReportField } from './ReportField';
 import {
   formatReportRange,
@@ -335,6 +336,15 @@ export function IncomeSplitReport({ earliestMonth }: IncomeSplitReportProps) {
             ? 'Shows once a month of transactions is complete'
             : 'No income in these months to split'}
         </Text>
+      )}
+
+      {months.length > 0 && (
+        <IncomeSplitSpending
+          sources={split.spendingSources}
+          total={split.total.spending}
+          monthCount={months.length}
+          color={COLORS.spending}
+        />
       )}
     </View>
   );

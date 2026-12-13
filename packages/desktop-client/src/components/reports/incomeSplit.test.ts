@@ -120,6 +120,88 @@ describe('computeIncomeSplit', () => {
     expect(shareOf(split.periods[0], 'taxes')).toBeCloseTo(0.24);
   });
 
+  it('breaks spending down by group, category and source', () => {
+    const split = computeIncomeSplit({
+      categoryGroups: [
+        ...categoryGroups,
+        {
+          id: 'food',
+          name: 'Food',
+          categories: [
+            { id: 'groceries', name: 'Groceries', group: 'food' },
+            { id: 'dining', name: 'Dining', group: 'food' },
+            { id: 'snacks', name: 'Snacks', group: 'food' },
+          ],
+        },
+      ],
+      givingGroups: new Set(['giving']),
+      months: ['2026-01', '2026-02'],
+      sums: [
+        { category: 'salary', month: '2026-01', amount: 10000 },
+        { category: 'rent', month: '2026-01', amount: -2000 },
+        { category: 'rent', month: '2026-02', amount: -2000 },
+        { category: 'groceries', month: '2026-01', amount: -600 },
+        { category: 'dining', month: '2026-02', amount: -300 },
+        // A refund
+        { category: 'dining', month: '2026-02', amount: 100 },
+        { category: 'church', month: '2026-01', amount: -500 },
+        { category: null, month: '2026-02', amount: -400 },
+        // A deleted category
+        { category: 'gone', month: '2026-01', amount: -50 },
+        // Outside the range
+        { category: 'rent', month: '2025-12', amount: -9999 },
+      ],
+      paycheck: [
+        { month: '2026-01', amount: 5000 },
+        { month: '2026-01', amount: -150 },
+        { month: '2026-02', amount: -150 },
+      ],
+    });
+
+    expect(split.spendingSources).toEqual([
+      {
+        id: 'bills',
+        name: 'Bills',
+        amount: 4000,
+        history: [2000, 2000],
+        categories: [
+          { id: 'rent', name: 'Rent', amount: 4000, history: [2000, 2000] },
+        ],
+      },
+      {
+        id: 'food',
+        name: 'Food',
+        amount: 800,
+        history: [600, 200],
+        categories: [
+          {
+            id: 'groceries',
+            name: 'Groceries',
+            amount: 600,
+            history: [600, 0],
+          },
+          { id: 'dining', name: 'Dining', amount: 200, history: [0, 200] },
+        ],
+      },
+      {
+        id: 'uncategorized',
+        name: 'Uncategorized',
+        amount: 450,
+        history: [50, 400],
+        categories: [],
+      },
+      {
+        id: 'paycheck',
+        name: 'Paycheck deductions',
+        amount: 300,
+        history: [150, 150],
+        categories: [],
+      },
+    ]);
+    const total = split.spendingSources.reduce((a, b) => a + b.amount, 0);
+    expect(total).toBe(split.total.spending);
+  });
+
   it('splits by year past two years', () => {
     const months = monthUtils.rangeInclusive('2023-07', '2026-06');
     const split = computeIncomeSplit({ ...groups, months, sums: [] });

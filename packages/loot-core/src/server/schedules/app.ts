@@ -162,8 +162,6 @@ function updateActions(
     if (
       action.op === 'set' &&
       action.field === 'amount' &&
-      !action.options?.template &&
-      !action.options?.formula &&
       action.value !== amount
     ) {
       changed = true;

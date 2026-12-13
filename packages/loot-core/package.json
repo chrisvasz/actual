@@ -33,8 +33,7 @@
     },
     "#platform/server/connection": {
       "api": "./src/platform/server/connection/index.api.ts",
-      "main-thread": "./src/platform/server/connection/index.main-thread.ts",
-      "default": "./src/platform/server/connection/index.ts"
+      "default": "./src/platform/server/connection/index.main-thread.ts"
     },
     "#platform/server/fetch": {
       "api": "./src/platform/server/fetch/index.api.ts",
@@ -66,8 +65,7 @@
       "default": "./src/platform/server/sqlite/index.ts"
     },
     "#platform/client/connection": {
-      "main-thread": "./src/platform/client/connection/index.main-thread.ts",
-      "default": "./src/platform/client/connection/index.ts"
+      "default": "./src/platform/client/connection/index.main-thread.ts"
     },
     "#server/encryption/encryption-internals": {
       "api": "./src/server/encryption/encryption-internals.api.ts",
@@ -109,12 +107,10 @@
   },
   "exports": {
     "./mocks": "./src/mocks/index.ts",
-    "./platform/client/backend-worker": "./src/platform/client/backend-worker.ts",
     "./platform/client/browser-preload": "./src/platform/client/browser-preload/index.ts",
     "./platform/client/connection": {
       "api": "./src/platform/client/connection/index.api.ts",
-      "main-thread": "./src/platform/client/connection/index.main-thread.ts",
-      "default": "./src/platform/client/connection/index.ts"
+      "default": "./src/platform/client/connection/index.main-thread.ts"
     },
     "./platform/client/live-reads": {
       "types": "./src/platform/client/live-reads/index-types.ts",
@@ -129,8 +125,7 @@
     },
     "./platform/server/connection": {
       "api": "./src/platform/server/connection/index.api.ts",
-      "main-thread": "./src/platform/server/connection/index.main-thread.ts",
-      "default": "./src/platform/server/connection/index.ts"
+      "default": "./src/platform/server/connection/index.main-thread.ts"
     },
     "./platform/server/fetch": {
       "api": "./src/platform/server/fetch/index.api.ts",
@@ -190,8 +185,6 @@
     "csv-stringify": "^6.8.1",
     "date-fns": "^4.4.0",
     "fflate": "^0.8.3",
-    "handlebars": "^4.7.9",
-    "hyperformula": "^3.3.0",
     "mitt": "^3.0.1",
     "uuid": "^14.0.2",
     "xml2js": "^0.6.2"

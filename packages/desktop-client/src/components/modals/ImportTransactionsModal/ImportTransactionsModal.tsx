@@ -940,6 +940,19 @@ export function ImportTransactionsModal({
   const importCount = transactions.filter(
     trans => !trans.isMatchedTransaction && trans.selected && !trans.tombstone,
   ).length;
+
+  // The import button starts out disabled while the file parses, so
+  // `autoFocus` can't land on it; focus it once there's something to import.
+  const importButtonRef = useRef<HTMLButtonElement>(null);
+  const hasFocusedImportButton = useRef(false);
+  const canImport = importCount > 0;
+  useEffect(() => {
+    if (canImport && !hasFocusedImportButton.current) {
+      hasFocusedImportButton.current = true;
+      importButtonRef.current?.focus();
+    }
+  }, [canImport]);
+
   const sinceDate = formatDate(startDate, dateFormat);
   // File format options are remembered per account, so keep them out of the
   // way unless the file didn't parse
@@ -1015,8 +1028,8 @@ export function ImportTransactionsModal({
               Import transactions
             </h1>
             <ButtonWithLoading
+              ref={importButtonRef}
               variant="primary"
-              autoFocus
               isDisabled={importCount === 0}
               isLoading={loadingState === 'importing'}
               onPress={() => {

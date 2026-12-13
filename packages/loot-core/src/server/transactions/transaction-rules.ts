@@ -1,7 +1,7 @@
 // @ts-strict-ignore
 
 import { logger } from '#platform/server/log';
-import { aqlQuery, schemaConfig } from '#server/aql';
+import { schemaConfig } from '#server/aql';
 import * as db from '#server/db';
 import {
   getAccount,
@@ -23,11 +23,6 @@ import {
   Rule,
   RuleIndexer,
 } from '#server/rules';
-import {
-  collectFormulasFromActions,
-  extractBalanceOfLiterals,
-  resolveAccountIdForBalanceOf,
-} from '#server/rules/balanceOfFormula';
 import { addSyncListener, batchMessages } from '#server/sync';
 import {
   addDays,
@@ -36,7 +31,7 @@ import {
   parseDate,
   subDays,
 } from '#shared/months';
-import { escapeAqlString, q } from '#shared/query';
+import { escapeAqlString } from '#shared/query';
 import { getApproxNumberThreshold, sortNumbers } from '#shared/rules';
 import { extractTagsForFilter } from '#shared/tags';
 import { ungroupTransaction } from '#shared/transactions';
@@ -365,25 +360,8 @@ export function runRules(
     normalizedTrans[field] = null;
   }
 
-  let finalTrans = prepareTransactionForRules(normalizedTrans, accountsMap, {
-    includeBalance: false,
-  });
+  let finalTrans = prepareTransactionForRules(normalizedTrans, accountsMap);
   let lastCategoryIdForGroup: string | null = finalTrans.category ?? null;
-
-  // The running balance is a query over every earlier transaction in
-  // the account, so fetch it at most once, and only for a rule that is
-  // about to run and actually reads it. `rules` is only the candidates
-  // from the indexers, so checking their actions up front isn't enough.
-  let hasBalance = false;
-  function ensureBalanceFor(rule: { actions: Action[] }) {
-    if (!hasBalance && trans.account && actionsReferenceBalance(rule.actions)) {
-      finalTrans.balance = getRunningBalanceBeforeTransaction(
-        trans,
-        trans.account,
-      );
-      hasBalance = true;
-    }
-  }
 
   let scheduleRuleID = '';
   // Check if a schedule is attached to this transaction and if so get the rule ID attached to that schedule.
@@ -400,21 +378,11 @@ export function runRules(
   // not link new transactions that happen to match.
   const completedScheduleRuleIds = getCompletedScheduleRuleIds();
 
-  const formulaStrings = rules.flatMap(rule =>
-    collectFormulasFromActions(rule.actions),
-  );
-  finalTrans._balanceOfPrefetched = prefetchBalanceOfForTransaction(
-    finalTrans,
-    accountsMap,
-    formulaStrings,
-  );
-
   for (let i = 0; i < rules.length; i++) {
     // If there is a scheduleRuleID (meaning this transaction came from a schedule) then exclude rules linked to other schedules.
     if (scheduleRuleID !== '') {
       if (rules[i].id === scheduleRuleID) {
         // bypass condition checking to run the rule even if the transaction date falls outside of the schedule's date range.
-        ensureBalanceFor(rules[i]);
         const changes = rules[i].execActions(finalTrans);
         finalTrans = Object.assign({}, finalTrans, changes);
         resolvePayeeNameForRules(finalTrans);
@@ -428,7 +396,6 @@ export function runRules(
       } else {
         // if a rule is not linked to a schedule, run it.
         if (rules[i].evalConditions(finalTrans)) {
-          ensureBalanceFor(rules[i]);
           finalTrans = Object.assign(
             {},
             finalTrans,
@@ -447,7 +414,6 @@ export function runRules(
     } else {
       // if there is no scheduleRuleID then just run all rules.
       if (rules[i].evalConditions(finalTrans)) {
-        ensureBalanceFor(rules[i]);
         finalTrans = Object.assign(
           {},
           finalTrans,
@@ -834,19 +800,9 @@ export function applyActions(
 
   const accounts: db.DbAccount[] = db.getAccounts();
   const accountsMap = new Map(accounts.map(account => [account.id, account]));
-  const includeBalance = actionsReferenceBalance(parsedActions);
   const transactionsForRules = transactions.map(transaction =>
-    prepareTransactionForRules(transaction, accountsMap, { includeBalance }),
+    prepareTransactionForRules(transaction, accountsMap),
   );
-
-  const formulaStrings = collectFormulasFromActions(parsedActions);
-  for (const trans of transactionsForRules) {
-    trans._balanceOfPrefetched = prefetchBalanceOfForTransaction(
-      trans,
-      accountsMap,
-      formulaStrings,
-    );
-  }
 
   const updated = transactionsForRules.flatMap(trans => {
     return ungroupTransaction(execActions(parsedActions, trans));
@@ -1082,110 +1038,13 @@ export function updateCategoryRules(transactions) {
 export type TransactionForRules = TransactionEntity & {
   payee_name?: string;
   _account?: db.DbAccount;
-  balance?: number;
-  _category_name?: string;
-  _account_name?: string;
   /** The transaction's category's group id; see prepareTransactionForRules */
   category_group?: string;
-  parent_amount?: number;
-  parent_notes?: string;
-  parent_imported_payee?: string;
-  parent_payee?: string;
-  parent_account?: string;
-  /** Prefetched cent balances for BALANCE_OF("…") in rule formulas; cleared in finalize */
-  _balanceOfPrefetched?: Map<string, number>;
 };
-
-/**
- * Running balance for `accountId` before the current transaction row (same cutoff as `balance`).
- */
-export function getRunningBalanceBeforeTransaction(
-  trans: TransactionEntity,
-  accountId: string,
-): number {
-  const dateBoundary = trans.date ?? currentDay();
-  let query = q('transactions')
-    .filter({ account: accountId, is_parent: false })
-    .options({ splits: 'inline' });
-
-  if (trans.id) {
-    query = query.filter({ id: { $ne: trans.id } });
-  }
-
-  const sameDayFilter =
-    trans.sort_order != null
-      ? {
-          $and: [
-            { date: dateBoundary },
-            { sort_order: { $lt: trans.sort_order } },
-          ],
-        }
-      : {
-          $and: [
-            { date: dateBoundary },
-            {
-              $or: [
-                { sort_order: { $ne: null } }, // ordered items come before null sort_order
-                ...(trans.id ? [{ id: { $lt: trans.id } }] : []), // among nulls, tie-break by id
-              ],
-            },
-          ],
-        };
-
-  const { data: balance } = aqlQuery(
-    query
-      .filter({ $or: [{ date: { $lt: dateBoundary } }, sameDayFilter] })
-      .calculate({ $sum: '$amount' }),
-  );
-
-  return balance ?? 0;
-}
-
-export function prefetchBalanceOfForTransaction(
-  trans: TransactionEntity,
-  accountsMap: Map<string, db.DbAccount>,
-  formulas: string[],
-): Map<string, number> {
-  const map = new Map<string, number>();
-  const literals = new Set<string>();
-  for (const f of formulas) {
-    for (const lit of extractBalanceOfLiterals(f)) {
-      literals.add(lit);
-    }
-  }
-  for (const literal of literals) {
-    const accountId = resolveAccountIdForBalanceOf(literal, accountsMap);
-    if (accountId) {
-      map.set(literal, getRunningBalanceBeforeTransaction(trans, accountId));
-    } else {
-      map.set(literal, 0);
-    }
-  }
-  return map;
-}
-
-const BALANCE_VARIABLE = /\bbalance\b/i;
-
-// Whether any of these actions can read the transaction's running
-// balance: Handlebars templates via `{{balance}}` and formulas via the
-// `balance` variable. `BALANCE_OF(...)` is a different, prefetched value
-// and does not count.
-export function actionsReferenceBalance(
-  actions: Array<{ options?: { template?: string; formula?: string } }>,
-): boolean {
-  return actions.some(action => {
-    const { template, formula } = action.options ?? {};
-    return (
-      (typeof template === 'string' && BALANCE_VARIABLE.test(template)) ||
-      (typeof formula === 'string' && BALANCE_VARIABLE.test(formula))
-    );
-  });
-}
 
 export function prepareTransactionForRules(
   trans: TransactionEntity,
   accounts: Map<string, db.DbAccount> | null = null,
-  { includeBalance = true }: { includeBalance?: boolean } = {},
 ): TransactionForRules {
   const r: TransactionForRules = { ...trans };
   if (trans.payee) {
@@ -1195,27 +1054,16 @@ export function prepareTransactionForRules(
     }
   }
 
-  r.balance = 0;
-
   if (trans.account) {
-    if (accounts !== null && accounts.has(trans.account)) {
-      r._account = accounts.get(trans.account);
-      r._account_name = r._account?.name || '';
-    } else {
-      r._account = getAccount(trans.account);
-      r._account_name = r._account?.name || '';
-    }
-
-    if (includeBalance) {
-      r.balance = getRunningBalanceBeforeTransaction(trans, trans.account);
-    }
+    r._account =
+      accounts !== null && accounts.has(trans.account)
+        ? accounts.get(trans.account)
+        : getAccount(trans.account);
   }
 
   if (trans.category) {
     const category = getCategory(trans.category);
     if (category) {
-      r._category_name = category.name;
-
       // Populate the group id so a `category_group` rule condition can
       // actually match. Previously this was never set here, so
       // Condition.eval()'s `object['category_group']` lookup always
@@ -1287,55 +1135,11 @@ export function finalizeTransactionForRules(
     delete trans.payee_name;
   }
 
-  if ('balance' in trans) {
-    delete trans.balance;
-  }
-
   // Synthetic field used only for `category_group` condition matching;
   // never a real transaction column, so strip it before the
   // transaction is returned/persisted.
   if ('category_group' in trans) {
     delete trans.category_group;
-  }
-
-  if ('_balanceOfPrefetched' in trans) {
-    delete trans._balanceOfPrefetched;
-  }
-
-  for (const field of [
-    'parent_amount',
-    'parent_notes',
-    'parent_imported_payee',
-    'parent_payee',
-    'parent_account',
-  ] as const) {
-    if (field in trans) {
-      delete trans[field];
-    }
-  }
-
-  if (trans.subtransactions?.length) {
-    trans.subtransactions.forEach(stx => {
-      if ('balance' in stx) {
-        delete stx.balance;
-      }
-
-      if ('_balanceOfPrefetched' in stx) {
-        delete stx._balanceOfPrefetched;
-      }
-
-      for (const field of [
-        'parent_amount',
-        'parent_notes',
-        'parent_imported_payee',
-        'parent_payee',
-        'parent_account',
-      ] as const) {
-        if (field in stx) {
-          delete stx[field];
-        }
-      }
-    });
   }
 
   return trans;

@@ -22,11 +22,10 @@ export function groupActionsBySplitIndex(
   }, [] as ActionSplit[]);
 }
 
-export function getAllocationMethods(hasFormulaMode = false) {
+export function getAllocationMethods() {
   return {
     'fixed-amount': 'a fixed amount',
     'fixed-percent': 'a fixed percent of the remainder',
-    ...(hasFormulaMode && { formula: 'based on a formula' }),
     remainder: 'an equal portion of the remainder',
   };
 }

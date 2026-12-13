@@ -47,7 +47,6 @@ describe('SidebarCategory context menu', () => {
   it('opens when the category name is clicked', async () => {
     await renderRow(
       <SidebarCategory
-        innerRef={null}
         category={category}
         editing={false}
         onEditName={vi.fn()}
@@ -71,7 +70,6 @@ describe('SidebarCategory context menu', () => {
 
     const { rerender } = await renderRow(
       <SidebarCategory
-        innerRef={null}
         category={category}
         editing={false}
         onEditName={vi.fn()}
@@ -96,7 +94,6 @@ describe('SidebarCategory context menu', () => {
     rerender(
       <TestProviders store={store}>
         <SidebarCategory
-          innerRef={null}
           category={category}
           editing
           onEditName={vi.fn()}
@@ -117,7 +114,6 @@ describe('SidebarCategory context menu', () => {
     rerender(
       <TestProviders store={store}>
         <SidebarCategory
-          innerRef={null}
           category={renamed}
           editing={false}
           onEditName={vi.fn()}
@@ -142,7 +138,6 @@ describe('SidebarCategory context menu', () => {
     function renderEditing(onSave: (c: typeof category) => Promise<void>) {
       return renderRow(
         <SidebarCategory
-          innerRef={null}
           category={category}
           editing
           onEditName={vi.fn()}
@@ -155,7 +150,6 @@ describe('SidebarCategory context menu', () => {
       rerender(
         <TestProviders store={store}>
           <SidebarCategory
-            innerRef={null}
             category={category}
             editing={false}
             onEditName={vi.fn()}

@@ -20,10 +20,6 @@
     ".": {
       "types": "./@types/index.d.ts",
       "development": "./index.ts",
-      "browser": {
-        "types": "./@types/index.browser.d.ts",
-        "default": "./dist/browser.js"
-      },
       "default": "./dist/index.js"
     },
     "./models": {
@@ -36,10 +32,6 @@
     "exports": {
       ".": {
         "types": "./@types/index.d.ts",
-        "browser": {
-          "types": "./@types/index.browser.d.ts",
-          "default": "./dist/browser.js"
-        },
         "default": "./dist/index.js"
       },
       "./models": {
@@ -49,9 +41,8 @@
     }
   },
   "scripts": {
-    "build": "vite build && tsgo --emitDeclarationOnly && vite build --config vite.browser.config.mts",
+    "build": "vite build && tsgo --emitDeclarationOnly",
     "test": "vitest --run",
-    "e2e": "playwright test",
     "typecheck": "tsgo -b && tsc-strict --incremental false --composite false"
   },
   "dependencies": {
@@ -62,12 +53,11 @@
     "uuid": "^14.0.2"
   },
   "devDependencies": {
-    "@playwright/test": "1.61.1",
+    "@types/node": "^22.20.1",
     "@typescript/native-preview": "beta",
     "rollup-plugin-visualizer": "^7.0.1",
     "typescript-strict-plugin": "^2.4.4",
     "vite": "^8.1.5",
-    "vite-plugin-node-polyfills": "patch:vite-plugin-node-polyfills@npm%3A0.28.0#~/.yarn/patches/vite-plugin-node-polyfills-npm-0.28.0-bac39616ee.patch",
     "vitest": "^5.0.0"
   },
   "engines": {

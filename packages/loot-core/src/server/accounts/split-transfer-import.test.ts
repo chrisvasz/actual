@@ -11,7 +11,7 @@ beforeEach(async () => {
   loadRules();
 });
 
-test('import keeps one parent, matches its schedule and transfers only the formula split', async () => {
+test('import keeps one parent, matches its schedule and transfers only the transfer split', async () => {
   db.insertAccount({ id: 'source', name: 'Source', offbudget: 0 });
   db.insertAccount({
     id: 'destination',
@@ -60,13 +60,8 @@ test('import keeps one parent, matches its schedule and transfers only the formu
     actions: [
       {
         op: 'set-split-amount',
-        value: null,
-        options: {
-          splitIndex: 1,
-          method: 'formula',
-          formula:
-            '=-VALUE(MID(parent_notes, SEARCH("ITEM: ", parent_notes)+6, SEARCH("USD", parent_notes, SEARCH("ITEM: ", parent_notes))-SEARCH("ITEM: ", parent_notes)-6))',
-        },
+        value: -2550,
+        options: { splitIndex: 1, method: 'fixed-amount' },
       },
       {
         op: 'set',

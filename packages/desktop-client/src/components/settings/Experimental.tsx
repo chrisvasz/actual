@@ -146,19 +146,6 @@ export function ExperimentalFeatures() {
         expanded ? (
           <View style={{ gap: '1em' }}>
             <FeatureToggle
-              flag="actionTemplating"
-              feedbackLink="https://github.com/actualbudget/actual/issues/3606"
-              note="Deprecated: this feature will be removed in a future release. Use Excel formula mode (Rule formulae) instead."
-            >
-              Rule action templating
-            </FeatureToggle>
-            <FeatureToggle
-              flag="formulaMode"
-              feedbackLink="https://github.com/actualbudget/actual/issues/5949"
-            >
-              Excel formula mode (Formula cards & Rule formulas)
-            </FeatureToggle>
-            <FeatureToggle
               flag="currency"
               feedbackLink="https://github.com/actualbudget/actual/issues/5191"
             >

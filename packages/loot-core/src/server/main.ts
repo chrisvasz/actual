@@ -21,7 +21,6 @@ import * as encryption from './encryption';
 import { app as encryptionApp } from './encryption/app';
 import { DocumentDirError, PostError, withErrorCode } from './errors';
 import { app as filtersApp } from './filters/app';
-import { app as formulasApp } from './formulas/app';
 import { liveReads } from './live-reads';
 import { app } from './main-app';
 import { mutator, runHandler } from './mutators';
@@ -204,7 +203,6 @@ app.combine(
   preferencesApp,
   toolsApp,
   filtersApp,
-  formulasApp,
   rulesApp,
   transactionsApp,
   accountsApp,
@@ -307,7 +305,7 @@ type BaseInitConfig = {
   /**
    * Directory where budget data is stored. In Node this is a directory on
    * disk (defaults to the current working directory) and must already exist.
-   * In the browser build it is a path inside the in-memory virtual filesystem
+   * In the browser it is a path inside the in-memory virtual filesystem
    * (persisted to IndexedDB); it defaults to `/documents` and is created
    * automatically if missing.
    */

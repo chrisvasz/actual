@@ -4,10 +4,9 @@ import type { ComponentProps } from 'react';
 
 import type { CategoryEntity } from '@actual-app/core/types/models';
 
-import { DropHighlight, useDraggable, useDroppable } from '#components/sort';
-import type { OnDragChangeCallback, OnDropCallback } from '#components/sort';
 import { Row } from '#components/table';
-import { useDragRef } from '#hooks/useDragRef';
+import { DropHighlight, useDrag, useDrop } from '#hooks/useDragDrop';
+import type { OnDragChangeCallback, OnDropCallback } from '#hooks/useDragDrop';
 
 import { RenderMonths } from './RenderMonths';
 import { SidebarCategory } from './SidebarCategory';
@@ -41,15 +40,15 @@ export function IncomeCategory({
   onReorder,
   onShowActivity,
 }: IncomeCategoryProps) {
-  const { dragRef } = useDraggable({
+  const { dragProps } = useDrag({
     type: 'income-category',
     onDragChange,
     item: cat,
     canDrag: editingCell === null,
+    hasDragButton: true,
   });
-  const handleDragRef = useDragRef(dragRef);
 
-  const { dropRef, dropPos } = useDroppable({
+  const { dropRef, dropProps, dropPos } = useDrop({
     types: 'income-category',
     id: cat.id,
     onDrop: onReorder,
@@ -58,11 +57,11 @@ export function IncomeCategory({
   const { IncomeCategoryComponent: MonthComponent } = useBudgetComponents();
 
   return (
-    <Row innerRef={dropRef} collapsed>
+    <Row innerRef={dropRef} {...dropProps} collapsed>
       <DropHighlight pos={dropPos} offset={{ top: 1 }} />
 
       <SidebarCategory
-        innerRef={handleDragRef}
+        dragProps={dragProps}
         category={cat}
         isLast={isLast}
         editing={
