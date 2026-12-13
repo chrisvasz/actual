@@ -29,6 +29,7 @@ export type SyncedPrefs = Partial<
     | `import-reimport-deleted-${string}`
     | `import-merge-${string}`
     | `import-clear-${string}`
+    | `import-start-date-${string}`
     | `csv-mappings-${string}`
     | `csv-delimiter-${string}`
     | `csv-skip-start-lines-${string}`

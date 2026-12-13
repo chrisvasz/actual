@@ -284,7 +284,9 @@ export function ImportTransactionsModal({
     String(prefs[`import-clear-${accountId}`]) !== 'false',
   );
   const [showFileOptions, setShowFileOptions] = useState(false);
-  const [startDate, setStartDate] = useState('');
+  const [startDate, setStartDate] = useState(
+    prefs[`import-start-date-${accountId}`] ?? '',
+  );
   const lastParseRef = useRef<LastParse | null>(null);
 
   const getImportPreview = useCallback(
@@ -784,6 +786,7 @@ export function ImportTransactionsModal({
     savePrefs({
       [`import-reimport-deleted-${accountId}`]: String(reimportDeleted),
       [`import-clear-${accountId}`]: String(clearOnImport),
+      [`import-start-date-${accountId}`]: startDate,
     });
 
     savePrefs({ [`import-merge-${accountId}`]: String(reconcile) });
