@@ -27,6 +27,10 @@ type UpdateNewTransactionsPayload = {
   id: TransactionEntity['id'];
 };
 
+type RemoveNewTransactionsPayload = {
+  ids: Array<TransactionEntity['id']>;
+};
+
 type SetLastTransactionPayload = {
   transaction: TransactionEntity;
 };
@@ -58,6 +62,14 @@ const transactionsSlice = createSlice({
         id => id !== action.payload.id,
       );
     },
+    // Reconciled rows have been reviewed, so they're no longer new
+    removeNewTransactions(
+      state,
+      action: PayloadAction<RemoveNewTransactionsPayload>,
+    ) {
+      const ids = new Set(action.payload.ids);
+      state.newTransactions = state.newTransactions.filter(id => !ids.has(id));
+    },
     setLastTransaction(
       state,
       action: PayloadAction<SetLastTransactionPayload>,
@@ -75,5 +87,8 @@ export const actions = {
   ...transactionsSlice.actions,
 };
 
-export const { setNewTransactions, updateNewTransactions } =
-  transactionsSlice.actions;
+export const {
+  setNewTransactions,
+  updateNewTransactions,
+  removeNewTransactions,
+} = transactionsSlice.actions;

@@ -3102,7 +3102,7 @@ function TransactionTableInner({
         columns={columns}
         selected={selected}
         highlighted={false}
-        added={isNew?.(trans.id) && !trans.reconciled}
+        added={isNew?.(trans.id)}
         expanded={isExpanded?.(trans.id)}
         matched={isMatched?.(trans.id)}
         pulse={trans.id === props.focusedTransactionId}

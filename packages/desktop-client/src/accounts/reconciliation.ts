@@ -14,10 +14,12 @@ import type {
 import { aqlQuery } from '#queries/aqlQuery';
 
 // Reconciling as of a date only covers transactions on or before it
+// Marks the cleared transactions through `date` reconciled, and returns
+// their ids
 export async function lockTransactions(
   accountId: AccountEntity['id'],
   date: string,
-) {
+): Promise<Array<TransactionEntity['id']>> {
   const { data } = await aqlQuery(
     q('transactions')
       .filter({
@@ -49,6 +51,8 @@ export async function lockTransactions(
   });
 
   await send('transactions-batch-update', changes);
+
+  return transactions.map(trans => trans.id);
 }
 
 async function getClearedBalance(accountId: AccountEntity['id'], date: string) {
@@ -68,7 +72,7 @@ export async function finishReconciliation(
   accountId: AccountEntity['id'],
   reconcileAmount: number,
   date: string,
-  lock: () => Promise<void> = () => lockTransactions(accountId, date),
+  lock: () => Promise<unknown> = () => lockTransactions(accountId, date),
 ) {
   const cleared = await getClearedBalance(accountId, date);
   if (reconcileAmount - cleared !== 0) {
