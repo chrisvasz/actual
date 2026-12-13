@@ -23,9 +23,14 @@ function filterGroupSuggestions(
   value: string,
 ): AccountGroupAutocompleteItem[] {
   const trimmed = value.trim().toLowerCase();
-  const matches = suggestions.filter(suggestion =>
-    suggestion.name.toLowerCase().includes(trimmed),
-  );
+  // An exact match first, then names starting with the text, then the rest,
+  // so Enter on a typed name picks that group. The sort is stable, so each
+  // tier keeps the groups' own order.
+  const rank = (name: string) =>
+    name === trimmed ? 0 : name.startsWith(trimmed) ? 1 : 2;
+  const matches = suggestions
+    .filter(suggestion => suggestion.name.toLowerCase().includes(trimmed))
+    .sort((a, b) => rank(a.name.toLowerCase()) - rank(b.name.toLowerCase()));
   const hasExactMatch = matches.some(
     suggestion => suggestion.name.toLowerCase() === trimmed,
   );

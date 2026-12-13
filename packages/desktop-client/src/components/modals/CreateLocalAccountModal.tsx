@@ -65,6 +65,25 @@ export function CreateLocalAccountModal({
 
   const [nameError, setNameError] = useState(null);
   const [balanceError, setBalanceError] = useState(false);
+  const [groupError, setGroupError] = useState<string | null>(null);
+
+  // What the Group field shows is what the account gets. The autocomplete's
+  // last pick can lag behind or differ from the text (Enter with the list
+  // closed, Escape after a pick), so it isn't trusted at submit time.
+  const resolveGroup = (text: string) => {
+    const typed = text.trim().toLowerCase();
+    if (typed === '') {
+      return { accountGroupId: null };
+    }
+    const existing = groups.find(group => group.name.toLowerCase() === typed);
+    if (existing) {
+      return { accountGroupId: existing.id };
+    }
+    if (newGroupName != null && newGroupName.toLowerCase() === typed) {
+      return { newAccountGroupName: newGroupName };
+    }
+    return null;
+  };
 
   const validateBalance = balance => !isNaN(parseFloat(balance));
 
@@ -88,17 +107,19 @@ export function CreateLocalAccountModal({
     const balanceError = !validateBalance(balance);
     setBalanceError(balanceError);
 
-    if (!nameError && !balanceError) {
+    const group = resolveGroup(
+      String(new FormData(event.currentTarget).get('accountGroup') ?? ''),
+    );
+    setGroupError(
+      group == null ? 'Pick a group from the list, or create one.' : null,
+    );
+
+    if (!nameError && !balanceError && group != null) {
       const id = await createAccount({
         name,
         balance: toRelaxedNumber(balance),
         offBudget: offbudget,
-        accountGroupId:
-          accountGroupId !== PENDING_GROUP_ID ? accountGroupId : null,
-        newAccountGroupName:
-          accountGroupId === PENDING_GROUP_ID
-            ? (newGroupName ?? undefined)
-            : undefined,
+        ...group,
       });
       if (id) {
         dispatch(closeModal());
@@ -217,6 +238,7 @@ export function CreateLocalAccountModal({
                     groups={groupOptions}
                     value={accountGroupId}
                     inputProps={{
+                      name: 'accountGroup',
                       'aria-label': 'Account group',
                       placeholder: 'None',
                     }}
@@ -225,6 +247,7 @@ export function CreateLocalAccountModal({
                         groupId === NEW_ACCOUNT_GROUP_ID &&
                         rawValue.trim() !== ''
                       ) {
+                        setGroupError(null);
                         setNewGroupName(rawValue.trim());
                         setAccountGroupId(PENDING_GROUP_ID);
                         return;
@@ -232,6 +255,7 @@ export function CreateLocalAccountModal({
                       if (groupId === PENDING_GROUP_ID) {
                         return;
                       }
+                      setGroupError(null);
                       setNewGroupName(null);
                       setAccountGroupId(
                         groupId && groupId !== NEW_ACCOUNT_GROUP_ID
@@ -242,6 +266,11 @@ export function CreateLocalAccountModal({
                   />
                 </View>
               </InlineField>
+              {groupError && (
+                <FormError style={{ marginLeft: 75, color: theme.warningText }}>
+                  {groupError}
+                </FormError>
+              )}
 
               <InlineField label="Balance" width="100%">
                 <Input
