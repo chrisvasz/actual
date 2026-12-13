@@ -58,7 +58,6 @@ describe('buildAccountSide', () => {
 
     const side = buildAccountSide(accounts, groups);
 
-    expect(side.accountCount).toBe(4);
     expect(side.buckets.map(bucket => bucket.group?.id ?? null)).toEqual([
       null,
       'g1',
@@ -81,7 +80,6 @@ describe('buildAccountSide', () => {
     );
 
     expect(side.buckets.map(bucket => bucket.group?.id)).toEqual(['g1']);
-    expect(side.accountCount).toBe(2);
   });
 });
 

@@ -53,6 +53,8 @@ export function mapField(
       return 'amount (outflow)';
     case 'account':
       return 'account';
+    case 'account_group':
+      return 'account group';
     case 'date':
       return 'date';
     case 'category':

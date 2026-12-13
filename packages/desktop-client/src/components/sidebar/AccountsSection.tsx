@@ -6,10 +6,11 @@ import { spacing } from '@actual-app/components/tokens';
 import { View } from '@actual-app/components/view';
 
 import { AccountsHeaderRow } from './AccountsHeaderRow';
+import { AccountsToolbar } from './AccountsToolbar';
 import { ClosedSection } from './ClosedSection';
 import { SideGroup } from './SideGroup';
+import { useClosedAccountsOpen } from './useClosedAccountsOpen';
 import { useSidebarAccountTree } from './useSidebarAccountTree';
-import { bucketKey, useSidebarCollapseState } from './useSidebarCollapseState';
 
 // Below this the whole sidebar scrolls instead, so the account list keeps a
 // usable height on short windows.
@@ -18,14 +19,14 @@ const MIN_ACCOUNTS_HEIGHT = 160;
 export function AccountsSection() {
   const tree = useSidebarAccountTree();
   const [isScrolled, setIsScrolled] = useState(false);
-  const collapse = useSidebarCollapseState({ tree });
+  const [isClosedOpen, toggleClosed] = useClosedAccountsOpen();
 
   return (
     <>
+      <AccountsToolbar />
       <View
         style={{
           height: 1,
-          marginTop: spacing.sm,
           flexShrink: 0,
           backgroundColor: theme.sidebarBorder,
           position: 'relative',
@@ -42,25 +43,17 @@ export function AccountsSection() {
           minHeight: MIN_ACCOUNTS_HEIGHT,
           overflowY: 'auto',
           paddingInline: spacing.sm,
+          paddingTop: spacing.xs,
         }}
       >
         <View style={{ flexShrink: 0 }}>
-          <AccountsHeaderRow
-            allOpen={collapse.allOpen}
-            onToggleAll={collapse.toggleAll}
-          />
+          <AccountsHeaderRow />
           {tree.onBudget.buckets.length > 0 && (
             <SideGroup
               label="On budget"
               side="on"
               sideData={tree.onBudget}
               balanceTestId="sidebar-on-budget-balance"
-              isOpen={collapse.isOpen('onbudget')}
-              onToggle={() => collapse.toggle('onbudget')}
-              isBucketOpen={bucket => collapse.isOpen(bucketKey('on', bucket))}
-              onToggleBucket={bucket =>
-                collapse.toggle(bucketKey('on', bucket))
-              }
             />
           )}
           {tree.offBudget.buckets.length > 0 && (
@@ -69,18 +62,12 @@ export function AccountsSection() {
               side="off"
               sideData={tree.offBudget}
               balanceTestId="sidebar-off-budget-balance"
-              isOpen={collapse.isOpen('offbudget')}
-              onToggle={() => collapse.toggle('offbudget')}
-              isBucketOpen={bucket => collapse.isOpen(bucketKey('off', bucket))}
-              onToggleBucket={bucket =>
-                collapse.toggle(bucketKey('off', bucket))
-              }
             />
           )}
           <ClosedSection
             accounts={tree.closed}
-            isOpen={collapse.isOpen('closed')}
-            onToggle={() => collapse.toggle('closed')}
+            isOpen={isClosedOpen}
+            onToggle={toggleClosed}
           />
           <View style={{ height: spacing.md }} />
         </View>

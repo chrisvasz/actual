@@ -450,6 +450,31 @@ describe('Transaction rules', () => {
     });
   });
 
+  test('account_group condition matches accounts in that group (live)', async () => {
+    loadRules();
+    const groupId = db.insertAccountGroup({ name: 'Cards' });
+    const card = db.insertAccount({ name: 'card', account_group_id: groupId });
+    const bank = db.insertAccount({ name: 'bank' });
+
+    insertRule({
+      stage: null,
+      conditionsOp: 'and',
+      conditions: [{ op: 'is', field: 'account_group', value: groupId }],
+      actions: [{ op: 'set', field: 'notes', value: 'card-matched' }],
+    });
+
+    const matched = runRules({ date: '2020-01-01', account: card, notes: '' });
+    expect(matched.notes).toBe('card-matched');
+    expect(matched).not.toHaveProperty('account_group');
+
+    const unmatched = runRules({
+      date: '2020-01-01',
+      account: bank,
+      notes: '',
+    });
+    expect(unmatched.notes).toBe('');
+  });
+
   test('category_group condition matches categories in that group (live)', async () => {
     loadRules();
     const billsGroupId = db.insertCategoryGroup({ name: 'Bills' });
@@ -775,6 +800,36 @@ describe('Transaction rules', () => {
         notes.filter(n => n !== '$Netflix' && n !== ':Netflix').sort(),
       );
     });
+  });
+
+  test('transactions can be queried by account group', async () => {
+    loadRules();
+    const groupId = db.insertAccountGroup({ name: 'Cards' });
+    const card = db.insertAccount({ name: 'card', account_group_id: groupId });
+    const bank = db.insertAccount({ name: 'bank' });
+
+    db.insertTransaction({
+      id: '1',
+      date: '2020-10-01',
+      account: card,
+      amount: 1,
+    });
+    db.insertTransaction({
+      id: '2',
+      date: '2020-10-01',
+      account: bank,
+      amount: 2,
+    });
+
+    let transactions = await getMatchingTransactions([
+      { field: 'account_group', op: 'is', value: groupId },
+    ]);
+    expect(transactions.map(t => t.id)).toEqual(['1']);
+
+    transactions = await getMatchingTransactions([
+      { field: 'account_group', op: 'isNot', value: groupId },
+    ]);
+    expect(transactions.map(t => t.id)).toEqual(['2']);
   });
 
   test('transactions can be queried by hasTags', async () => {

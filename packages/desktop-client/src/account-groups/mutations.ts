@@ -24,11 +24,14 @@ export function useUpdateAccountGroup() {
   );
 }
 
+/** Resolves true once deleted, undefined if the delete failed. */
 export function useDeleteAccountGroup() {
   return useReportErrors(
     'There was an error deleting the account group. Please try again.',
-    ({ id }: Pick<AccountGroupEntity, 'id'>) =>
-      send('account-group-delete', { id }),
+    async ({ id }: Pick<AccountGroupEntity, 'id'>) => {
+      await send('account-group-delete', { id });
+      return true;
+    },
   );
 }
 

@@ -1,56 +1,24 @@
-import { Dialog, DialogTrigger } from 'react-aria-components';
 import { useMatch } from 'react-router';
 
-import {
-  SvgAdd,
-  SvgCheveronDownUp,
-  SvgCheveronUpDown,
-} from '@actual-app/components/icons/v1';
-import { Menu } from '@actual-app/components/menu';
-import { Popover } from '@actual-app/components/popover';
 import { theme } from '@actual-app/components/theme';
 import { radius, spacing } from '@actual-app/components/tokens';
 import { View } from '@actual-app/components/view';
 import { css } from '@emotion/css';
 
 import { Link } from '#components/common/Link';
-import { replaceModal } from '#modals/modalsSlice';
-import { useDispatch } from '#redux';
 import * as bindings from '#spreadsheet/bindings';
 
-import { BalanceModeToggle } from './BalanceModeToggle';
 import { SidebarBalance } from './SidebarBalance';
-import { SidebarIconButton } from './SidebarIconButton';
 import { stretchedLinkStyle } from './styles';
 import { useSidebarBalanceMode } from './useSidebarBalanceMode';
 
-type AccountsHeaderRowProps = {
-  allOpen: boolean;
-  onToggleAll: () => void;
-};
-
-export function AccountsHeaderRow({
-  allOpen,
-  onToggleAll,
-}: AccountsHeaderRowProps) {
-  const dispatch = useDispatch();
+export function AccountsHeaderRow() {
   const [balanceMode] = useSidebarBalanceMode();
   const isActive = useMatch({ path: '/accounts', end: true }) != null;
-
-  const onAddMenuSelect = (item: string) => {
-    if (item === 'add-account') {
-      dispatch(replaceModal({ modal: { name: 'add-local-account' } }));
-    } else if (item === 'add-account-group') {
-      dispatch(replaceModal({ modal: { name: 'new-account-group' } }));
-    }
-  };
 
   return (
     <View
       className={css({
-        [`& .${balanceToggleClassName}`]: { display: 'none' },
-        [`&:hover .${balanceToggleClassName}, &:focus-within .${balanceToggleClassName}`]:
-          { display: 'flex' },
         flexDirection: 'row',
         alignItems: 'center',
         gap: spacing.xs,
@@ -82,28 +50,7 @@ export function AccountsHeaderRow({
       >
         Accounts
       </Link>
-      <SidebarIconButton
-        Icon={allOpen ? SvgCheveronDownUp : SvgCheveronUpDown}
-        label={allOpen ? 'Collapse all groups' : 'Expand all groups'}
-        onPress={onToggleAll}
-      />
-      <DialogTrigger>
-        <SidebarIconButton Icon={SvgAdd} label="Add account or group" />
-        <Popover placement="bottom start">
-          <Dialog>
-            <Menu
-              slot="close"
-              onMenuSelect={onAddMenuSelect}
-              items={[
-                { name: 'add-account', text: 'Add account' },
-                { name: 'add-account-group', text: 'Add account group' },
-              ]}
-            />
-          </Dialog>
-        </Popover>
-      </DialogTrigger>
       <View style={{ flex: 1 }} />
-      <BalanceModeToggle className={balanceToggleClassName} />
       <SidebarBalance
         binding={bindings.allAccountBalanceByMode(balanceMode)}
         testId="sidebar-all-accounts-balance"
@@ -118,5 +65,3 @@ export function AccountsHeaderRow({
     </View>
   );
 }
-
-const balanceToggleClassName = 'sidebar-balance-mode-toggle';

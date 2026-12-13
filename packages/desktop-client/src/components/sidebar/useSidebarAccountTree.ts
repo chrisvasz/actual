@@ -15,7 +15,6 @@ export type GroupBucket = {
 
 export type SidebarAccountSide = {
   buckets: GroupBucket[];
-  accountCount: number;
 };
 
 export type SidebarAccountTree = {
@@ -57,7 +56,7 @@ export function buildAccountSide(
     }
   }
 
-  return { buckets, accountCount: accounts.length };
+  return { buckets };
 }
 
 /**
