@@ -1,9 +1,6 @@
-import { useCallback } from 'react';
-
 import type { SyncedPrefs } from '@actual-app/core/types/prefs';
 
-import { saveSyncedPrefs } from '#prefs/prefsSlice';
-import { useDispatch, useSelector } from '#redux';
+import { useSyncedPrefs } from './useSyncedPrefs';
 
 type SetSyncedPrefAction<K extends keyof SyncedPrefs> = (
   value: SyncedPrefs[K],
@@ -12,18 +9,6 @@ type SetSyncedPrefAction<K extends keyof SyncedPrefs> = (
 export function useSyncedPref<K extends keyof SyncedPrefs>(
   prefName: K,
 ): [SyncedPrefs[K], SetSyncedPrefAction<K>] {
-  const dispatch = useDispatch();
-  const setPref = useCallback<SetSyncedPrefAction<K>>(
-    value => {
-      void dispatch(
-        saveSyncedPrefs({
-          prefs: { [prefName]: value },
-        }),
-      );
-    },
-    [prefName, dispatch],
-  );
-  const pref = useSelector(state => state.prefs.synced[prefName]);
-
-  return [pref, setPref];
+  const [prefs, setPrefs] = useSyncedPrefs();
+  return [prefs[prefName], value => setPrefs({ [prefName]: value })];
 }

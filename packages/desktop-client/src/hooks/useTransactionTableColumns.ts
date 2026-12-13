@@ -5,8 +5,7 @@ import type { SyncedPrefs } from '@actual-app/core/types/prefs';
 import { parseTransactionTableColumns } from '#components/transactions/table/columns';
 import type { TransactionTableColumn } from '#components/transactions/table/columns';
 import { useSyncedPref } from '#hooks/useSyncedPref';
-import { saveSyncedPrefs } from '#prefs/prefsSlice';
-import { useDispatch, useSelector } from '#redux';
+import { useSyncedPrefs } from '#hooks/useSyncedPrefs';
 
 // Pseudo-account views that have their own per-view prefs alongside real
 // account ids ('all-accounts' is the view with no account id in the URL).
@@ -24,7 +23,6 @@ export const SPECIAL_VIEW_IDS: string[] = [
  * visibility prefs (`show-balances-*` / `hide-cleared-*`).
  */
 export function useTransactionTableColumns(accountId: string | undefined) {
-  const dispatch = useDispatch();
   const [legacyShowBalances] = useSyncedPref(`show-balances-${accountId}`);
   const [legacyHideCleared] = useSyncedPref(`hide-cleared-${accountId}`);
   const [legacyShowGroup] = useSyncedPref(
@@ -34,7 +32,7 @@ export function useTransactionTableColumns(accountId: string | undefined) {
     `transaction-table-columns-${accountId || 'all-accounts'}`,
   );
   const [globalColumnsConfig] = useSyncedPref('transaction-table-columns');
-  const syncedPrefs = useSelector(state => state.prefs.synced);
+  const [syncedPrefs, setSyncedPrefs] = useSyncedPrefs();
 
   const columnsConfig = viewColumnsConfig || globalColumnsConfig;
   // Memoized manually (the React Compiler bails out on the consuming
@@ -85,14 +83,10 @@ export function useTransactionTableColumns(accountId: string | undefined) {
       ).filter(
         key => key.startsWith('transaction-table-columns-') && syncedPrefs[key],
       );
-      void dispatch(
-        saveSyncedPrefs({
-          prefs: {
-            'transaction-table-columns': serialized,
-            ...Object.fromEntries(overrideKeys.map(key => [key, ''])),
-          },
-        }),
-      );
+      setSyncedPrefs({
+        'transaction-table-columns': serialized,
+        ...Object.fromEntries(overrideKeys.map(key => [key, ''])),
+      });
     } else {
       setViewColumnsConfig(serialized);
     }

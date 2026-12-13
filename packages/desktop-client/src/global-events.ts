@@ -1,5 +1,9 @@
 import { listen, send } from '@actual-app/core/platform/client/connection';
 import * as undo from '@actual-app/core/platform/client/undo';
+import {
+  parseNumberFormat,
+  setNumberFormat,
+} from '@actual-app/core/shared/util';
 // @ts-strict-ignore
 
 import { setAppState } from './app/appSlice';
@@ -11,6 +15,7 @@ import {
   addNotification,
 } from './notifications/notificationsSlice';
 import { loadPrefs } from './prefs/prefsSlice';
+import { getLiveRead } from './queries/liveStore';
 import type { AppStore } from './redux/store';
 import * as syncEvents from './sync-events';
 import { undo as undoLastChange } from './undo';
@@ -57,6 +62,21 @@ export function handleGlobalEvents(store: AppStore) {
   });
 
   const unlistenSync = syncEvents.listenForSyncEvent(store);
+
+  // loot-core's formatting utils read a global number format, outside the
+  // React tree: keep it in step with the budget's synced prefs
+  const syncedPrefs = getLiveRead('preferences/get');
+  const updateNumberFormat = () => {
+    const prefs = syncedPrefs.getSnapshot().data ?? {};
+    setNumberFormat(
+      parseNumberFormat({
+        format: prefs.numberFormat,
+        hideFraction: prefs.hideFraction,
+      }),
+    );
+  };
+  updateNumberFormat();
+  const unlistenNumberFormat = syncedPrefs.subscribe(updateNumberFormat);
 
   const unlistenUndo = listen('undo-event', undoState => {
     const { undoTag } = undoState;
@@ -175,6 +195,7 @@ export function handleGlobalEvents(store: AppStore) {
     unlistenOrphanedPayees();
     unlistenSchedulesOffline();
     unlistenSync();
+    unlistenNumberFormat();
     unlistenUndo();
     unlistenStorageWriteError();
     document.removeEventListener('visibilitychange', flushStorage);

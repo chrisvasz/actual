@@ -1,13 +1,8 @@
 import { send } from '@actual-app/core/platform/client/connection';
-import {
-  parseNumberFormat,
-  setNumberFormat,
-} from '@actual-app/core/shared/util';
 import type {
   GlobalPrefs,
   MetadataPrefs,
   ServerPrefs,
-  SyncedPrefs,
 } from '@actual-app/core/types/prefs';
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
@@ -22,14 +17,12 @@ const sliceName = 'prefs';
 type PrefsState = {
   local: MetadataPrefs;
   global: GlobalPrefs;
-  synced: SyncedPrefs;
   server: ServerPrefs;
 };
 
 const initialState: PrefsState = {
   local: {},
   global: {},
-  synced: {},
   server: {},
 };
 
@@ -44,22 +37,8 @@ export const loadPrefs = createAppAsyncThunk(
       dispatch(closeModal());
     }
 
-    const [globalPrefs, syncedPrefs] = await Promise.all([
-      send('load-global-prefs'),
-      send('preferences/get'),
-    ]);
-
-    dispatch(
-      setPrefs({ local: prefs, global: globalPrefs, synced: syncedPrefs }),
-    );
-
-    // Certain loot-core utils depend on state outside of the React tree, update them
-    setNumberFormat(
-      parseNumberFormat({
-        format: syncedPrefs.numberFormat,
-        hideFraction: syncedPrefs.hideFraction,
-      }),
-    );
+    const globalPrefs = await send('load-global-prefs');
+    dispatch(setPrefs({ local: prefs, global: globalPrefs }));
 
     return prefs;
   },
@@ -85,7 +64,6 @@ export const loadGlobalPrefs = createAppAsyncThunk(
       setPrefs({
         local: getState().prefs.local,
         global: globalPrefs,
-        synced: getState().prefs.synced,
       }),
     );
     return globalPrefs;
@@ -109,25 +87,6 @@ export const saveGlobalPrefs = createAppAsyncThunk(
   },
 );
 
-type SaveSyncedPrefsPayload = {
-  prefs: SyncedPrefs;
-};
-
-export const saveSyncedPrefs = createAppAsyncThunk(
-  `${sliceName}/saveSyncedPrefs`,
-  async ({ prefs }: SaveSyncedPrefsPayload, { dispatch }) => {
-    await Promise.all(
-      Object.entries(prefs).map(([prefName, value]) =>
-        send('preferences/save', {
-          id: prefName as keyof SyncedPrefs,
-          value,
-        }),
-      ),
-    );
-    dispatch(mergeSyncedPrefs(prefs));
-  },
-);
-
 type SaveServerPrefsPayload = {
   prefs: ServerPrefs;
 };
@@ -148,12 +107,10 @@ export const saveServerPrefs = createAppAsyncThunk(
 type SetPrefsPayload = {
   local: MetadataPrefs;
   global: GlobalPrefs;
-  synced: SyncedPrefs;
 };
 
 type MergeLocalPrefsPayload = MetadataPrefs;
 type MergeGlobalPrefsPayload = GlobalPrefs;
-type MergeSyncedPrefsPayload = SyncedPrefs;
 type MergeServerPrefsPayload = ServerPrefs;
 
 const prefsSlice = createSlice({
@@ -163,16 +120,12 @@ const prefsSlice = createSlice({
     setPrefs(state, action: PayloadAction<SetPrefsPayload>) {
       state.local = action.payload.local;
       state.global = action.payload.global;
-      state.synced = action.payload.synced;
     },
     mergeLocalPrefs(state, action: PayloadAction<MergeLocalPrefsPayload>) {
       state.local = { ...state.local, ...action.payload };
     },
     mergeGlobalPrefs(state, action: PayloadAction<MergeGlobalPrefsPayload>) {
       state.global = { ...state.global, ...action.payload };
-    },
-    mergeSyncedPrefs(state, action: PayloadAction<MergeSyncedPrefsPayload>) {
-      state.synced = { ...state.synced, ...action.payload };
     },
     mergeServerPrefs(state, action: PayloadAction<MergeServerPrefsPayload>) {
       state.server = { ...state.server, ...action.payload };
@@ -213,11 +166,9 @@ export const actions = {
   savePrefs,
   loadGlobalPrefs,
   saveGlobalPrefs,
-  saveSyncedPrefs,
   saveServerPrefs,
 };
 
 export const { mergeGlobalPrefs } = actions;
 
-const { mergeLocalPrefs, mergeServerPrefs, mergeSyncedPrefs, setPrefs } =
-  actions;
+const { mergeLocalPrefs, mergeServerPrefs, setPrefs } = actions;

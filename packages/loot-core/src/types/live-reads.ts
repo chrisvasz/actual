@@ -3,6 +3,7 @@ import type { accountLiveReads } from '#server/accounts/app';
 import type { budgetLiveReads } from '#server/budget/app';
 import type { payeeLiveReads } from '#server/payees/app';
 import type { policyLiveReads } from '#server/policies/app';
+import type { preferenceLiveReads } from '#server/preferences/app';
 import type { ruleLiveReads } from '#server/rules/app';
 import type { tagLiveReads } from '#server/tags/app';
 
@@ -12,6 +13,7 @@ export type LiveReadHandlers = typeof accountLiveReads &
   typeof budgetLiveReads &
   typeof payeeLiveReads &
   typeof policyLiveReads &
+  typeof preferenceLiveReads &
   typeof ruleLiveReads &
   typeof tagLiveReads;
 
