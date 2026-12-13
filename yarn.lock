@@ -211,7 +211,6 @@ __metadata:
     jsdom: "npm:^29.1.1"
     mdast-util-newline-to-break: "npm:^2.0.0"
     oxc-transform-react: "npm:~0.156.0"
-    plugins-service: "workspace:*"
     re-resizable: "npm:^6.11.2"
     react: "npm:19.3.1"
     react-aria: "npm:^3.50.0"
@@ -11610,19 +11609,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"plugins-service@workspace:*, plugins-service@workspace:packages/plugins-service":
-  version: 0.0.0-use.local
-  resolution: "plugins-service@workspace:packages/plugins-service"
-  dependencies:
-    "@types/node": "npm:^22.20.1"
-    "@typescript/native-preview": "npm:beta"
-    cross-env: "npm:^10.1.0"
-    typescript-strict-plugin: "npm:^2.4.4"
-    vite: "npm:^8.1.5"
-    workbox-precaching: "npm:^7.4.1"
-  languageName: unknown
-  linkType: soft
-
 "possible-typed-array-names@npm:^1.0.0":
   version: 1.1.0
   resolution: "possible-typed-array-names@npm:1.1.0"
@@ -14968,7 +14954,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"workbox-precaching@npm:7.4.1, workbox-precaching@npm:^7.4.1":
+"workbox-precaching@npm:7.4.1":
   version: 7.4.1
   resolution: "workbox-precaching@npm:7.4.1"
   dependencies:

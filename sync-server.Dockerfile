@@ -15,7 +15,6 @@ COPY packages/desktop-client/package.json packages/desktop-client/package.json
 COPY packages/eslint-plugin-actual/package.json packages/eslint-plugin-actual/package.json
 COPY packages/loot-core/package.json packages/loot-core/package.json
 COPY packages/sync-server/package.json packages/sync-server/package.json
-COPY packages/plugins-service/package.json packages/plugins-service/package.json
 
 COPY ./bin/package-browser ./bin/package-browser
 
