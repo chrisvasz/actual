@@ -21,43 +21,20 @@ export type Statement = PreparedStatement;
 
 let sqlite3: Sqlite3Static | null = null;
 
-// Opt-in: when set, the wasm is instantiated from these bytes instead of being
-// fetched via `locateFile`. The browser build of `@actual-app/api` uses this to
-// ship a fully self-contained worker (no `sqlite3.wasm` request). Dormant for
-// every other consumer (web app and Node build never call `setWasmBinary`).
-let wasmBinaryOverride: ArrayBuffer | Uint8Array | undefined;
-
-export function setWasmBinary(binary: ArrayBuffer | Uint8Array) {
-  wasmBinaryOverride = binary;
-}
-
 export async function init({
   baseURL = process.env.PUBLIC_URL,
-  wasmBinary = wasmBinaryOverride,
-}: { baseURL?: string; wasmBinary?: ArrayBuffer | Uint8Array } = {}) {
+}: { baseURL?: string } = {}) {
   if (sqlite3) {
     return;
   }
   // The typings omit the Emscripten module options `init` takes
   const initModule = sqlite3InitModule as (options: {
     locateFile: (file: string) => string;
-    instantiateWasm?: (
-      imports: WebAssembly.Imports,
-      receive: (instance: WebAssembly.Instance) => void,
-    ) => object;
     print: (message: string) => void;
     printErr: (message: string) => void;
   }) => Promise<Sqlite3Static>;
   sqlite3 = await initModule({
     locateFile: file => baseURL + file,
-    ...(wasmBinary && {
-      instantiateWasm(imports, receive) {
-        void WebAssembly.instantiate(new Uint8Array(wasmBinary), imports).then(
-          result => receive(result.instance),
-        );
-        return {};
-      },
-    }),
     print: message => logger.log(message),
     printErr: message => logger.error(message),
   });

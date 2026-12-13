@@ -19,6 +19,7 @@ import { View } from '@actual-app/components/view';
 import { css } from '@emotion/css';
 import { Command } from 'cmdk';
 
+import { useAppHotkeysSuspended } from '#hooks/useAppHotkeysSuspended';
 import { useMetadataPref } from '#hooks/useMetadataPref';
 import { useModalState } from '#hooks/useModalState';
 import { useNavigate } from '#hooks/useNavigate';
@@ -87,6 +88,7 @@ function BalanceRow<
 
 export function CommandBar() {
   const [open, setOpen] = useState(false);
+  useAppHotkeysSuspended('command-bar', open);
   const [search, setSearch] = useState('');
   const navigate = useNavigate();
   const [budgetName] = useMetadataPref('budgetName');

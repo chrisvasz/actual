@@ -22,55 +22,34 @@ import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 
 // ===========================================================================
-// Migration Notes
+// Drag and drop in desktop-client
 // ===========================================================================
 //
-// This module provides low-level drag-and-drop hooks based on react-aria.
-// These hooks are used for components that haven't yet migrated to
-// react-aria-components (ListBox, GridList, Table).
+// All drag and drop runs on react-aria. There are two layers:
 //
-// When components are migrated to use react-aria-components, they should
-// use the higher-level `useDragAndDrop` hook from react-aria-components
-// instead of these low-level hooks.
+// 1. react-aria-components `useDragAndDrop`, for lists built on a collection
+//    component (GridList, Tree):
+//    - Sidebar account tree (sidebar/useAccountTreeDragAndDrop.tsx)
+//    - Reports index
+//    - TransactionTableColumnsModal.tsx
 //
-// Migration path for each feature:
+// 2. This module, a thin layer over react-aria's low-level `useDrag` /
+//    `useDrop` for custom tables that aren't collection components:
+//    - Desktop budget table: ExpenseCategory.tsx, ExpenseGroup.tsx and
+//      IncomeCategory.tsx drag and drop rows; BudgetCategories.tsx owns the
+//      drag state and the DropHighlightPosContext.
+//    - Transactions: TransactionsTable.tsx (rows), TransactionList.tsx
+//      (isValidBoundaryDrop).
 //
-// | Current                    | react-aria-components equivalent          |
-// |----------------------------|-------------------------------------------|
-// | useDrag + useDrop hooks    | useDragAndDrop hook                       |
-// | preview ref (useDrag)      | renderDragPreview option                  |
-// | DropHighlight component    | renderDropIndicator + <DropIndicator>     |
-// | onDrop callback            | onReorder / onMove / onInsert callbacks   |
-// | onLongHover callback       | onDropActivate option (built-in)          |
-// | DragState (start-preview)  | onDragStart / onDragEnd callbacks         |
-// | DropHighlightPosContext    | Not needed (DropIndicator handles this)   |
+// On top of react-aria, this module adds:
+// - Two-phase drag start ('start-preview', then 'start' on the next tick) so
+//   a row can style itself as the drag image before it dims in place
+// - Drop position ('before' / 'after') from the cursor's half of the target
+// - Long hover via react-aria's onDropActivate
+// - DropHighlight, the line drawn where an item will land
 //
-// ===========================================================================
-// Components Still Using react-dnd (To Migrate)
-// ===========================================================================
-//
-// Desktop Budget (currently uses react-dnd, should migrate to GridList):
-// - ExpenseCategory.tsx / SidebarCategory.tsx → react-dnd useDraggable/useDroppable
-// - ExpenseGroup.tsx / SidebarGroup.tsx → react-dnd useDraggable/useDroppable
-// - IncomeCategory.tsx → react-dnd useDraggable/useDroppable
-// - BudgetCategories.tsx → Parent component with DndProvider
-//
-// Desktop Sidebar (currently uses react-dnd, should migrate to ListBox):
-// - Account.tsx → react-dnd useDraggable/useDroppable
-// - Accounts.tsx → Parent component with DndProvider
-//
-// ===========================================================================
-// Components Using This Module (react-aria based)
-// ===========================================================================
-//
-// Transactions:
-// - TransactionsTable.tsx → Uses useDrag/useDrop from this module
-// - TransactionList.tsx → Uses isValidBoundaryDrop for validation
-//
-// These hooks wrap react-aria's low-level useDrag/useDrop and add:
-// - Two-phase drag start (preview then start) for UI coordination
-// - Manual drop position calculation based on cursor position
-// - Long hover detection via onDropActivate
+// Moving a table onto a react-aria-components collection would replace these
+// with `useDragAndDrop` (onReorder, renderDropIndicator, renderDragPreview).
 //
 // ===========================================================================
 
@@ -84,11 +63,6 @@ export type { DropPosition };
 /**
  * Check if a drop at a date boundary is valid.
  * A boundary drop is valid when the adjacent transaction has the same date as the dragged transaction.
- *
- * MIGRATION: This validation logic is specific to transaction reordering and
- * should be moved into the `onReorder` callback when migrating to useDragAndDrop.
- * The callback receives the dragged keys and drop target, from which you can
- * access the transaction data and perform this validation before applying changes.
  *
  * @param dropPos - The drop position relative to the target ('before' or 'after')
  * @param targetDate - The date of the transaction being dropped onto
@@ -125,12 +99,9 @@ export function isValidBoundaryDrop(
 }
 
 /**
- * Represents the current state of a drag operation.
- *
- * MIGRATION: When using useDragAndDrop from react-aria-components,
- * use onDragStart/onDragEnd callbacks instead. The 'start-preview'
- * state is used to show a preview before the actual drag starts,
- * which can be replaced by renderDragPreview option.
+ * Represents the current state of a drag operation. 'start-preview' fires
+ * during the native dragstart, before the browser captures the drag image;
+ * 'start' follows on the next tick.
  */
 export type DragState<T> = {
   state: 'start-preview' | 'start' | 'end';
@@ -143,10 +114,6 @@ export type OnDragChangeCallback<T> = (
   drag: DragState<T>,
 ) => Promise<void> | void;
 
-/**
- * MIGRATION: When using useDragAndDrop, use onReorder callback instead.
- * The signature changes to: (e: { keys: Set<Key>, target: DropTarget }) => void
- */
 export type OnDropCallback = (
   id: string,
   dropPos: DropPosition,
@@ -154,8 +121,8 @@ export type OnDropCallback = (
 ) => Promise<void> | void;
 
 /**
- * MIGRATION: Use onDropActivate option in useDragAndDrop instead.
- * react-aria calls this automatically after hovering for ~500ms.
+ * Called by react-aria's onDropActivate after a drag hovers the target for
+ * ~800ms.
  */
 export type OnLongHoverCallback = () => Promise<void> | void;
 
@@ -163,27 +130,24 @@ export type OnLongHoverCallback = () => Promise<void> | void;
 // useDrag
 // ============================================================
 
-/**
- * MIGRATION: When migrating to useDragAndDrop from react-aria-components:
- * - Remove `preview` ref - use `renderDragPreview` option instead
- * - Remove `onDragChange` - use `onDragStart`/`onDragEnd` options instead
- * - Remove `canDrag` - use `isDisabled` on the collection component
- * - The `type` becomes part of `getItems` return value
- */
 export type UseDragArgs<T> = {
   item?: T;
   type: string;
   canDrag: boolean;
   onDragChange?: OnDragChangeCallback<T>;
-  /** MIGRATION: Replace with renderDragPreview option in useDragAndDrop */
+  /** Custom drag image. Without it the browser snapshots the dragged element. */
   preview?: RefObject<DragPreviewRenderer | null>;
+  /**
+   * Leave out react-aria's keyboard and screen-reader drag start (Enter, or a
+   * virtual click, on the dragged element). Set it when the element holds its
+   * own clickable controls, so activating one doesn't also start a drag.
+   */
+  hasDragButton?: boolean;
 };
 
 /**
- * Low-level drag hook for custom components.
- *
- * MIGRATION: Replace with useDragAndDrop from react-aria-components
- * when the parent component uses ListBox, GridList, or Table.
+ * Low-level drag hook for custom components. Spread `dragProps` on the
+ * element to drag.
  */
 export function useDrag<T extends { id: string }>({
   item,
@@ -191,6 +155,7 @@ export function useDrag<T extends { id: string }>({
   canDrag,
   onDragChange,
   preview,
+  hasDragButton,
 }: UseDragArgs<T>) {
   const _onDragChange = useRef(onDragChange);
   const dragRef = useRef<HTMLDivElement>(null);
@@ -214,6 +179,7 @@ export function useDrag<T extends { id: string }>({
   const { dragProps, isDragging } = useReactAriaDrag({
     isDisabled: !canDrag,
     preview,
+    hasDragButton,
     getItems() {
       return [
         {
@@ -228,10 +194,9 @@ export function useDrag<T extends { id: string }>({
       if (dragStartTimeoutRef.current) {
         clearTimeout(dragStartTimeoutRef.current);
       }
-      // MIGRATION: This two-phase start (preview then start) pattern
-      // is used to first show the drag preview, then update UI state.
-      // With useDragAndDrop, use onDragStart for immediate feedback
-      // and renderDragPreview for the preview element.
+      // Two-phase start: 'start-preview' renders the drag image state
+      // before the browser snapshots it; 'start' then updates the rest of
+      // the UI (dimming the source row, showing drop overlays).
       dragStartTimeoutRef.current = setTimeout(() => {
         void _onDragChange.current?.({ state: 'start' });
         dragStartTimeoutRef.current = null;
@@ -254,28 +219,16 @@ export function useDrag<T extends { id: string }>({
 // useDrop
 // ============================================================
 
-/**
- * MIGRATION: When migrating to useDragAndDrop from react-aria-components:
- * - Remove `types` - use `acceptedDragTypes` option instead
- * - Remove `id` - the collection handles item identification
- * - Replace `onDrop` with `onReorder`/`onMove`/`onInsert` options
- * - Replace `onLongHover` with `onDropActivate` option
- */
 export type UseDropArgs = {
   types: string | string[];
   id: string;
   onDrop?: OnDropCallback;
-  /** MIGRATION: Use onDropActivate option in useDragAndDrop instead */
   onLongHover?: OnLongHoverCallback;
 };
 
 /**
- * Low-level drop hook for custom components.
- *
- * MIGRATION: Replace with useDragAndDrop from react-aria-components
- * when the parent component uses ListBox, GridList, or Table.
- * The drop position calculation and cursor tracking will be handled
- * automatically by the collection component.
+ * Low-level drop hook for custom components. Attach `dropRef` and spread
+ * `dropProps` on the target; `dropPos` says which half the cursor is over.
  */
 export function useDrop<T extends { id: string }>({
   types,
@@ -318,8 +271,6 @@ export function useDrop<T extends { id: string }>({
       setIsDropActive(true);
     },
     onDropActivate() {
-      // MIGRATION: This is already using react-aria's built-in long hover.
-      // With useDragAndDrop, use the onDropActivate option directly.
       void onLongHover?.();
     },
     onDropExit() {
@@ -368,9 +319,7 @@ export function useDrop<T extends { id: string }>({
         return;
       }
 
-      // MIGRATION: With useDragAndDrop, the drop position is provided
-      // in the event object (e.target.dropPosition) - no manual
-      // calculation needed.
+      // Drop position comes from the last dragover's cursor position.
       const rect = dropRef.current.getBoundingClientRect();
       const hoverMiddleY = (rect.bottom - rect.top) / 2;
       const hoverClientY =
@@ -384,8 +333,8 @@ export function useDrop<T extends { id: string }>({
     },
   });
 
-  // MIGRATION: This manual dragover tracking is not needed with
-  // useDragAndDrop - the collection component handles it automatically.
+  // react-aria's low-level useDrop doesn't report the cursor position, so
+  // track dragover to compute the drop position and highlight.
   useEffect(() => {
     if (!isDropActive) return;
 
@@ -438,29 +387,11 @@ export function useDrop<T extends { id: string }>({
 // DropHighlight
 // ============================================================
 
-/**
- * MIGRATION: Replace with renderDropIndicator option and <DropIndicator>
- * component from react-aria-components. See ExpenseGroupList.tsx for example:
- *
- * ```tsx
- * renderDropIndicator: target => (
- *   <DropIndicator
- *     target={target}
- *     className={css({
- *       '&[data-drop-target]': {
- *         height: 4,
- *         backgroundColor: theme.tableBorderSeparator,
- *       },
- *     })}
- *   />
- * )
- * ```
- */
 type ItemPosition = 'first' | 'last' | null;
 
 /**
- * MIGRATION: Not needed with useDragAndDrop - DropIndicator handles
- * positioning automatically based on the collection structure.
+ * Whether the row is the first or last in its table, so DropHighlight can
+ * keep its line inside the table's rounded edges.
  */
 export const DropHighlightPosContext: Context<ItemPosition> =
   createContext<ItemPosition>(null);
@@ -474,11 +405,8 @@ type DropHighlightProps = {
 };
 
 /**
- * Visual indicator showing where a dragged item will be dropped.
- *
- * MIGRATION: Replace with <DropIndicator> from react-aria-components
- * when using useDragAndDrop. The DropIndicator component automatically
- * positions itself between items based on the drop target.
+ * Visual indicator showing where a dragged item will be dropped. Render it
+ * inside a `position: relative` drop target.
  */
 export function DropHighlight({ pos, offset }: DropHighlightProps) {
   const itemPos = useContext(DropHighlightPosContext);

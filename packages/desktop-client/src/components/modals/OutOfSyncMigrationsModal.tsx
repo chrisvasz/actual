@@ -66,6 +66,7 @@ export function OutOfSyncMigrationsModal() {
             >
               <Button
                 variant="primary"
+                autoFocus
                 style={{
                   padding: '10px 30px',
                 }}

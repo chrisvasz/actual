@@ -223,7 +223,6 @@ export function SelectedTransactionsButton({
 
   const hotKeyOptions = {
     enabled: types.trans,
-    scopes: ['app'],
   };
   useHotkeys('f', () => onShow(selectedIds), hotKeyOptions, [
     onShow,
@@ -265,9 +264,7 @@ export function SelectedTransactionsButton({
     's',
     () =>
       !types.trans || linked ? onViewSchedule() : onLinkSchedule(selectedIds),
-    {
-      scopes: ['app'],
-    },
+    {},
     [onLinkSchedule, onViewSchedule, linked, selectedIds],
   );
   // edit amount (only if we're not in a merge context)

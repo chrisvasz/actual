@@ -3,9 +3,7 @@ import type { InProcessChannel, LiveReads } from '#platform/in-process-channel';
 import type * as T from './index-types';
 
 // Synchronous reads from the browser app's backend, which runs on the
-// page's main thread (see `server/live-reads.ts`). Only built for the
-// `main-thread` condition: a backend in a Worker can't answer
-// synchronously.
+// page's main thread (see `server/live-reads.ts`).
 
 let reads: LiveReads | null = null;
 const listeners = new Set<(changes: T.BudgetChanges) => void>();

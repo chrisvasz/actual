@@ -7,7 +7,6 @@ import {
 } from '@actual-app/core/default-filesystem';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { defineConfig } from 'vite';
-import { configDefaults } from 'vitest/config';
 
 const distDir = path.resolve(__dirname, 'dist');
 const typesDir = path.resolve(__dirname, '@types');
@@ -24,8 +23,7 @@ function cleanOutputDirs() {
 
 // The Node build reads migrations + the default DB from disk at runtime (see
 // fs.migrationsPath / bundledDatabasePath in loot-core), so copy them next to
-// the bundle. The browser build embeds its own copies, so nothing else needs to
-// be on disk.
+// the bundle.
 function copyNodeRuntimeAssets() {
   return {
     name: 'copy-node-runtime-assets',
@@ -80,8 +78,6 @@ export default defineConfig({
   },
   test: {
     globals: true,
-    // e2e/ holds Playwright tests (yarn e2e), not vitest ones.
-    exclude: [...configDefaults.exclude, 'e2e/**'],
     // Each test loads a budget file and runs all DB migrations, which can be
     // slow on busy CI runners; the default 5s timeout is too tight and causes
     // flaky timeouts (and a cascade of unhandled rejections from in-flight work

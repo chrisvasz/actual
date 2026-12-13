@@ -142,6 +142,14 @@ export function DuplicateFileModal({
                   aria-invalid={nameError ? 'true' : 'false'}
                   onChangeValue={setNewName}
                   onUpdate={validateAndSetName}
+                  onEnter={() => {
+                    // Enter runs the dialog's main action
+                    if (isLocalFile && loadingState === null) {
+                      void handleDuplicate(
+                        isCloudFile ? 'cloudSync' : 'localOnly',
+                      );
+                    }
+                  }}
                   style={{ flex: 1 }}
                 />
               </InitialFocus>

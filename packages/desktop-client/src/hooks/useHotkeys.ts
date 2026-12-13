@@ -13,6 +13,11 @@ const MODIFIERS = new Set([
   'cmd',
 ]);
 
+type HotkeyOptions = Options & {
+  /** Keep the hotkey working while a dialog is open. */
+  isGlobal?: boolean;
+};
+
 /**
  * `useHotkeys` that matches the character a key types rather than its
  * physical position, so shortcuts follow the user's keyboard layout (Dvorak,
@@ -26,16 +31,22 @@ const MODIFIERS = new Set([
 export function useHotkeys(
   keys: string,
   callback: HotkeyCallback,
-  options?: Options,
+  options?: HotkeyOptions,
   dependencies?: DependencyList,
 ) {
   const characters = getHotkeyCharacters(keys, options);
+  const { isGlobal = false, ...libOptions } = options ?? {};
 
   return useHotkeysLib(
     keys,
     callback,
     {
-      ...options,
+      // Hotkeys belong to the page (the `app` scope) unless they say
+      // otherwise, so an open dialog turns them off
+      // (see useAppHotkeysSuspended). Global hotkeys name no scope, which
+      // keeps them on everywhere.
+      scopes: isGlobal ? undefined : ['app'],
+      ...libOptions,
       useKey: true,
       ignoreEventWhen: event =>
         (characters !== null && !characters.has(event.key.toLowerCase())) ||

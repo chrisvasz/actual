@@ -9,14 +9,13 @@ import type {
   CategoryGroupEntity,
 } from '@actual-app/core/types/models';
 
-import { DropHighlight, useDraggable, useDroppable } from '#components/sort';
+import { Row } from '#components/table';
+import { DropHighlight, useDrag, useDrop } from '#hooks/useDragDrop';
 import type {
   DragState,
   OnDragChangeCallback,
   OnDropCallback,
-} from '#components/sort';
-import { Row } from '#components/table';
-import { useDragRef } from '#hooks/useDragRef';
+} from '#hooks/useDragDrop';
 
 import { RenderMonths } from './RenderMonths';
 import { SidebarCategory } from './SidebarCategory';
@@ -58,15 +57,15 @@ export function ExpenseCategory({
     dragging = true;
   }
 
-  const { dragRef } = useDraggable({
+  const { dragProps } = useDrag({
     type: 'category',
     onDragChange,
     item: cat,
     canDrag: editingCell === null,
+    hasDragButton: true,
   });
-  const handleDragRef = useDragRef(dragRef);
 
-  const { dropRef, dropPos } = useDroppable({
+  const { dropRef, dropProps, dropPos } = useDrop({
     types: 'category',
     id: cat.id,
     onDrop: onReorder,
@@ -77,6 +76,7 @@ export function ExpenseCategory({
   return (
     <Row
       innerRef={dropRef}
+      {...dropProps}
       collapsed
       style={{
         backgroundColor: theme.budgetCurrentMonth,
@@ -86,7 +86,7 @@ export function ExpenseCategory({
 
       <View style={{ flex: 1, flexDirection: 'row' }}>
         <SidebarCategory
-          innerRef={handleDragRef}
+          dragProps={dragProps}
           category={cat}
           categoryGroup={categoryGroup}
           dragPreview={dragging && dragState.preview}

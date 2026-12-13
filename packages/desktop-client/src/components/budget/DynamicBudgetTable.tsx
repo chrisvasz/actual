@@ -93,7 +93,6 @@ const DynamicBudgetTable = ({
     },
     {
       preventDefault: true,
-      scopes: ['app'],
     },
     [_onMonthSelect, startMonth],
   );
@@ -104,7 +103,6 @@ const DynamicBudgetTable = ({
     },
     {
       preventDefault: true,
-      scopes: ['app'],
     },
     [_onMonthSelect, startMonth],
   );
@@ -120,7 +118,6 @@ const DynamicBudgetTable = ({
     },
     {
       preventDefault: true,
-      scopes: ['app'],
     },
     [_onMonthSelect, startMonth, numMonths],
   );

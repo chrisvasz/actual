@@ -3,9 +3,8 @@ import type { Handlers } from '#types/handlers';
 import type { ServerEvents } from '#types/server-events';
 
 export declare function init(
-  // The worker's global scope (API browser build) or the in-process
-  // channel (browser app)
-  channel: Window | number | InProcessChannel,
+  // The in-process channel (browser app)
+  channel: InProcessChannel,
   handlers: Handlers,
 ): void;
 export type Init = typeof init;

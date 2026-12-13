@@ -10,8 +10,8 @@ import type {
   CategoryGroupEntity,
 } from '@actual-app/core/types/models';
 
-import type { DropPosition } from '#components/sort';
 import { useCategories } from '#hooks/useCategories';
+import type { DropPosition } from '#hooks/useDragDrop';
 import { useLocalPref } from '#hooks/useLocalPref';
 import { useResizeObserver } from '#hooks/useResizeObserver';
 
@@ -143,7 +143,7 @@ export function BudgetTable(props: BudgetTableProps) {
           id,
           groupId: group.id,
           targetId:
-            categories.length === 0 || dropPos === 'top'
+            categories.length === 0 || dropPos === 'before'
               ? null
               : categories[0].id,
         });
