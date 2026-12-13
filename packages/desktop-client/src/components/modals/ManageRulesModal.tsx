@@ -3,12 +3,10 @@ import React from 'react';
 
 import { Modal, ModalCloseButton, ModalHeader } from '#components/common/Modal';
 import { ManageRules } from '#components/ManageRules';
-import type { Modal as ModalType } from '#modals/modalsSlice';
 
-type ManageRulesModalProps = Extract<
-  ModalType,
-  { name: 'manage-rules' }
->['options'];
+type ManageRulesModalProps = {
+  payeeId?: string;
+};
 
 export function ManageRulesModal({ payeeId }: ManageRulesModalProps) {
   return (

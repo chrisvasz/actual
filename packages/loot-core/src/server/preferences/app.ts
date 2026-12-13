@@ -2,6 +2,7 @@ import * as asyncStorage from '#platform/server/asyncStorage';
 import { createApp } from '#server/app';
 import * as db from '#server/db';
 import { PostError } from '#server/errors';
+import { liveRead, registerLiveReads } from '#server/live-reads';
 import { mutator } from '#server/mutators';
 import { post } from '#server/post';
 import {
@@ -51,6 +52,10 @@ async function saveSyncedPrefs({
 }
 
 async function getSyncedPrefs(): Promise<SyncedPrefs> {
+  return readSyncedPrefs();
+}
+
+function readSyncedPrefs(): SyncedPrefs {
   const prefs = db.all<Pick<db.DbPreference, 'id' | 'value'>>(
     'SELECT id, value FROM preferences',
   );
@@ -60,6 +65,14 @@ async function getSyncedPrefs(): Promise<SyncedPrefs> {
     return carry;
   }, {});
 }
+
+export const preferenceLiveReads = registerLiveReads({
+  'preferences/get': liveRead({
+    tables: ['preferences'],
+    empty: (): SyncedPrefs => ({}),
+    read: readSyncedPrefs,
+  }),
+});
 
 async function saveGlobalPrefs(prefs: GlobalPrefs) {
   if (!prefs) {

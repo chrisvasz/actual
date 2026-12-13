@@ -9,6 +9,7 @@ import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import { send } from '@actual-app/core/platform/client/connection';
+import type { File } from '@actual-app/core/types/file';
 
 import { duplicateBudget } from '#budgetfiles/budgetfilesSlice';
 import {
@@ -17,14 +18,38 @@ import {
   ModalCloseButton,
   ModalHeader,
 } from '#components/common/Modal';
-import type { Modal as ModalType } from '#modals/modalsSlice';
 import { addNotification } from '#notifications/notificationsSlice';
 import { useDispatch } from '#redux';
 
-type DuplicateFileModalProps = Extract<
-  ModalType,
-  { name: 'duplicate-budget' }
->['options'];
+type DuplicateFileModalProps = {
+  /** The budget file to be duplicated */
+  file: File;
+  /**
+   * Indicates whether the duplication is initiated from the budget
+   * management page. This may affect the behavior or UI of the
+   * duplication process.
+   */
+  managePage?: boolean;
+  /**
+   * loadBudget indicates whether to open the 'original' budget, the
+   * new duplicated 'copy' budget, or no budget ('none'). If 'none'
+   * duplicate-budget stays on the same page.
+   */
+  loadBudget?: 'none' | 'original' | 'copy';
+  /**
+   * onComplete is called when the DuplicateFileModal is closed.
+   * @param event the event object will pass back the status of the
+   * duplicate process.
+   * 'success' if the budget was duplicated.
+   * 'failed' if the budget could not be duplicated.  This will also
+   * pass an error on the event object.
+   * 'canceled' if the DuplicateFileModal was canceled.
+   */
+  onComplete?: (event: {
+    status: 'success' | 'failed' | 'canceled';
+    error?: Error;
+  }) => void;
+};
 
 export function DuplicateFileModal({
   file,

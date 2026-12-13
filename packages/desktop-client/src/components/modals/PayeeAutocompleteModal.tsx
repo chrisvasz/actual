@@ -7,12 +7,12 @@ import { Modal } from '#components/common/Modal';
 import { useAccounts } from '#hooks/useAccounts';
 import { useNavigate } from '#hooks/useNavigate';
 import { usePayees } from '#hooks/usePayees';
-import type { Modal as ModalType } from '#modals/modalsSlice';
 
-type PayeeAutocompleteModalProps = Extract<
-  ModalType,
-  { name: 'payee-autocomplete' }
->['options'];
+type PayeeAutocompleteModalProps = {
+  onSelect: (payeeId: string) => void;
+  importedPayee?: string;
+  onClose?: () => void;
+};
 
 export function PayeeAutocompleteModal({
   onSelect,

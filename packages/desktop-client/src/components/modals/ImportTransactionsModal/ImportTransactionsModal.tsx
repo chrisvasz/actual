@@ -192,11 +192,17 @@ function shouldPreserveImportSettingsForParse(
   );
 }
 
+type ImportTransactionsModalProps = {
+  accountId: string;
+  filename: string;
+  onImported: (didChange: boolean) => void;
+};
+
 export function ImportTransactionsModal({
   filename: originalFileName,
   accountId,
   onImported,
-}) {
+}: ImportTransactionsModalProps) {
   const dateFormat = useDateFormat() || ('MM/dd/yyyy' as const);
   const [prefs, savePrefs] = useSyncedPrefs();
   const { list: categories } = useCategories();

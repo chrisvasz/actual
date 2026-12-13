@@ -1,22 +1,20 @@
-import { useCallback } from 'react';
-
+import { send } from '@actual-app/core/platform/client/connection';
 import type { SyncedPrefs } from '@actual-app/core/types/prefs';
 
-import { saveSyncedPrefs } from '#prefs/prefsSlice';
-import { useDispatch, useSelector } from '#redux';
+import { useLiveRead } from './useLiveRead';
 
 type SetSyncedPrefsAction = (value: Partial<SyncedPrefs>) => void;
 
-/** @deprecated: please use `useSyncedPref` (singular) */
+/** The budget's synced prefs, kept current as they change anywhere. */
 export function useSyncedPrefs(): [SyncedPrefs, SetSyncedPrefsAction] {
-  const dispatch = useDispatch();
-  const setPrefs = useCallback<SetSyncedPrefsAction>(
-    newValue => {
-      void dispatch(saveSyncedPrefs({ prefs: newValue }));
-    },
-    [dispatch],
-  );
-  const prefs = useSelector(state => state.prefs.synced);
-
-  return [prefs, setPrefs];
+  const prefs = useLiveRead('preferences/get').data ?? NO_PREFS;
+  return [prefs, saveSyncedPrefs];
 }
+
+function saveSyncedPrefs(prefs: Partial<SyncedPrefs>) {
+  for (const [id, value] of Object.entries(prefs)) {
+    void send('preferences/save', { id: id as keyof SyncedPrefs, value });
+  }
+}
+
+const NO_PREFS: SyncedPrefs = {};

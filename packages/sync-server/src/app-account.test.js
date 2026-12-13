@@ -255,7 +255,7 @@ describe('/server-prefs', () => {
       const res = await request(app)
         .post('/server-prefs')
         .send({
-          prefs: { 'flags.plugins': 'true' },
+          prefs: { 'flags.example': 'true' },
         });
 
       expect(res.statusCode).toEqual(401);
@@ -307,7 +307,7 @@ describe('/server-prefs', () => {
     });
 
     it('should return 200 and save server preferences', async () => {
-      const prefs = { 'flags.plugins': 'true' };
+      const prefs = { 'flags.example': 'true' };
 
       const res = await request(app)
         .post('/server-prefs')
@@ -329,11 +329,11 @@ describe('/server-prefs', () => {
       // First, set initial preferences
       getAccountDb().mutate(
         'INSERT INTO server_prefs (key, value) VALUES (?, ?)',
-        ['flags.plugins', 'false'],
+        ['flags.example', 'false'],
       );
 
       // Update preferences
-      const updatedPrefs = { 'flags.plugins': 'true' };
+      const updatedPrefs = { 'flags.example': 'true' };
       const res = await request(app)
         .post('/server-prefs')
         .set('x-actual-token', sessionToken)
@@ -352,7 +352,7 @@ describe('/server-prefs', () => {
 
     it('should save multiple server preferences', async () => {
       const prefs = {
-        'flags.plugins': 'true',
+        'flags.example': 'true',
         anotherKey: 'anotherValue',
       };
 

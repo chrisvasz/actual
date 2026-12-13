@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import { evalArithmetic } from '@actual-app/core/shared/arithmetic';
 import { getCurrency } from '@actual-app/core/shared/currencies';
@@ -10,7 +10,6 @@ import {
   integerToAmount,
   integerToCurrency,
   parseNumberFormat,
-  setNumberFormat,
 } from '@actual-app/core/shared/util';
 import type { IntegerAmount } from '@actual-app/core/shared/util';
 
@@ -128,14 +127,6 @@ export function useFormat(): UseFormatResult {
       }),
     [numberFormatPref, hideFractionPref],
   );
-
-  // Hack: keep the global number format in sync - update the settings when
-  // the underlying configuration changes.
-  // This should be patched by moving all number-formatting utilities away from
-  // the global `getNumberFormat()` and to using the reactive `useFormat` hook.
-  useEffect(() => {
-    setNumberFormat(numberFormatConfig);
-  }, [numberFormatConfig]);
 
   const applyCurrencyStyling = useCallback(
     (formattedNumericValue: string, currencySymbol: string): string => {

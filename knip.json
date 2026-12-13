@@ -39,15 +39,11 @@
         "globals.ts",
         "src/globals.ts",
         "src/build-shims.js"
-      ],
-      "ignoreDependencies": ["plugins-service"]
+      ]
     },
     "packages/loot-core": {
       "entry": ["src/**/index-types.ts", "src/mocks/**"],
       "ignoreDependencies": ["assert", "buffer", "util"]
-    },
-    "packages/plugins-service": {
-      "entry": ["src/plugin-service-worker.ts"]
     },
     "packages/sync-server": {
       "entry": [

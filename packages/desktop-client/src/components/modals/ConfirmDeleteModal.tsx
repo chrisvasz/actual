@@ -6,12 +6,11 @@ import { Paragraph } from '@actual-app/components/paragraph';
 import { View } from '@actual-app/components/view';
 
 import { Modal, ModalCloseButton, ModalHeader } from '#components/common/Modal';
-import type { Modal as ModalType } from '#modals/modalsSlice';
 
-type ConfirmDeleteModalProps = Extract<
-  ModalType,
-  { name: 'confirm-delete' }
->['options'];
+type ConfirmDeleteModalProps = {
+  message: string;
+  onConfirm: () => void;
+};
 
 export function ConfirmDeleteModal({
   message,
