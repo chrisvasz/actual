@@ -21,7 +21,7 @@ export function BalanceModeToggle() {
 
   return (
     <ToggleButtonGroup
-      aria-label="Sidebar balances"
+      aria-label="Sidebar totals"
       selectionMode="single"
       disallowEmptySelection
       selectedKeys={[balanceMode]}
