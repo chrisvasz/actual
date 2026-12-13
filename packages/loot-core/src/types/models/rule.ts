@@ -166,9 +166,15 @@ export type LinkScheduleRuleActionEntity = {
 export type PrependNoteRuleActionEntity = {
   op: 'prepend-notes';
   value: string;
+  options?: {
+    splitIndex?: number;
+  };
 };
 
 export type AppendNoteRuleActionEntity = {
   op: 'append-notes';
   value: string;
+  options?: {
+    splitIndex?: number;
+  };
 };

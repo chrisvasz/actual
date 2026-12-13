@@ -96,6 +96,26 @@ export const FIELD_TYPES = new Map<keyof FieldValueTypes, string>(
   ]),
 );
 
+export type RuleFieldType = keyof typeof TYPE_INFO;
+
+/** The fields whose values have the given type, e.g. the `'id'` fields. */
+export type FieldOfType<T extends RuleFieldType> = {
+  [F in keyof typeof FIELD_INFO]: (typeof FIELD_INFO)[F]['type'] extends T
+    ? F
+    : never;
+}[keyof typeof FIELD_INFO];
+
+export function isRuleField(field: string): field is keyof FieldValueTypes {
+  return Object.hasOwn(FIELD_INFO, field);
+}
+
+export function isFieldOfType<T extends RuleFieldType>(
+  field: keyof FieldValueTypes,
+  type: T,
+): field is FieldOfType<T> {
+  return fieldInfo[field]?.type === type;
+}
+
 export function isValidOp(field: keyof FieldValueTypes, op: RuleConditionOp) {
   const type = FIELD_TYPES.get(field);
 
@@ -155,70 +175,19 @@ export function sortNumbers(num1, num2) {
   return [num2, num1];
 }
 
-export function parse(item) {
-  if (item.op === 'set-split-amount') {
-    if (item.options.method === 'fixed-amount') {
-      return { ...item };
-    }
-    return item;
-  }
-
-  switch (item.type) {
-    case 'number': {
-      return { ...item };
-    }
-    case 'string': {
-      const parsed = item.value == null ? '' : item.value;
-      return { ...item, value: parsed };
-    }
-    case 'boolean': {
-      const parsed = item.value;
-      return { ...item, value: parsed };
-    }
-    default:
-  }
-
-  return { ...item, error: null };
-}
-
+/** Strips the editor-only fields and fills in empty values the server rejects. */
 export function unparse({ error: _error, inputKey: _inputKey, ...item }) {
-  if (item.op === 'set-split-amount') {
-    if (item.options.method === 'fixed-amount') {
-      return {
-        ...item,
-      };
-    }
-    if (item.options.method === 'fixed-percent') {
-      return {
-        ...item,
-        value: item.value && parseFloat(item.value),
-      };
-    }
-    return item;
+  if (item.type === 'string' && item.value == null) {
+    return { ...item, value: '' };
   }
-
-  switch (item.type) {
-    case 'number': {
-      return { ...item };
-    }
-    case 'string': {
-      const unparsed = item.value == null ? '' : item.value;
-      return { ...item, value: unparsed };
-    }
-    case 'boolean': {
-      const unparsed = item.value == null ? false : item.value;
-      return { ...item, value: unparsed };
-    }
-    default:
+  if (item.type === 'boolean' && item.value == null) {
+    return { ...item, value: false };
   }
-
   return item;
 }
 
 export function makeValue(value, cond) {
-  const isMulti = ['oneOf', 'notOneOf'].includes(cond.op);
-
-  if (isMulti) {
+  if (cond.op === 'oneOf' || cond.op === 'notOneOf') {
     return { ...cond, error: null, value: value || [] };
   }
 
