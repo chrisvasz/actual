@@ -149,16 +149,6 @@ export function getValidOps(field: keyof FieldValueTypes): RuleConditionOp[] {
   );
 }
 
-export function deserializeField(field) {
-  if (field === 'amount-inflow') {
-    return { field: 'amount', options: { inflow: true } };
-  } else if (field === 'amount-outflow') {
-    return { field: 'amount', options: { outflow: true } };
-  } else {
-    return { field };
-  }
-}
-
 export function getFieldError(type) {
   switch (type) {
     case 'date-format':
@@ -188,28 +178,6 @@ export function sortNumbers(num1, num2) {
 }
 
 /** Strips the editor-only fields and fills in empty values the server rejects. */
-export function unparse({ error: _error, inputKey: _inputKey, ...item }) {
-  if (item.type === 'string' && item.value == null) {
-    return { ...item, value: '' };
-  }
-  if (item.type === 'boolean' && item.value == null) {
-    return { ...item, value: false };
-  }
-  return item;
-}
-
-export function makeValue(value, cond) {
-  if (cond.op === 'oneOf' || cond.op === 'notOneOf') {
-    return { ...cond, error: null, value: value || [] };
-  }
-
-  if (cond.type === 'number' && value == null) {
-    return { ...cond, error: null, value: 0 };
-  }
-
-  return { ...cond, error: null, value };
-}
-
 export function getApproxNumberThreshold(number) {
   return Math.round(Math.abs(number) * 0.075);
 }

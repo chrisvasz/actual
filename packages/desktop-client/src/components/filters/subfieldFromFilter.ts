@@ -1,10 +1,22 @@
-import type { RuleConditionEntity } from '@actual-app/core/types/models';
+import type { ConditionOptions, RuleField } from '#components/rules/ruleDrafts';
+
+/** What the filter editor's field picker shows for a field */
+export type FilterSubfield =
+  | RuleField
+  | 'month'
+  | 'year'
+  | 'amount-inflow'
+  | 'amount-outflow';
 
 export function subfieldFromFilter({
   field,
   options,
   value,
-}: Pick<RuleConditionEntity, 'field' | 'options' | 'value'>) {
+}: {
+  field: RuleField;
+  options?: ConditionOptions;
+  value: unknown;
+}): FilterSubfield {
   if (field === 'date') {
     if (typeof value === 'string') {
       if (value.length === 7) {
