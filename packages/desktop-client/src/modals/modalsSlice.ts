@@ -247,13 +247,6 @@ export type Modal =
       name: 'schedule-posts-offline-notification';
     }
   | {
-      name: 'new-category';
-      options: {
-        onValidate?: (value: string) => string | null;
-        onSubmit: (value: string) => Promise<void>;
-      };
-    }
-  | {
       name: 'confirm-transaction-edit';
       options: {
         onConfirm: () => void;

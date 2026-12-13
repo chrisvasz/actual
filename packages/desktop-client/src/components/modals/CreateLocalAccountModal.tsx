@@ -243,25 +243,15 @@ export function CreateLocalAccountModal({
                       placeholder: 'None',
                     }}
                     onSelect={(groupId, rawValue) => {
-                      if (
-                        groupId === NEW_ACCOUNT_GROUP_ID &&
-                        rawValue.trim() !== ''
-                      ) {
-                        setGroupError(null);
+                      setGroupError(null);
+                      if (groupId === NEW_ACCOUNT_GROUP_ID) {
+                        // Remember the typed name; the group is created
+                        // along with the account
                         setNewGroupName(rawValue.trim());
                         setAccountGroupId(PENDING_GROUP_ID);
-                        return;
+                      } else {
+                        setAccountGroupId(groupId ?? null);
                       }
-                      if (groupId === PENDING_GROUP_ID) {
-                        return;
-                      }
-                      setGroupError(null);
-                      setNewGroupName(null);
-                      setAccountGroupId(
-                        groupId && groupId !== NEW_ACCOUNT_GROUP_ID
-                          ? groupId
-                          : null,
-                      );
                     }}
                   />
                 </View>
