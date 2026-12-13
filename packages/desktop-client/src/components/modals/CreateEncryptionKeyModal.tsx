@@ -21,15 +21,13 @@ import {
   ModalCloseButton,
   ModalHeader,
 } from '#components/common/Modal';
-import type { Modal as ModalType } from '#modals/modalsSlice';
 import { loadGlobalPrefs } from '#prefs/prefsSlice';
 import { useDispatch } from '#redux';
 import { getCreateKeyError } from '#util/error';
 
-type CreateEncryptionKeyModalProps = Extract<
-  ModalType,
-  { name: 'create-encryption-key' }
->['options'];
+type CreateEncryptionKeyModalProps = {
+  recreate?: boolean;
+};
 
 export function CreateEncryptionKeyModal({
   recreate,

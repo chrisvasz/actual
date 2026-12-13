@@ -24,12 +24,11 @@ import type {
   TransactionTableColumn,
   TransactionTableColumnId,
 } from '#components/transactions/table/columns';
-import type { Modal as ModalType } from '#modals/modalsSlice';
 
-type TransactionTableColumnsModalProps = Extract<
-  ModalType,
-  { name: 'transaction-table-columns' }
->['options'];
+type TransactionTableColumnsModalProps = {
+  columns: TransactionTableColumn[];
+  onSave: (columns: TransactionTableColumn[], applyToAll: boolean) => void;
+};
 
 export function TransactionTableColumnsModal({
   columns: initialColumns,

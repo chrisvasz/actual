@@ -9,6 +9,7 @@ import { escapeAqlString, q } from '@actual-app/core/shared/query';
 import type {
   RecurConfig,
   ScheduleEntity,
+  TransactionEntity,
 } from '@actual-app/core/types/models';
 
 import { Modal, ModalCloseButton, ModalHeader } from '#components/common/Modal';
@@ -16,17 +17,16 @@ import { usePayeesById } from '#hooks/usePayees';
 import { useScheduleEdit } from '#hooks/useScheduleEdit';
 import { useSelected } from '#hooks/useSelected';
 import { pushModal } from '#modals/modalsSlice';
-import type { Modal as ModalType } from '#modals/modalsSlice';
 import { aqlQuery } from '#queries/aqlQuery';
 import { useDispatch } from '#redux';
 
 import { updateScheduleConditions } from './schedule-edit-utils';
 import { ScheduleEditForm } from './ScheduleEditForm';
 
-type ScheduleEditModalProps = Extract<
-  ModalType,
-  { name: 'schedule-edit' }
->['options'];
+type ScheduleEditModalProps = {
+  id?: string;
+  transaction?: TransactionEntity;
+};
 
 export function ScheduleEditModal({ id, transaction }: ScheduleEditModalProps) {
   const adding = id == null;

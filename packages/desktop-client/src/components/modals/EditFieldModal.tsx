@@ -11,6 +11,7 @@ import {
   amountToInteger,
   currencyToInteger,
 } from '@actual-app/core/shared/util';
+import type { TransactionEntity } from '@actual-app/core/types/models';
 import { format as formatDate, parse as parseDate, parseISO } from 'date-fns';
 
 import { NoteTagAutocomplete } from '#components/autocomplete/NoteTagAutocomplete';
@@ -19,7 +20,6 @@ import { SectionLabel } from '#components/forms';
 import { LabeledCheckbox } from '#components/forms/LabeledCheckbox';
 import { DateSelect } from '#components/select/DateSelect';
 import { useDateFormat } from '#hooks/useDateFormat';
-import type { Modal as ModalType } from '#modals/modalsSlice';
 
 type NoteAmendValue = Parameters<EditFieldModalProps['onSubmit']>[1];
 type NoteAmendMode = NonNullable<
@@ -32,10 +32,24 @@ const noteAmendStrings: Record<NoteAmendMode, string> = {
   findAndReplace: 'Find and Replace',
 };
 
-type EditFieldModalProps = Extract<
-  ModalType,
-  { name: 'edit-field' }
->['options'];
+type EditableField = keyof Pick<TransactionEntity, 'date' | 'amount' | 'notes'>;
+
+type EditFieldModalProps = {
+  name: EditableField;
+  onSubmit: (
+    name: EditableField,
+    value:
+      | string
+      | number
+      | {
+          useRegex: boolean;
+          find: string;
+          replace: string;
+        },
+    mode?: 'prepend' | 'append' | 'replace' | 'findAndReplace' | null,
+  ) => void;
+  onClose?: () => void;
+};
 
 export function EditFieldModal({
   name,

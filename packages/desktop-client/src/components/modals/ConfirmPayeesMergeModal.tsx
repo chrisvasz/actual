@@ -9,7 +9,6 @@ import { View } from '@actual-app/components/view';
 import { Information } from '#components/alerts';
 import { Modal, ModalButtons, ModalHeader } from '#components/common/Modal';
 import { usePayees } from '#hooks/usePayees';
-import type { Modal as ModalType } from '#modals/modalsSlice';
 
 const mergePayeeStyle = {
   padding: 10,
@@ -25,10 +24,11 @@ const targetPayeeStyle = {
   backgroundColor: theme.tableRowBackgroundHighlight,
 };
 
-type ConfirmPayeesMergeModalProps = Extract<
-  ModalType,
-  { name: 'confirm-payees-merge' }
->['options'];
+type ConfirmPayeesMergeModalProps = {
+  payeeIds: string[];
+  targetPayeeId: string;
+  onConfirm: () => void;
+};
 
 export function ConfirmPayeesMergeModal({
   payeeIds,
