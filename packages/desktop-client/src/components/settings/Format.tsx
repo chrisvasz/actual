@@ -15,8 +15,6 @@ import { useSidebar } from '#components/sidebar/SidebarProvider';
 import { useDateFormat } from '#hooks/useDateFormat';
 import { useDaysOfWeek } from '#hooks/useDaysOfWeek';
 import { useSyncedPref } from '#hooks/useSyncedPref';
-import { saveSyncedPrefs } from '#prefs/prefsSlice';
-import { useDispatch } from '#redux';
 
 import { Column, Setting } from './UI';
 
@@ -30,15 +28,13 @@ const dateFormats: { value: SyncedPrefs['dateFormat']; label: string }[] = [
 ];
 
 export function FormatSettings() {
-  const dispatch = useDispatch();
-
   const sidebar = useSidebar();
   const [_firstDayOfWeekIdx, setFirstDayOfWeekIdxPref] =
     useSyncedPref('firstDayOfWeekIdx'); // Sunday;
   const firstDayOfWeekIdx = _firstDayOfWeekIdx || '0';
   const dateFormat = useDateFormat() || 'MM/dd/yyyy';
   const [, setDateFormatPref] = useSyncedPref('dateFormat');
-  const [_numberFormat] = useSyncedPref('numberFormat');
+  const [_numberFormat, setNumberFormatPref] = useSyncedPref('numberFormat');
   const numberFormat = _numberFormat || 'comma-dot';
   const [hideFraction, setHideFractionPref] = useSyncedPref('hideFraction');
 
@@ -72,9 +68,7 @@ export function FormatSettings() {
               key={String(hideFraction)} // needed because label does not update
               value={numberFormat}
               onChange={format => {
-                void dispatch(
-                  saveSyncedPrefs({ prefs: { numberFormat: format } }),
-                );
+                setNumberFormatPref(format);
               }}
               options={numberFormats.map(f => [
                 f.value,
