@@ -26,7 +26,6 @@ import { NewAccountGroupModal } from '#components/modals/NewAccountGroupModal';
 import { OutOfSyncMigrationsModal } from '#components/modals/OutOfSyncMigrationsModal';
 import { PayeeAutocompleteModal } from '#components/modals/PayeeAutocompleteModal';
 import { TransactionTableColumnsModal } from '#components/modals/TransactionTableColumnsModal';
-import { CategoryLearning } from '#components/payees/CategoryLearning';
 import { DiscoverSchedules } from '#components/schedules/DiscoverSchedules';
 import { PostsOfflineNotification } from '#components/schedules/PostsOfflineNotification';
 import { ScheduleEditModal } from '#components/schedules/ScheduleEditModal';
@@ -65,7 +64,6 @@ export const modalComponents = {
   'new-account-group': NewAccountGroupModal,
   'out-of-sync-migrations': OutOfSyncMigrationsModal,
   'payee-autocomplete': PayeeAutocompleteModal,
-  'payee-category-learning': CategoryLearning,
   'schedule-edit': ScheduleEditModal,
   'schedule-link': ScheduleLink,
   'schedule-posts-offline-notification': PostsOfflineNotification,

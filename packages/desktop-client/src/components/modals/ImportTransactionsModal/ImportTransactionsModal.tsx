@@ -361,7 +361,6 @@ export function ImportTransactionsModal({
           ignored: _ignored,
           selected: _selected,
           selected_merge: _selected_merge,
-          tombstone: _tombstone,
           ...finalTransaction
         } = trans;
         previewTransactions.push({
@@ -863,8 +862,6 @@ export function ImportTransactionsModal({
         // (reconciled transactions or no change detected)
         currentTrx.ignored = entry?.ignored || false;
 
-        currentTrx.tombstone = entry?.tombstone || false;
-
         currentTrx.selected = !currentTrx.ignored;
         currentTrx.selected_merge = currentTrx.existing;
 
@@ -944,7 +941,7 @@ export function ImportTransactionsModal({
   }
 
   const importCount = transactions.filter(
-    trans => !trans.isMatchedTransaction && trans.selected && !trans.tombstone,
+    trans => !trans.isMatchedTransaction && trans.selected,
   ).length;
 
   // The import button starts out disabled while the file parses, so

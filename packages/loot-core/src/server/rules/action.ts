@@ -9,7 +9,6 @@ const ACTION_OPS = [
   'link-schedule',
   'prepend-notes',
   'append-notes',
-  'delete-transaction',
 ] as const;
 type ActionOperator = (typeof ACTION_OPS)[number];
 
@@ -31,6 +30,13 @@ export class Action {
     if (op === 'set') {
       const typeName = FIELD_TYPES.get(field);
       assert(typeName, 'internal', `Invalid field for action: ${field}`);
+      // Rules used to be able to create a payee by name; that action was
+      // removed, so a stored rule that still has one is invalid
+      assert(
+        field !== 'payee_name',
+        'internal',
+        `Invalid field for action: ${field}`,
+      );
       this.field = field;
       this.type = typeName;
     } else if (op === 'set-split-amount') {
@@ -58,10 +64,6 @@ export class Action {
     switch (this.op) {
       case 'set':
         object[this.field] = this.value;
-
-        if (this.field === 'payee_name') {
-          object['payee'] = 'new';
-        }
         break;
       case 'set-split-amount':
         switch (this.options.method) {
@@ -84,9 +86,6 @@ export class Action {
         object[this.field] = object[this.field]
           ? object[this.field] + this.value
           : this.value;
-        break;
-      case 'delete-transaction':
-        object['tombstone'] = 1;
         break;
       default:
         break;

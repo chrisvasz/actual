@@ -44,7 +44,6 @@ export type SyncedPrefs = Partial<
     | `camt-swap-payee-memo-${string}`
     | `flip-amount-${string}-${'csv' | 'qif'}`
     | `flags.${FeatureFlag}`
-    | `learn-categories`
     | `show-hidden-tags`
     // The payee whose transactions the net worth report leaves out as market
     // changes; empty to include everything

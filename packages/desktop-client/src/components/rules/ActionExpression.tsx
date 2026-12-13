@@ -6,7 +6,6 @@ import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import type {
   AppendNoteRuleActionEntity,
-  DeleteTransactionRuleActionEntity,
   LinkScheduleRuleActionEntity,
   PrependNoteRuleActionEntity,
   RuleActionEntity,
@@ -53,8 +52,6 @@ export function ActionExpression({ style, ...props }: ActionExpressionProps) {
         <PrependNoteActionExpression {...props} />
       ) : props.op === 'append-notes' ? (
         <AppendNoteActionExpression {...props} />
-      ) : props.op === 'delete-transaction' ? (
-        <DeleteTransactionActionExpression {...props} />
       ) : null}
     </View>
   );
@@ -130,10 +127,4 @@ function AppendNoteActionExpression({ op, value }: AppendNoteRuleActionEntity) {
       <Value style={valueStyle} value={value} field="notes" />
     </>
   );
-}
-
-function DeleteTransactionActionExpression({
-  op,
-}: DeleteTransactionRuleActionEntity) {
-  return <Text>{friendlyOp(op)}</Text>;
 }

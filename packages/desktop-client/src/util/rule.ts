@@ -140,8 +140,6 @@ export function friendlyOp(op, type?) {
       return 'is on budget';
     case 'offBudget':
       return 'is off budget';
-    case 'delete-transaction':
-      return 'delete transaction';
     default:
       return '';
   }

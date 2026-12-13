@@ -5,10 +5,8 @@ import type { CSSProperties } from 'react';
 import {
   SvgArrowThinRight,
   SvgBookmark,
-  SvgLightBulb,
 } from '@actual-app/components/icons/v1';
 import { theme } from '@actual-app/components/theme';
-import { Tooltip } from '@actual-app/components/tooltip';
 import type { PayeeEntity } from '@actual-app/core/types/models';
 
 import {
@@ -21,7 +19,6 @@ import {
 } from '#components/table';
 import { useContextMenu } from '#hooks/useContextMenu';
 import { useSelectedDispatch, useSelectedItems } from '#hooks/useSelected';
-import { useSyncedPref } from '#hooks/useSyncedPref';
 
 import { PayeeRuleCountLabel } from './PayeeRuleCountLabel';
 
@@ -62,10 +59,7 @@ function RuleButton({ ruleCount, focused, onEdit, onClick }: RuleButtonProps) {
   );
 }
 
-type EditablePayeeFields = keyof Pick<
-  PayeeEntity,
-  'name' | 'favorite' | 'learn_categories'
->;
+type EditablePayeeFields = keyof Pick<PayeeEntity, 'name' | 'favorite'>;
 
 type PayeeTableRowProps = {
   payee: PayeeEntity;
@@ -116,8 +110,6 @@ export const PayeeTableRow = memo(
       ? theme.tableBorderSelected
       : theme.tableBorder;
     const backgroundFocus = hovered || focusedField === 'select';
-    const [learnCategories = 'true'] = useSyncedPref('learn-categories');
-    const isLearnCategoriesEnabled = String(learnCategories) === 'true';
 
     const triggerRef = useRef(null);
     useContextMenu({
@@ -149,15 +141,6 @@ export const PayeeTableRow = memo(
           text: 'Create rule',
           onClick: () => onCreateRule(id),
           hidden: selectedIds.length !== 1,
-        },
-        {
-          name: 'learn',
-          text: payee.learn_categories ? 'Disable learning' : 'Enable learning',
-          onClick: () =>
-            selectedIds.forEach(id =>
-              onUpdate(id, 'learn_categories', !payee.learn_categories),
-            ),
-          hidden: !isLearnCategoriesEnabled,
         },
       ],
     });
@@ -212,16 +195,9 @@ export const PayeeTableRow = memo(
           }}
         >
           {() => {
-            return (
-              <>
-                {payee.favorite ? <SvgBookmark style={{ width: 10 }} /> : null}
-                {isLearnCategoriesEnabled && !payee.learn_categories && (
-                  <Tooltip content="Category learning disabled">
-                    <SvgLightBulb style={{ color: 'red', width: 10 }} />
-                  </Tooltip>
-                )}
-              </>
-            );
+            return payee.favorite ? (
+              <SvgBookmark style={{ width: 10 }} />
+            ) : null;
           }}
         </CustomCell>
         <InputCell

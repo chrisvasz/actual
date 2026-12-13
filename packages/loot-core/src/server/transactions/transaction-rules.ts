@@ -3,16 +3,10 @@
 import { logger } from '#platform/server/log';
 import { schemaConfig } from '#server/aql';
 import * as db from '#server/db';
-import {
-  getAccount,
-  getCategory,
-  getPayee,
-  getPayeeByName,
-  insertPayee,
-} from '#server/db';
+import { getAccount, getCategory, getPayee } from '#server/db';
 import { getMappings } from '#server/db/mappings';
 import { RuleError } from '#server/errors';
-import { requiredFields, toDateRepr } from '#server/models';
+import { requiredFields } from '#server/models';
 import {
   Action,
   Condition,
@@ -23,19 +17,13 @@ import {
   Rule,
   RuleIndexer,
 } from '#server/rules';
-import { addSyncListener, batchMessages } from '#server/sync';
-import {
-  addDays,
-  currentDay,
-  dayFromDate,
-  parseDate,
-  subDays,
-} from '#shared/months';
+import { addSyncListener } from '#server/sync';
+import { addDays, dayFromDate, parseDate, subDays } from '#shared/months';
 import { escapeAqlString } from '#shared/query';
 import { getApproxNumberThreshold, sortNumbers } from '#shared/rules';
 import { extractTagsForFilter } from '#shared/tags';
 import { ungroupTransaction } from '#shared/transactions';
-import { fastSetMerge, partitionByField } from '#shared/util';
+import { fastSetMerge } from '#shared/util';
 import type {
   RuleActionEntity,
   RuleEntity,
@@ -385,7 +373,6 @@ export function runRules(
         // bypass condition checking to run the rule even if the transaction date falls outside of the schedule's date range.
         const changes = rules[i].execActions(finalTrans);
         finalTrans = Object.assign({}, finalTrans, changes);
-        resolvePayeeNameForRules(finalTrans);
         lastCategoryIdForGroup = refreshCategoryGroupIfChanged(
           finalTrans,
           lastCategoryIdForGroup,
@@ -402,7 +389,6 @@ export function runRules(
             rules[i].execActions(finalTrans),
           );
         }
-        resolvePayeeNameForRules(finalTrans);
         lastCategoryIdForGroup = refreshCategoryGroupIfChanged(
           finalTrans,
           lastCategoryIdForGroup,
@@ -420,7 +406,6 @@ export function runRules(
           rules[i].execActions(finalTrans),
         );
       }
-      resolvePayeeNameForRules(finalTrans);
       lastCategoryIdForGroup = refreshCategoryGroupIfChanged(
         finalTrans,
         lastCategoryIdForGroup,
@@ -776,8 +761,6 @@ export function applyActions(
           action.op === 'append-notes'
         ) {
           return new Action(action.op, null, action.value, null);
-        } else if (action.op === 'delete-transaction') {
-          return new Action(action.op, null, null, null);
         }
 
         return new Action(
@@ -827,33 +810,6 @@ export function getRulesForPayee(payeeId) {
   return rankRules([...rules]);
 }
 
-function* getIsSetterRules(
-  stage,
-  condField,
-  actionField,
-  { condValue, actionValue }: { condValue?: string; actionValue?: string },
-) {
-  const rules = getRules();
-  for (let i = 0; i < rules.length; i++) {
-    const rule = rules[i];
-
-    if (
-      rule.stage === stage &&
-      rule.actions.length === 1 &&
-      rule.actions[0].op === 'set' &&
-      rule.actions[0].field === actionField &&
-      (actionValue === undefined || rule.actions[0].value === actionValue) &&
-      rule.conditions.length === 1 &&
-      (rule.conditions[0].op === 'is' || rule.conditions[0].op === 'isNot') &&
-      rule.conditions[0].field === condField &&
-      (condValue === undefined || rule.conditions[0].value === condValue)
-    ) {
-      yield rule.serialize();
-    }
-  }
-
-  return null;
-}
 function* getOneOfSetterRules(
   stage,
   condField,
@@ -918,123 +874,6 @@ export function updatePayeeRenameRule(fromNames: string[], to: string) {
   }
 }
 
-export function getProbableCategory(transactions) {
-  const scores = new Map();
-
-  transactions.forEach(trans => {
-    if (trans.category) {
-      scores.set(trans.category, (scores.get(trans.category) || 0) + 1);
-    }
-  });
-
-  const winner = transactions.reduce((winner, trans) => {
-    const score = scores.get(trans.category);
-    if (!winner || score > winner.score) {
-      return { score, category: trans.category };
-    }
-    return winner;
-  }, null);
-
-  return winner.score >= 3 ? winner.category : null;
-}
-
-export function updateCategoryRules(transactions) {
-  if (transactions.length === 0) {
-    return;
-  }
-
-  const payeeIds = new Set(transactions.map(trans => trans.payee));
-  const transIds = new Set(transactions.map(trans => trans.id));
-
-  // It's going to be quickest to get the oldest date and then query
-  // all transactions since then so we can work in memory
-  let oldestDate = null;
-  for (let i = 0; i < transactions.length; i++) {
-    if (oldestDate === null || transactions[i].date < oldestDate) {
-      oldestDate = transactions[i].date;
-    }
-  }
-
-  // We look 6 months behind to include any other transaction. This
-  // makes it so we, 1. don't have to load in all transactions ever
-  // and 2. "forget" really old transactions which might be nice and
-  // 3. don't have to individually run a query for each payee
-  oldestDate = subDays(oldestDate, 180);
-
-  // Also look 180 days in the future to get any future transactions
-  // (this might change when we think about scheduled transactions)
-  const register = db.all<db.DbViewTransaction>(
-    `SELECT t.* FROM v_transactions t
-     LEFT JOIN accounts a ON a.id = t.account
-     LEFT JOIN payees p ON p.id = t.payee
-     WHERE date >= ? AND date <= ? AND is_parent = 0 AND a.closed = 0 AND p.learn_categories = 1
-     ORDER BY date DESC`,
-    [toDateRepr(oldestDate), toDateRepr(addDays(currentDay(), 180))],
-  );
-
-  const allTransactions = partitionByField(register, 'payee');
-  const categoriesToSet = new Map();
-
-  for (const payeeId of payeeIds) {
-    // Don't do anything if payee is null
-    if (payeeId) {
-      const latestTrans = (allTransactions.get(payeeId) || []).slice(0, 5);
-
-      // Check if one of the latest transactions was one that was
-      // updated. We only want to update anything if so.
-      if (latestTrans.find(trans => transIds.has(trans.id))) {
-        const category = getProbableCategory(latestTrans);
-        if (category) {
-          categoriesToSet.set(payeeId, category);
-        }
-      }
-    }
-  }
-
-  batchMessages(() => {
-    for (const [payeeId, category] of categoriesToSet.entries()) {
-      const ruleSetters = [
-        ...getIsSetterRules(null, 'payee', 'category', {
-          condValue: payeeId,
-        }),
-      ];
-
-      if (ruleSetters.length > 0) {
-        // If there are existing rules, change all of them to the new
-        // category (if they aren't already using it). We set all of
-        // them because it's possible that multiple rules exist
-        // because 2 clients made them independently. Not really a big
-        // deal, but to make sure our update gets applied set it to
-        // all of them
-        for (const rule of ruleSetters) {
-          const action = rule.actions[0];
-          if (action.value !== category) {
-            updateRule({
-              ...rule,
-              actions: [{ ...action, value: category }],
-            });
-          }
-        }
-      } else if (
-        !getOneOfSetterRules(null, 'payee', 'category', {
-          condValue: payeeId,
-          actionValue: category,
-        }).next().value
-      ) {
-        // No existing rules (and no "one of" rule that already sets this
-        // category for the payee), so create one
-        const newRule = new Rule({
-          stage: null,
-          conditionsOp: 'and',
-          conditions: [{ op: 'is', field: 'payee', value: payeeId }],
-          actions: [{ op: 'set', field: 'category', value: category }],
-        });
-        insertRule(newRule.serialize());
-      }
-    }
-  });
-}
-
 export type TransactionForRules = TransactionEntity & {
   payee_name?: string;
   _account?: db.DbAccount;
@@ -1079,25 +918,6 @@ export function prepareTransactionForRules(
   return r;
 }
 
-function resolvePayeeNameForRules(
-  trans: TransactionEntity | TransactionForRules,
-): void {
-  if (!('payee_name' in trans) || trans.payee !== 'new') {
-    return;
-  }
-
-  if (trans.payee_name) {
-    let payee_id = getPayeeByName(trans.payee_name)?.id;
-    payee_id ??= insertPayee({
-      name: trans.payee_name,
-    });
-
-    trans.payee = payee_id;
-  } else {
-    trans.payee = null;
-  }
-}
-
 /**
  * `category_group` is only computed once, in prepareTransactionForRules,
  * before any rules have run. Since rules apply as a chain and an earlier
@@ -1130,8 +950,8 @@ function refreshCategoryGroupIfChanged(
 export function finalizeTransactionForRules(
   trans: TransactionEntity | TransactionForRules,
 ): TransactionEntity {
+  // Only there so conditions can match on the payee's name
   if ('payee_name' in trans) {
-    resolvePayeeNameForRules(trans);
     delete trans.payee_name;
   }
 
