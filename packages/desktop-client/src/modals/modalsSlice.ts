@@ -53,6 +53,9 @@ export type Modal =
       name: 'new-account-group';
     }
   | {
+      name: 'manage-account-groups';
+    }
+  | {
       name: 'account-groups';
       options: {
         accountId: AccountEntity['id'];

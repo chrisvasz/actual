@@ -10,6 +10,7 @@ import type {
 } from '@actual-app/core/types/models';
 
 import { AccountAutocomplete } from '#components/autocomplete/AccountAutocomplete';
+import { AccountGroupAutocomplete } from '#components/autocomplete/AccountGroupAutocomplete';
 import { Autocomplete } from '#components/autocomplete/Autocomplete';
 import { CategoryAutocomplete } from '#components/autocomplete/CategoryAutocomplete';
 import { CategoryGroupAutocomplete } from '#components/autocomplete/CategoryGroupAutocomplete';
@@ -19,6 +20,7 @@ import { hideNativeDateIconClassName } from '#components/common/FormFields';
 import { Checkbox } from '#components/forms';
 import { DateSelect } from '#components/select/DateSelect';
 import { RecurringSchedulePicker } from '#components/select/RecurringSchedulePicker';
+import { useAccountGroups } from '#hooks/useAccountGroups';
 import { useCategories } from '#hooks/useCategories';
 import { useDateFormat } from '#hooks/useDateFormat';
 
@@ -33,7 +35,7 @@ type GenericInputProps = {
   | ((
       | {
           type: 'id';
-          field: 'payee' | 'category' | 'category_group';
+          field: 'payee' | 'category' | 'category_group' | 'account_group';
         }
       | {
           type: 'id';
@@ -120,6 +122,7 @@ export const GenericInput = ({
   ...props
 }: GenericInputProps) => {
   const { grouped: categoryGroups } = useCategories();
+  const accountGroups = useAccountGroups();
   const dateFormat = useDateFormat() || 'MM/dd/yyyy';
 
   let content: JSX.Element | null = null;
@@ -182,6 +185,27 @@ export const GenericInput = ({
               categoryGroups={categoryGroups}
               openOnFocus
               showHiddenCategories
+              inputProps={{
+                ref,
+                ...(showPlaceholder ? { placeholder: 'nothing' } : null),
+              }}
+            />
+          );
+          break;
+
+        case 'account_group':
+          // Only `is` and `isNot` reach here, so the value is a single id.
+          content = (
+            <AccountGroupAutocomplete
+              groups={accountGroups}
+              allowCreate={false}
+              value={typeof props.value === 'string' ? props.value : null}
+              onSelect={id => {
+                if (multiProps.type === 'single') {
+                  multiProps.onSelect(id);
+                }
+              }}
+              openOnFocus
               inputProps={{
                 ref,
                 ...(showPlaceholder ? { placeholder: 'nothing' } : null),

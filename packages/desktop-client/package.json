@@ -29,6 +29,7 @@
     "#components/budget": "./src/components/budget/index.tsx",
     "#components/budget/goalProgress": "./src/components/budget/goalProgress.ts",
     "#components/budget/util": "./src/components/budget/util.ts",
+    "#components/accounts/accountGroupView": "./src/components/accounts/accountGroupView.ts",
     "#components/accounts/accountKinds": "./src/components/accounts/accountKinds.ts",
     "#components/accounts/unclearedBeforeReconciliation": "./src/components/accounts/unclearedBeforeReconciliation.ts",
     "#components/insurance/mutations": "./src/components/insurance/mutations.ts",

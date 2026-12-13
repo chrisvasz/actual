@@ -53,6 +53,7 @@ import type {
 } from '#components/transactions/table/columns';
 import { TransactionList } from '#components/transactions/TransactionList';
 import { validateAccountName } from '#components/util/accountValidation';
+import { useAccountGroups } from '#hooks/useAccountGroups';
 import { useAccountPreviewTransactions } from '#hooks/useAccountPreviewTransactions';
 import { useAccounts } from '#hooks/useAccounts';
 import { SchedulesProvider } from '#hooks/useCachedSchedules';
@@ -60,6 +61,7 @@ import { useCategories } from '#hooks/useCategories';
 import { useDateFormat } from '#hooks/useDateFormat';
 import { useFormat } from '#hooks/useFormat';
 import { useLocalPref } from '#hooks/useLocalPref';
+import { useNavigate } from '#hooks/useNavigate';
 import { usePayees } from '#hooks/usePayees';
 import { getSchedulesQuery } from '#hooks/useSchedules';
 import { SelectedProviderWithItems } from '#hooks/useSelected';
@@ -94,6 +96,12 @@ import { updateNewTransactions } from '#transactions/transactionsSlice';
 import { clearPendingUndo } from '#undo';
 
 import { AccountEmptyMessage } from './AccountEmptyMessage';
+import {
+  accountGroupConditions,
+  hasAccountGroupConditions,
+  parseAccountGroupSide,
+} from './accountGroupView';
+import type { AccountGroupSide } from './accountGroupView';
 import { AccountHeader } from './Header';
 import { RegisterScroll } from './RegisterScroll';
 
@@ -293,6 +301,10 @@ type AccountInternalProps = {
     | 'uncategorized'
     | undefined;
   filterConditions: RuleConditionEntity[];
+  /** Set on `/accounts/group/:groupId/:side`, a group's register */
+  accountGroupView?: { id: string; side: AccountGroupSide; name?: string };
+  /** Leaves a group's register once its filters are removed */
+  onLeaveAccountGroup: (filterConditions: ConditionEntity[]) => void;
   showBalances?: boolean;
   showCleared?: boolean;
   showReconciled: boolean;
@@ -510,7 +522,28 @@ class AccountInternal extends PureComponent<
     }
   }
 
-  componentDidUpdate(prevProps: AccountInternalProps) {
+  componentDidUpdate(
+    prevProps: AccountInternalProps,
+    prevState: AccountInternalState,
+  ) {
+    // A group's register is its two filters; without them the URL would
+    // name a group the list no longer shows, so move to all accounts and
+    // keep whatever filters remain.
+    const { accountGroupView } = this.props;
+    if (
+      accountGroupView &&
+      prevState.filterConditions !== this.state.filterConditions &&
+      !hasAccountGroupConditions(
+        this.state.filterConditions.filter(
+          (c): c is Partial<RuleConditionEntity> => !('conditions' in c),
+        ),
+        accountGroupView.id,
+        accountGroupView.side,
+      )
+    ) {
+      this.props.onLeaveAccountGroup(this.state.filterConditions);
+    }
+
     // If the user was on a different screen and is now coming back to
     // the transactions, automatically refresh the transaction to make
     // sure we have updated state
@@ -1157,6 +1190,9 @@ class AccountInternal extends PureComponent<
     }
 
     if (!account) {
+      if (this.props.accountGroupView) {
+        return this.props.accountGroupView.name ?? 'Account group';
+      }
       if (id === 'onbudget') {
         return 'On Budget Accounts';
       } else if (id === 'offbudget') {
@@ -2330,7 +2366,24 @@ export function Account() {
   } = useTransactionTableColumns(params.id);
 
   const modalShowing = useSelector(state => state.modals.modalStack.length > 0);
-  const filterConditions = location?.state?.filterConditions || [];
+  // `/accounts/group/:groupId/:side` opens all accounts filtered to one
+  // group's accounts on one side of the budget.
+  const navigate = useNavigate();
+  const accountGroups = useAccountGroups();
+  const groupSide = parseAccountGroupSide(params.side);
+  const accountGroupView =
+    params.groupId != null && groupSide != null
+      ? {
+          id: params.groupId,
+          side: groupSide,
+          name: accountGroups.find(group => group.id === params.groupId)?.name,
+        }
+      : undefined;
+  const filterConditions: RuleConditionEntity[] =
+    location?.state?.filterConditions ||
+    (accountGroupView
+      ? accountGroupConditions(accountGroupView.id, accountGroupView.side)
+      : []);
 
   const savedFiters = useTransactionFilters();
 
@@ -2397,6 +2450,13 @@ export function Account() {
             payees={payees}
             modalShowing={modalShowing}
             filterConditions={filterConditions}
+            accountGroupView={accountGroupView}
+            onLeaveAccountGroup={conditions =>
+              void navigate('/accounts', {
+                replace: true,
+                state: { filterConditions: conditions },
+              })
+            }
             categoryGroups={categoryGroups}
             accountId={params.id}
             categoryId={location?.state?.categoryId}

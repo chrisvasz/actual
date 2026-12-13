@@ -522,6 +522,8 @@ export function conditionsToAQL(
       }
     } else if (field === 'category_group') {
       field = 'category.group';
+    } else if (field === 'account_group') {
+      field = 'account.account_group_id';
     }
 
     // Tag conditions build their own regex from the value.
@@ -1040,6 +1042,8 @@ export type TransactionForRules = TransactionEntity & {
   _account?: db.DbAccount;
   /** The transaction's category's group id; see prepareTransactionForRules */
   category_group?: string;
+  /** The transaction's account's group id; see prepareTransactionForRules */
+  account_group?: string;
 };
 
 export function prepareTransactionForRules(
@@ -1059,6 +1063,11 @@ export function prepareTransactionForRules(
       accounts !== null && accounts.has(trans.account)
         ? accounts.get(trans.account)
         : getAccount(trans.account);
+    // Populated so an `account_group` rule condition can match, like
+    // `category_group` below.
+    if (r._account?.account_group_id) {
+      r.account_group = r._account.account_group_id;
+    }
   }
 
   if (trans.category) {
@@ -1140,6 +1149,10 @@ export function finalizeTransactionForRules(
   // transaction is returned/persisted.
   if ('category_group' in trans) {
     delete trans.category_group;
+  }
+  // Same for `account_group`.
+  if ('account_group' in trans) {
+    delete trans.account_group;
   }
 
   return trans;

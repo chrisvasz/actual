@@ -9,6 +9,7 @@ import { format as formatDate, parseISO } from 'date-fns';
 
 import { Link } from '#components/common/Link';
 import { FinancialText } from '#components/FinancialText';
+import { useAccountGroups } from '#hooks/useAccountGroups';
 import { useAccounts } from '#hooks/useAccounts';
 import { useCategories } from '#hooks/useCategories';
 import { useDateFormat } from '#hooks/useDateFormat';
@@ -42,6 +43,7 @@ export function Value<T>({
   const payees = usePayees();
   const { list: categories, grouped: categoryGroups } = useCategories();
   const accounts = useAccounts();
+  const accountGroups = useAccountGroups();
   const valueStyle = {
     color: theme.pageTextPositive,
     ...style,
@@ -66,6 +68,9 @@ export function Value<T>({
 
       case 'account':
         return accounts;
+
+      case 'account_group':
+        return accountGroups;
 
       default:
         return [];
@@ -114,6 +119,7 @@ export function Value<T>({
         case 'category':
         case 'category_group':
         case 'account':
+        case 'account_group':
         case 'rule':
           if (valueIsRaw) {
             return value;

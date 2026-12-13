@@ -144,11 +144,12 @@ export function AccountRow({ account, isClosed }: AccountRowProps) {
               gap: spacing.xs,
               paddingBlock: spacing.xs,
               paddingRight: spacing.sm,
-              paddingLeft: spacing.xs + spacing.sm * level,
+              // Loose accounts share the left edge with the section and
+              // group names; accounts in a group step in once.
+              paddingLeft: spacing.sm + spacing.md * (level - 1),
               fontSize: 13,
             }}
           >
-            <View style={{ width: spacing.lg, flexShrink: 0 }} />
             {isEditing ? (
               <InitialFocus>
                 <Input

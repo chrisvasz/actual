@@ -23,6 +23,7 @@ import { useAccount } from '#hooks/useAccount';
 import { useAccountGroups } from '#hooks/useAccountGroups';
 
 import { AccountGroupRow } from './AccountGroupRow';
+import { groupMoveHandlers } from './groupMoveHandlers';
 import { SelectedIndicator } from './SelectedIndicator';
 
 type AccountGroupsModalProps = {
@@ -74,26 +75,11 @@ export function AccountGroupsModal({ accountId }: AccountGroupsModalProps) {
               <AccountGroupRow
                 key={group.id}
                 group={group}
-                selected={selectedGroupId === group.id}
-                onSelect={() => onSelect(group.id)}
-                onMoveUp={
-                  index > 0
-                    ? () =>
-                        void moveGroup({
-                          id: group.id,
-                          targetId: groups[index - 1].id,
-                        })
-                    : undefined
-                }
-                onMoveDown={
-                  index < groups.length - 1
-                    ? () =>
-                        void moveGroup({
-                          id: group.id,
-                          targetId: groups[index + 2]?.id ?? null,
-                        })
-                    : undefined
-                }
+                selection={{
+                  selected: selectedGroupId === group.id,
+                  onSelect: () => onSelect(group.id),
+                }}
+                {...groupMoveHandlers(groups, index, moveGroup)}
               />
             ))}
             {groups.length === 0 && (

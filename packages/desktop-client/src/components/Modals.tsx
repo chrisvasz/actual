@@ -26,6 +26,7 @@ import { FixEncryptionKeyModal } from './modals/FixEncryptionKeyModal';
 import { ImportTransactionsModal } from './modals/ImportTransactionsModal';
 import { KeyboardShortcutModal } from './modals/KeyboardShortcutModal';
 import { LoadBackupModal } from './modals/LoadBackupModal';
+import { ManageAccountGroupsModal } from './modals/ManageAccountGroupsModal';
 import { DeleteFileModal } from './modals/manager/DeleteFileModal';
 import { DuplicateFileModal } from './modals/manager/DuplicateFileModal';
 import { ImportActualModal } from './modals/manager/ImportActualModal';
@@ -75,6 +76,9 @@ export function Modals() {
 
         case 'new-account-group':
           return <NewAccountGroupModal key={key} />;
+
+        case 'manage-account-groups':
+          return <ManageAccountGroupsModal key={key} />;
 
         case 'account-groups':
           return <AccountGroupsModal key={key} {...modal.options} />;

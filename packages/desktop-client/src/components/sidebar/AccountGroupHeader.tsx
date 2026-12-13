@@ -1,10 +1,6 @@
-import { useContext, useState } from 'react';
-import {
-  Button,
-  TreeItem,
-  TreeItemContent,
-  TreeStateContext,
-} from 'react-aria-components';
+import { useState } from 'react';
+import { TreeItem, TreeItemContent } from 'react-aria-components';
+import { useLocation } from 'react-router';
 
 import { InitialFocus } from '@actual-app/components/initial-focus';
 import { Input } from '@actual-app/components/input';
@@ -19,16 +15,18 @@ import type {
 } from '@actual-app/core/types/models';
 import { css } from '@emotion/css';
 
-import { useDeleteAccountGroup, useUpdateAccountGroup } from '#account-groups';
+import {
+  useConfirmDeleteAccountGroup,
+  useUpdateAccountGroup,
+} from '#account-groups';
+import { accountGroupPath } from '#components/accounts/accountGroupView';
 import { useContextMenu } from '#hooks/useContextMenu';
 import { usePendingValue } from '#hooks/usePendingValue';
-import { pushModal, replaceModal } from '#modals/modalsSlice';
+import { replaceModal } from '#modals/modalsSlice';
 import { useDispatch } from '#redux';
 import * as bindings from '#spreadsheet/bindings';
 
 import { AccountRow } from './AccountRow';
-import { CollapseChevron } from './CollapseChevron';
-import { CountPill } from './CountPill';
 import { DragHandle } from './DragHandle';
 import { SidebarBalance } from './SidebarBalance';
 import { dropZoneStyle, focusRingStyle, groupLabelStyle } from './styles';
@@ -55,7 +53,7 @@ export function AccountGroupHeader({
   const { valueOr: pendingNameOr, showUntil: showNameUntil } =
     usePendingValue<string>();
   const name = pendingNameOr(group.name);
-  const deleteGroup = useDeleteAccountGroup();
+  const confirmDeleteGroup = useConfirmDeleteAccountGroup();
 
   const [rowElement, setRowElement] = useState<HTMLDivElement | null>(null);
   useContextMenu({
@@ -83,33 +81,36 @@ export function AccountGroupHeader({
         onClick: () => setIsEditing(true),
       },
       {
+        name: 'account-group-manage',
+        text: 'Manage account groups…',
+        onClick: () =>
+          dispatch(replaceModal({ modal: { name: 'manage-account-groups' } })),
+      },
+      {
         name: 'account-group-delete',
         text: 'Delete group',
-        onClick: () =>
-          dispatch(
-            pushModal({
-              modal: {
-                name: 'confirm-delete',
-                options: {
-                  message: `Are you sure you want to delete the group "${group.name}"? Any accounts in it will be kept but left ungrouped.`,
-                  onConfirm: () => void deleteGroup({ id: group.id }),
-                },
-              },
-            }),
-          ),
+        onClick: () => confirmDeleteGroup(group),
       },
     ],
   });
 
-  const treeState = useContext(TreeStateContext);
-  const key = treeKeys.group(group.id);
+  const location = useLocation();
+  // Opens this group's accounts on this side of the budget, so the list
+  // matches the row's balance.
+  const href = accountGroupPath(group.id, side);
+  const isActive = location.pathname === href;
 
   return (
     <TreeItem
       ref={setRowElement}
-      id={key}
+      id={treeKeys.group(group.id)}
       textValue={name}
-      onAction={() => treeState?.toggleKey(key)}
+      href={isEditing ? undefined : href}
+      onAuxClick={e => {
+        if (e.button === 1 && !isEditing) {
+          window.open(href, '_blank');
+        }
+      }}
       className={css({
         outline: 'none',
         borderRadius: radius.sm,
@@ -119,41 +120,28 @@ export function AccountGroupHeader({
       })}
     >
       <TreeItemContent>
-        {({ isExpanded, isHovered, isFocusVisible }) => (
+        {({ isHovered, isFocusVisible }) => (
           <View
             className={css({
               flexDirection: 'row',
               alignItems: 'center',
               gap: spacing.xs,
               paddingBlock: spacing.xs,
-              // Indented one step under its section, so loose accounts line
-              // up with group names.
-              paddingLeft: spacing.xs + spacing.sm,
-              paddingRight: spacing.sm,
+              paddingInline: spacing.sm,
               borderRadius: radius.sm,
               cursor: 'pointer',
+              color: isActive
+                ? theme.sidebarItemTextSelected
+                : groupLabelStyle.color,
               ...((isHovered || isFocusVisible) && {
                 backgroundColor: theme.sidebarItemBackgroundHover,
+              }),
+              ...(isActive && {
+                backgroundColor: theme.sidebarItemBackgroundSelected,
               }),
               ...(isFocusVisible && focusRingStyle),
             })}
           >
-            <Button
-              slot="chevron"
-              aria-label={isExpanded ? `Collapse ${name}` : `Expand ${name}`}
-              className={css({
-                display: 'flex',
-                alignItems: 'center',
-                padding: spacing.xxs,
-                border: 'none',
-                background: 'none',
-                color: 'inherit',
-                cursor: 'pointer',
-                outline: 'none',
-              })}
-            >
-              <CollapseChevron isOpen={isExpanded} />
-            </Button>
             {isEditing ? (
               <InitialFocus>
                 <Input
@@ -179,10 +167,15 @@ export function AccountGroupHeader({
               </InitialFocus>
             ) : (
               <>
-                <Text style={{ ...groupLabelStyle, ...styles.ellipsisText }}>
+                <Text
+                  style={{
+                    ...groupLabelStyle,
+                    color: 'inherit',
+                    ...styles.ellipsisText,
+                  }}
+                >
                   {name}
                 </Text>
-                {!isExpanded && <CountPill count={accounts.length} />}
                 <View style={{ flex: 1 }} />
                 <SidebarBalance
                   binding={bindings.accountGroupBalanceByMode(
@@ -193,7 +186,7 @@ export function AccountGroupHeader({
                   style={{
                     fontSize: 11,
                     fontWeight: groupLabelStyle.fontWeight,
-                    color: groupLabelStyle.color,
+                    color: 'inherit',
                   }}
                 />
               </>

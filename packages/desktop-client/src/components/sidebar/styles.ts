@@ -32,9 +32,3 @@ export const stretchedLinkStyle = {
     inset: 0,
   },
 } satisfies CSSProperties;
-
-// Keeps controls inside a row clickable above a stretched link's overlay.
-export const aboveStretchedLinkStyle = {
-  position: 'relative' as const,
-  zIndex: 1,
-} satisfies CSSProperties;
