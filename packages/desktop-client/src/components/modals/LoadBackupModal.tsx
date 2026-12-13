@@ -12,7 +12,6 @@ import { loadBackup, makeBackup } from '#budgetfiles/budgetfilesSlice';
 import { Modal, ModalCloseButton, ModalHeader } from '#components/common/Modal';
 import { Cell, Row } from '#components/table';
 import { useMetadataPref } from '#hooks/useMetadataPref';
-import type { Modal as ModalType } from '#modals/modalsSlice';
 import { useDispatch } from '#redux';
 
 type BackupTableProps = {
@@ -41,16 +40,11 @@ function BackupTable({ backups, onSelect }: BackupTableProps) {
   );
 }
 
-type LoadBackupModalProps = Extract<
-  ModalType,
-  { name: 'load-backup' }
->['options'];
+type LoadBackupModalProps = {
+  budgetId?: string;
+};
 
-export function LoadBackupModal({
-  budgetId,
-  watchUpdates,
-  backupDisabled,
-}: LoadBackupModalProps) {
+export function LoadBackupModal({ budgetId }: LoadBackupModalProps) {
   const dispatch = useDispatch();
   const [backups, setBackups] = useState<Backup[]>([]);
   const [prefsBudgetId] = useMetadataPref('id');
@@ -62,11 +56,7 @@ export function LoadBackupModal({
     }
   }, [budgetIdToLoad]);
 
-  useEffect(() => {
-    if (watchUpdates) {
-      return listen('backups-updated', setBackups);
-    }
-  }, [watchUpdates]);
+  useEffect(() => listen('backups-updated', setBackups), []);
 
   const latestBackup = backups.find(backup =>
     'isLatest' in backup ? backup.isLatest : false,
@@ -130,7 +120,6 @@ export function LoadBackupModal({
                   </Block>
                   <Button
                     variant="primary"
-                    isDisabled={backupDisabled}
                     onPress={() => dispatch(makeBackup())}
                   >
                     Back up now

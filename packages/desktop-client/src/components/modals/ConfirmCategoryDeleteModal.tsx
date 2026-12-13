@@ -6,16 +6,20 @@ import { Button } from '@actual-app/components/button';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
+import type {
+  CategoryEntity,
+  CategoryGroupEntity,
+} from '@actual-app/core/types/models';
 
 import { CategoryAutocomplete } from '#components/autocomplete/CategoryAutocomplete';
 import { Modal, ModalCloseButton, ModalHeader } from '#components/common/Modal';
 import { useCategories } from '#hooks/useCategories';
-import type { Modal as ModalType } from '#modals/modalsSlice';
 
-type ConfirmCategoryDeleteModalProps = Extract<
-  ModalType,
-  { name: 'confirm-category-delete' }
->['options'];
+type ConfirmCategoryDeleteModalProps = {
+  onDelete: (transferCategoryId: CategoryEntity['id']) => void;
+  category?: CategoryEntity['id'];
+  group?: CategoryGroupEntity['id'];
+};
 
 export function ConfirmCategoryDeleteModal({
   group: groupId,

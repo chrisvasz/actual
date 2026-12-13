@@ -12,6 +12,7 @@ import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import { toRelaxedNumber } from '@actual-app/core/shared/util';
+import type { AccountGroupEntity } from '@actual-app/core/types/models';
 
 import { useCreateAccount } from '#accounts';
 import {
@@ -32,16 +33,16 @@ import { useAccountGroups } from '#hooks/useAccountGroups';
 import { useAccounts } from '#hooks/useAccounts';
 import { useNavigate } from '#hooks/useNavigate';
 import { closeModal } from '#modals/modalsSlice';
-import type { Modal as ModalType } from '#modals/modalsSlice';
 import { useDispatch } from '#redux';
 
 // Stands in for a group typed into the Group field, which is only created
 // along with the account
 const PENDING_GROUP_ID = 'pending-new-group';
 
-type CreateLocalAccountModalProps = NonNullable<
-  Extract<ModalType, { name: 'add-local-account' }>['options']
->;
+type CreateLocalAccountModalProps = {
+  accountGroupId?: AccountGroupEntity['id'];
+  offBudget?: boolean;
+};
 
 export function CreateLocalAccountModal({
   accountGroupId: initialAccountGroupId,

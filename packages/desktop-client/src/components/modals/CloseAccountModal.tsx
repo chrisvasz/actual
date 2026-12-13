@@ -19,7 +19,6 @@ import { Link } from '#components/common/Link';
 import { Modal, ModalCloseButton, ModalHeader } from '#components/common/Modal';
 import { useAccounts } from '#hooks/useAccounts';
 import { useCategories } from '#hooks/useCategories';
-import type { Modal as ModalType } from '#modals/modalsSlice';
 
 function needsCategory(
   account: AccountEntity,
@@ -34,10 +33,11 @@ function needsCategory(
   return account.offbudget === 0 && isOffBudget;
 }
 
-type CloseAccountModalProps = Extract<
-  ModalType,
-  { name: 'close-account' }
->['options'];
+type CloseAccountModalProps = {
+  account: AccountEntity;
+  balance: number;
+  canDelete: boolean;
+};
 
 export function CloseAccountModal({
   account,

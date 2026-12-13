@@ -7,12 +7,13 @@ import { InitialFocus } from '@actual-app/components/initial-focus';
 import { View } from '@actual-app/components/view';
 
 import { Modal, ModalCloseButton, ModalHeader } from '#components/common/Modal';
-import type { Modal as ModalType } from '#modals/modalsSlice';
+import type { ConfirmTransactionEditReason } from '#modals/modalsSlice';
 
-type ConfirmTransactionEditModalProps = Extract<
-  ModalType,
-  { name: 'confirm-transaction-edit' }
->['options'];
+type ConfirmTransactionEditModalProps = {
+  onConfirm: () => void;
+  onCancel?: () => void;
+  confirmReason: ConfirmTransactionEditReason;
+};
 
 export function ConfirmTransactionEditModal({
   onCancel,

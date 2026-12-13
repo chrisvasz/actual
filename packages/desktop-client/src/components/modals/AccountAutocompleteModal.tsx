@@ -2,16 +2,18 @@ import React from 'react';
 
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
+import type { AccountEntity } from '@actual-app/core/types/models';
 
 import { AccountAutocomplete } from '#components/autocomplete/AccountAutocomplete';
 import { Modal } from '#components/common/Modal';
 import { SectionLabel } from '#components/forms';
-import type { Modal as ModalType } from '#modals/modalsSlice';
 
-type AccountAutocompleteModalProps = Extract<
-  ModalType,
-  { name: 'account-autocomplete' }
->['options'];
+type AccountAutocompleteModalProps = {
+  onSelect: (accountId: string, accountName: string) => void;
+  includeClosedAccounts?: boolean;
+  hiddenAccounts?: AccountEntity['id'][];
+  onClose?: () => void;
+};
 
 export function AccountAutocompleteModal({
   onSelect,

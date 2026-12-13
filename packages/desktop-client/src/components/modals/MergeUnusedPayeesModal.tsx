@@ -12,15 +12,14 @@ import { Information } from '#components/alerts';
 import { Modal, ModalButtons } from '#components/common/Modal';
 import { usePayees } from '#hooks/usePayees';
 import { replaceModal } from '#modals/modalsSlice';
-import type { Modal as ModalType } from '#modals/modalsSlice';
 import { useDispatch, useSelector } from '#redux';
 
 const highlightStyle = { color: theme.pageTextPositive };
 
-type MergeUnusedPayeesModalProps = Extract<
-  ModalType,
-  { name: 'merge-unused-payees' }
->['options'];
+type MergeUnusedPayeesModalProps = {
+  payeeIds: string[];
+  targetPayeeId: string;
+};
 
 export function MergeUnusedPayeesModal({
   payeeIds,
