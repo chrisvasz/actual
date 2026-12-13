@@ -16,15 +16,19 @@ import { View } from '@actual-app/components/view';
 import { send } from '@actual-app/core/platform/client/connection';
 import { getMonthYearFormat } from '@actual-app/core/shared/months';
 import {
-  deserializeField,
   FIELD_TYPES,
   getFieldError,
   getValidOps,
-  unparse,
+  isFieldOfType,
+  isRuleField,
 } from '@actual-app/core/shared/rules';
 import { titleFirst } from '@actual-app/core/shared/util';
 import type { IntegerAmount } from '@actual-app/core/shared/util';
-import type { RuleConditionEntity } from '@actual-app/core/types/models';
+import type {
+  RuleConditionEntity,
+  RuleConditionOp,
+  TransactionFilterEntity,
+} from '@actual-app/core/types/models';
 import {
   format as formatDate,
   isValid as isDateValid,
@@ -32,6 +36,12 @@ import {
 } from 'date-fns';
 
 import { TagMultiAutocomplete } from '#components/autocomplete/TagMultiAutocomplete';
+import { isBetween, isRecurConfig } from '#components/rules/ruleDrafts';
+import type {
+  Between,
+  ConditionOptions,
+  RuleField,
+} from '#components/rules/ruleDrafts';
 import { AmountInput, BetweenAmountInput } from '#components/util/AmountInput';
 import { BetweenDateInput } from '#components/util/BetweenDateInput';
 import { GenericInput } from '#components/util/GenericInput';
@@ -49,16 +59,20 @@ import { FiltersButton } from './FiltersButton';
 import { OpButton } from './OpButton';
 import { PayeeFilter } from './PayeeFilter';
 import { subfieldFromFilter } from './subfieldFromFilter';
+import type { FilterSubfield } from './subfieldFromFilter';
 import { subfieldToOptions } from './subfieldToOptions';
 import { updateFilterReducer } from './updateFilterReducer';
+import type {
+  FilterAction,
+  FilterState,
+  FilterValue,
+} from './updateFilterReducer';
 
-type FilterReducerState<T extends RuleConditionEntity> = Pick<
-  T,
-  'value' | 'op' | 'field'
->;
-type FilterReducerAction =
-  | { type: 'close' }
-  | Parameters<typeof updateFilterReducer>[1];
+/** A filter as the editor submits it, before it's checked and stored */
+type FilterCondition = FilterState & { options?: ConditionOptions };
+
+type IdOp = 'is' | 'isNot' | 'oneOf' | 'notOneOf';
+type MultiIdOp = 'oneOf' | 'notOneOf';
 
 type AmountInputRef = HTMLInputElement & {
   getCurrentAmount: () => IntegerAmount;
@@ -66,7 +80,7 @@ type AmountInputRef = HTMLInputElement & {
 
 let isDatepickerClick = false;
 
-const filterFields = [
+const filterFields: RuleField[] = [
   'date',
   'account',
   'payee',
@@ -76,35 +90,33 @@ const filterFields = [
   'cleared',
   'reconciled',
   'transfer',
-].map(field => [field, mapField(field)]);
+];
 
-type ConfigureFieldProps<T extends RuleConditionEntity> =
-  FilterReducerState<T> &
-    Pick<T, 'options'> & {
-      initialSubfield?: string;
-      dispatch: (action: FilterReducerAction) => void;
-      onApply: (cond: T) => void;
-    };
+type ConfigureFieldProps = FilterState & {
+  initialSubfield?: FilterSubfield;
+  dispatch: (action: FilterAction) => void;
+  onApply: (cond: FilterCondition) => void;
+};
 
-function ConfigureField<T extends RuleConditionEntity>({
+function ConfigureField({
   field: initialField,
   initialSubfield = initialField,
   op,
   value,
   dispatch,
   onApply,
-}: ConfigureFieldProps<T>) {
+}: ConfigureFieldProps) {
   const format = useFormat();
   const dateFormat = useDateFormat() || 'MM/dd/yyyy';
   const accounts = useAccounts();
   const categories = useCategories();
   const payees = usePayees();
   const field = initialField === 'category_group' ? 'category' : initialField;
-  const [subfield, setSubfield] = useState(initialSubfield);
+  const [subfield, setSubfield] = useState<FilterSubfield>(initialSubfield);
   const fieldOptions = subfieldToOptions(field, subfield);
   const inputRef = useRef<AmountInputRef>(null);
-  const prevOp = useRef<T['op'] | null>(null);
-  const prevSubfield = useRef<string | null>(null);
+  const prevOp = useRef<RuleConditionOp | null>(null);
+  const prevSubfield = useRef<FilterSubfield | null>(null);
 
   useEffect(() => {
     if (prevOp.current !== op && inputRef.current) {
@@ -121,7 +133,7 @@ function ConfigureField<T extends RuleConditionEntity>({
   }, [subfield]);
 
   const type = FIELD_TYPES.get(field);
-  const isBetweenOp = (op: T['op']) => op === 'isbetween';
+  const isBetweenOp = (op: RuleConditionOp) => op === 'isbetween';
   // Ranges aren't offered on the inflow/outflow subfields, matching the rules
   // editor (see `ConditionsList` in `RuleEditor`)
   let ops = getValidOps(field).filter(
@@ -134,7 +146,7 @@ function ConfigureField<T extends RuleConditionEntity>({
     ops = ['is'];
   }
 
-  const formattedValue = useMemo(() => {
+  const formattedValue = useMemo((): FilterValue => {
     if (
       field === 'date' &&
       subfield === 'month' &&
@@ -150,19 +162,21 @@ function ConfigureField<T extends RuleConditionEntity>({
   }, [value, field, subfield, dateFormat]);
 
   // For ops that filter based on IDs
-  const isIdOp = (op: T['op']) =>
+  const isIdOp = (op: RuleConditionOp): op is IdOp =>
     ['is', 'isNot', 'oneOf', 'notOneOf'].includes(op);
   // For ops that use exact matching with a single stored ID value
-  const isSingleIdOp = (op: T['op']) => ['is', 'isNot'].includes(op);
+  const isSingleIdOp = (op: RuleConditionOp) => ['is', 'isNot'].includes(op);
   // For ops that use exact matching with multiple stored ID values
-  const isMultiIdOp = (op: T['op']) => ['oneOf', 'notOneOf'].includes(op);
+  const isMultiIdOp = (op: RuleConditionOp): op is MultiIdOp =>
+    ['oneOf', 'notOneOf'].includes(op);
   // For ops that use text matching and expect a string input
-  const isTextOp = (op: T['op']) =>
+  const isTextOp = (op: RuleConditionOp) =>
     ['contains', 'matches', 'doesNotContain'].includes(op);
   // For account ops that do not use an input value but should preserve the current value in state
-  const isNoValueAccountOp = (op: T['op']) =>
+  const isNoValueAccountOp = (op: RuleConditionOp) =>
     ['onBudget', 'offBudget'].includes(op);
-  const isTagOp = (op: T['op']) => ['hasAnyTag', 'hasTags'].includes(op);
+  const isTagOp = (op: RuleConditionOp) =>
+    ['hasAnyTag', 'hasTags'].includes(op);
 
   // Convert stored ID value into text
   const resolveIdToText = (field: string, subfield: string, value: unknown) => {
@@ -229,7 +243,7 @@ function ConfigureField<T extends RuleConditionEntity>({
     field === 'account' || field === 'payee' || field === 'category';
 
   // Converting values when switching between ops is a bit tricky, so we have some specific rules:
-  const setOp = (nextOp: T['op']) => {
+  const setOp = (nextOp: RuleConditionOp) => {
     // Single ID -> Text: Convert stored ID to text with one to one mapping
     if (isIdField && isSingleIdOp(op) && isTextOp(nextOp)) {
       dispatch({
@@ -328,7 +342,7 @@ function ConfigureField<T extends RuleConditionEntity>({
 
   const subfieldSelectOptions = (
     field: 'amount' | 'date' | 'category',
-  ): Array<readonly [string, string]> => {
+  ): Array<readonly [FilterSubfield, string]> => {
     switch (field) {
       case 'amount':
         return [
@@ -453,7 +467,6 @@ function ConfigureField<T extends RuleConditionEntity>({
           e.preventDefault();
 
           let submitValue = value;
-          let storableField = field;
 
           if (field === 'amount' && !isBetweenOp(op) && inputRef.current) {
             try {
@@ -476,13 +489,12 @@ function ConfigureField<T extends RuleConditionEntity>({
             }
           }
 
-          if (field === 'category') {
-            storableField = subfield;
-          }
-
-          // @ts-expect-error - fix me
           onApply({
-            field: storableField,
+            // Category filters are stored on the field the picker chose
+            field:
+              field === 'category' && subfield === 'category_group'
+                ? 'category_group'
+                : field,
             op,
             value: submitValue,
             options: fieldOptions,
@@ -492,7 +504,7 @@ function ConfigureField<T extends RuleConditionEntity>({
         {field === 'amount' && isBetweenOp(op) && (
           <View style={{ marginTop: 10 }}>
             <BetweenAmountInput
-              defaultValue={value as { num1: number; num2: number }}
+              defaultValue={amountRange(value)}
               zeroSign="+"
               onChange={v => dispatch({ type: 'set-value', value: v })}
             />
@@ -513,7 +525,7 @@ function ConfigureField<T extends RuleConditionEntity>({
         {field === 'date' && isBetweenOp(op) && (
           <View style={{ marginTop: 10 }}>
             <BetweenDateInput
-              value={value as { num1: string; num2: string }}
+              value={dateRange(value)}
               dateFormat={dateFormat}
               onChange={v => dispatch({ type: 'set-value', value: v })}
             />
@@ -524,53 +536,24 @@ function ConfigureField<T extends RuleConditionEntity>({
           type !== 'boolean' &&
           (field !== 'notes' || !isTagOp(op)) &&
           (field !== 'payee' || !isIdOp(op)) &&
-          (field !== 'account' || !isNoValueAccountOp(op)) && (
-            <GenericInput
-              ref={inputRef}
-              // @ts-expect-error - fix me
-              field={
-                field === 'date' || field === 'category' ? subfield : field
-              }
-              // @ts-expect-error - fix me
-              type={
-                type === 'id' &&
-                (op === 'contains' ||
-                  op === 'matches' ||
-                  op === 'doesNotContain')
-                  ? 'string'
-                  : type
-              }
-              numberFormatType="currency"
-              // @ts-expect-error - fix me
-              value={
-                formattedValue ??
-                (op === 'oneOf' || op === 'notOneOf' ? [] : '')
-              }
-              // @ts-expect-error - fix me
-              multi={op === 'oneOf' || op === 'notOneOf'}
-              op={op}
-              options={fieldOptions}
-              style={{ marginTop: 10 }}
-              // oxlint-disable-next-line typescript/no-explicit-any
-              onChange={(v: any) => {
-                dispatch({ type: 'set-value', value: v });
-              }}
-            />
-          )}
+          (field !== 'account' || !isNoValueAccountOp(op)) &&
+          valueInput()}
         {field === 'payee' && isIdOp(op) && (
           <PayeeFilter
-            // @ts-expect-error - fix me
-            value={formattedValue}
-            // @ts-expect-error - fix me
+            value={
+              typeof formattedValue === 'string' ||
+              isStringArray(formattedValue)
+                ? formattedValue
+                : null
+            }
             op={op}
             onChange={v => dispatch({ type: 'set-value', value: v })}
           />
         )}
         {field === 'notes' && isTagOp(op) && (
           <TagMultiAutocomplete
-            // @ts-expect-error - fix me
-            value={formattedValue}
-            setValue={(v: string) => dispatch({ type: 'set-value', value: v })}
+            value={typeof formattedValue === 'string' ? formattedValue : ''}
+            setValue={v => dispatch({ type: 'set-value', value: v })}
           />
         )}
         <SpaceBetween
@@ -588,16 +571,112 @@ function ConfigureField<T extends RuleConditionEntity>({
       </Form>
     </FocusScope>
   );
+
+  /** The input for id, string, date and saved-filter values */
+  function valueInput() {
+    const style = { marginTop: 10 };
+    const onChange = (v: FilterValue) =>
+      dispatch({ type: 'set-value', value: v });
+    const isMulti = isMultiIdOp(op);
+    const idField =
+      field === 'category' && subfield === 'category_group'
+        ? 'category_group'
+        : field;
+
+    // Text ops on id fields match names, so they take a string
+    if (type === 'id' && !isTextOp(op) && isFieldOfType(idField, 'id')) {
+      return isMulti ? (
+        <GenericInput
+          ref={inputRef}
+          type="id"
+          field={idField}
+          op={op}
+          multi
+          value={isStringArray(formattedValue) ? formattedValue : []}
+          style={style}
+          onChange={onChange}
+        />
+      ) : (
+        <GenericInput
+          ref={inputRef}
+          type="id"
+          field={idField}
+          op={op}
+          value={typeof formattedValue === 'string' ? formattedValue : ''}
+          style={style}
+          onChange={onChange}
+        />
+      );
+    }
+    if (type === 'id' || type === 'string') {
+      return isMulti ? (
+        <GenericInput
+          ref={inputRef}
+          type="string"
+          multi
+          value={isStringArray(formattedValue) ? formattedValue : []}
+          style={style}
+          onChange={onChange}
+        />
+      ) : (
+        <GenericInput
+          ref={inputRef}
+          type="string"
+          value={typeof formattedValue === 'string' ? formattedValue : ''}
+          style={style}
+          onChange={onChange}
+        />
+      );
+    }
+    if (type === 'date') {
+      // A recurring date comes from a schedule's rule
+      return subfield === 'date' && isRecurConfig(formattedValue) ? (
+        <GenericInput
+          ref={inputRef}
+          type="date"
+          field="date"
+          value={formattedValue}
+          style={style}
+          onChange={onChange}
+        />
+      ) : (
+        <GenericInput
+          ref={inputRef}
+          type="date"
+          field={
+            subfield === 'month' || subfield === 'year' ? subfield : 'date'
+          }
+          value={typeof formattedValue === 'string' ? formattedValue : ''}
+          style={style}
+          onChange={onChange}
+        />
+      );
+    }
+    if (type === 'saved') {
+      return (
+        <GenericInput
+          ref={inputRef}
+          type="saved"
+          field="saved"
+          value={typeof formattedValue === 'string' ? formattedValue : ''}
+          style={style}
+          onChange={onChange}
+        />
+      );
+    }
+    return null;
+  }
 }
 
 /**
  * Props for the shared report filter picker.
  * Note: the `include` and `exclude` props only control which fields are shown in the picker, they do not limit the fields that can be applied as filters. Additionally, if both `include` and `exclude` are provided, `include` acts as the allowlist before `exclude` is applied.
  */
-type FilterButtonProps<T extends RuleConditionEntity> = {
-  onApply: (cond: T) => void;
-  compact: boolean;
-  hover: boolean;
+type FilterButtonProps = {
+  /** Gets the new condition, or the saved filter that was picked */
+  onApply: (cond: RuleConditionEntity | TransactionFilterEntity) => void;
+  compact?: boolean;
+  hover?: boolean;
   /** Fields hidden from the picker unless allowed by `include`. */
   exclude?: string[];
   /** If both are provided, `include` acts as the allowlist before `exclude` is applied. */
@@ -622,98 +701,93 @@ function shouldShowFilterField(
   return exclude ? !exclude.includes(field) : true;
 }
 
+type FilterButtonState = {
+  fieldsOpen: boolean;
+  condOpen: boolean;
+  /** The filter being configured, once a field is picked */
+  filter: FilterState | null;
+};
+
+type FilterButtonAction =
+  | FilterAction
+  | { type: 'close' }
+  | { type: 'select-field' }
+  | { type: 'configure'; field: RuleField };
+
+function filterButtonReducer(
+  state: FilterButtonState,
+  action: FilterButtonAction,
+): FilterButtonState {
+  switch (action.type) {
+    case 'select-field':
+      return { ...state, fieldsOpen: true, condOpen: false };
+    case 'configure': {
+      const { field } = action;
+      const type = FIELD_TYPES.get(field);
+      const ops = getValidOps(field);
+      return {
+        fieldsOpen: false,
+        condOpen: true,
+        filter: {
+          field,
+          op: ops[0],
+          value: type === 'boolean' ? true : null,
+        },
+      };
+    }
+    case 'close':
+      return { fieldsOpen: false, condOpen: false, filter: null };
+    default:
+      return state.filter
+        ? { ...state, filter: updateFilterReducer(state.filter, action) }
+        : state;
+  }
+}
+
 /**
  * Shared filter picker used by reports to choose and apply filter conditions.
  */
-export function FilterButton<T extends RuleConditionEntity>({
+export function FilterButton({
   onApply,
   compact,
   hover,
   exclude,
   include,
-}: FilterButtonProps<T>) {
+}: FilterButtonProps) {
   const filters = useTransactionFilters();
   const triggerRef = useRef<HTMLDivElement>(null);
   const dateFormat = useDateFormat() || 'MM/dd/yyyy';
 
-  const translatedFilterFields = useMemo(() => {
-    const retValue = [...filterFields];
+  const [state, dispatch] = useReducer(filterButtonReducer, {
+    fieldsOpen: false,
+    condOpen: false,
+    filter: null,
+  });
 
-    if (retValue && retValue.length > 0) {
-      retValue.forEach(field => {
-        field[1] = mapField(field[0]);
-      });
-    }
+  async function onValidateAndApply(filter: FilterCondition) {
+    let { value } = filter;
 
-    return retValue;
-  }, []);
-
-  const [state, dispatch] = useReducer(
-    // @ts-expect-error - fix me
-    (
-      state: FilterReducerState<T> & {
-        fieldsOpen: boolean;
-        condOpen: boolean;
-      },
-      action:
-        | FilterReducerAction
-        | { type: 'select-field' }
-        | { type: 'configure'; field: string },
-    ) => {
-      switch (action.type) {
-        case 'select-field':
-          return { ...state, fieldsOpen: true, condOpen: false };
-        case 'configure': {
-          const { field } = deserializeField(action.field);
-          const type = FIELD_TYPES.get(field);
-          const ops = getValidOps(field);
-          return {
-            ...state,
-            fieldsOpen: false,
-            condOpen: true,
-            field: action.field,
-            op: ops[0],
-            value: type === 'boolean' ? true : null,
-          };
-        }
-        case 'close':
-          return { fieldsOpen: false, condOpen: false, value: null };
-        default:
-          return updateFilterReducer(state, action);
-      }
-    },
-    { fieldsOpen: false, condOpen: false, field: null, value: null },
-  );
-
-  async function onValidateAndApply(cond: T) {
-    // @ts-expect-error - fix me
-    cond = unparse({ ...cond, type: FIELD_TYPES.get(cond.field) });
-
-    if (cond.type === 'date' && cond.options) {
-      if (cond.options.month) {
-        const date = parseDate(
-          // @ts-expect-error - fix me
-          cond.value,
-          getMonthYearFormat(dateFormat),
-          new Date(),
-        );
-        if (isDateValid(date)) {
-          cond.value = formatDate(date, 'yyyy-MM');
+    if (filter.field === 'date' && filter.options) {
+      if (filter.options.month) {
+        const date = parseFilterDate(value, getMonthYearFormat(dateFormat));
+        if (date) {
+          value = formatDate(date, 'yyyy-MM');
         } else {
           alert('Invalid date format');
           return;
         }
-      } else if (cond.options.year) {
-        // @ts-expect-error - fix me
-        const date = parseDate(cond.value, 'yyyy', new Date());
-        if (isDateValid(date)) {
-          cond.value = formatDate(date, 'yyyy');
+      } else if (filter.options.year) {
+        const date = parseFilterDate(value, 'yyyy');
+        if (date) {
+          value = formatDate(date, 'yyyy');
         } else {
           alert('Invalid date format');
           return;
         }
       }
     }
+
+    const cond = toConditionEntity({ ...filter, value });
 
     const { error } =
       cond.field === 'saved'
@@ -729,21 +803,18 @@ export function FilterButton<T extends RuleConditionEntity>({
       const field = titleFirst(mapField(cond.field));
       alert(field + ': ' + getFieldError(error.conditionErrors[0]));
     } else {
-      // @ts-expect-error - fix me
       onApply(saved ? saved : cond);
       dispatch({ type: 'close' });
     }
   }
   useHotkeys('f', () => dispatch({ type: 'select-field' }));
 
-  const visibleFilterFields = translatedFilterFields
-    .filter(([field]) => shouldShowFilterField(field, include, exclude))
-    .sort((a, b) => a[0].localeCompare(b[0]));
-
-  const filterMenuItems: ComponentProps<typeof Menu>['items'] =
-    visibleFilterFields.map(([name, text]) => ({
-      name,
-      text: titleFirst(text),
+  const filterMenuItems: ComponentProps<typeof Menu>['items'] = filterFields
+    .filter(field => shouldShowFilterField(field, include, exclude))
+    .sort((a, b) => a.localeCompare(b))
+    .map(field => ({
+      name: field,
+      text: titleFirst(mapField(field)),
     }));
 
   if (shouldShowFilterField('saved', include, exclude)) {
@@ -788,7 +859,9 @@ export function FilterButton<T extends RuleConditionEntity>({
       >
         <Menu
           onMenuSelect={name => {
-            dispatch({ type: 'configure', field: name as string });
+            if (typeof name === 'string' && isRuleField(name)) {
+              dispatch({ type: 'configure', field: name });
+            }
           }}
           items={filterMenuItems}
         />
@@ -805,8 +878,7 @@ export function FilterButton<T extends RuleConditionEntity>({
           // Datepicker selections for some reason register 2x clicks
           // We want to keep the popover open after selecting a date.
           // So we ignore the "close" event on selection + the subsequent event.
-          // @ts-expect-error - fix me
-          if (element.dataset.pikaYear) {
+          if (element instanceof HTMLElement && element.dataset.pikaYear) {
             isDatepickerClick = true;
             return false;
           }
@@ -834,11 +906,11 @@ export function FilterButton<T extends RuleConditionEntity>({
         }}
         data-testid="filters-menu-tooltip"
       >
-        {state.field && (
+        {state.filter && (
           <ConfigureField
-            field={state.field}
-            op={state.op}
-            value={state.value}
+            field={state.filter.field}
+            op={state.filter.op}
+            value={state.filter.value}
             dispatch={dispatch}
             onApply={onValidateAndApply}
           />
@@ -848,34 +920,27 @@ export function FilterButton<T extends RuleConditionEntity>({
   );
 }
 
-type FilterEditorProps<T extends RuleConditionEntity> = FilterReducerState<T> &
-  Pick<T, 'options'> & {
-    onSave: (cond: T) => void;
-    onClose: () => void;
-  };
+type FilterEditorProps = FilterState & {
+  options?: ConditionOptions;
+  onSave: (cond: RuleConditionEntity) => void;
+  onClose: () => void;
+};
 
-export function FilterEditor<T extends RuleConditionEntity>({
+export function FilterEditor({
   field,
   op,
   value,
   options,
   onSave,
   onClose,
-}: FilterEditorProps<T>) {
+}: FilterEditorProps) {
   const dateFormat = useDateFormat() || 'MM/dd/yyyy';
 
-  const [state, dispatch] = useReducer(
-    (state: FilterReducerState<T>, action: FilterReducerAction) => {
-      switch (action.type) {
-        case 'close':
-          onClose();
-          return state;
-        default:
-          return updateFilterReducer(state, action);
-      }
-    },
-    { field, op, value },
-  );
+  const [state, dispatch] = useReducer(updateFilterReducer, {
+    field,
+    op,
+    value,
+  });
 
   return (
     <ConfigureField
@@ -883,34 +948,27 @@ export function FilterEditor<T extends RuleConditionEntity>({
       initialSubfield={subfieldFromFilter({ field, options, value })}
       op={state.op}
       value={state.value}
-      options={options}
       dispatch={dispatch}
-      onApply={cond => {
-        // @ts-expect-error - fix me
-        cond = unparse({ ...cond, type: FIELD_TYPES.get(cond.field) });
+      onApply={filter => {
+        let { value } = filter;
 
-        if (cond.type === 'date' && cond.options) {
+        if (filter.field === 'date' && filter.options) {
           if (
-            cond.options.month &&
-            typeof cond.value === 'string' &&
-            !/\d{4}-\d{2}/.test(cond.value)
+            filter.options.month &&
+            typeof value === 'string' &&
+            !/\d{4}-\d{2}/.test(value)
           ) {
-            const date = parseDate(
-              cond.value,
-              getMonthYearFormat(dateFormat),
-              new Date(),
-            );
-            if (isDateValid(date)) {
-              cond.value = formatDate(date, 'yyyy-MM');
+            const date = parseFilterDate(value, getMonthYearFormat(dateFormat));
+            if (date) {
+              value = formatDate(date, 'yyyy-MM');
             } else {
               alert('Invalid date format');
               return;
             }
-          } else if (cond.options.year) {
-            // @ts-expect-error - fix me
-            const date = parseDate(cond.value, 'yyyy', new Date());
-            if (isDateValid(date)) {
-              cond.value = formatDate(date, 'yyyy');
+          } else if (filter.options.year) {
+            const date = parseFilterDate(value, 'yyyy');
+            if (date) {
+              value = formatDate(date, 'yyyy');
             } else {
               alert('Invalid date format');
               return;
@@ -918,9 +976,62 @@ export function FilterEditor<T extends RuleConditionEntity>({
           }
         }
 
-        onSave(cond);
+        onSave(toConditionEntity({ ...filter, value }));
         onClose();
       }}
     />
   );
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every(v => typeof v === 'string');
+}
+
+function amountRange(value: FilterValue): Between<number> {
+  return isBetween(value) &&
+    typeof value.num1 === 'number' &&
+    typeof value.num2 === 'number'
+    ? { num1: value.num1, num2: value.num2 }
+    : { num1: 0, num2: 0 };
+}
+
+function dateRange(value: FilterValue): Between<string> {
+  return isBetween(value) &&
+    typeof value.num1 === 'string' &&
+    typeof value.num2 === 'string'
+    ? { num1: value.num1, num2: value.num2 }
+    : { num1: '', num2: '' };
+}
+
+/** Parses a month or year filter's text, or `null` if it isn't a date */
+function parseFilterDate(value: FilterValue, format: string): Date | null {
+  if (typeof value !== 'string') {
+    return null;
+  }
+  const date = parseDate(value, format, new Date());
+  return isDateValid(date) ? date : null;
+}
+
+/** The condition to store, with the empty value its field's type takes */
+function toConditionEntity({
+  field,
+  op,
+  value,
+  options,
+}: FilterCondition): RuleConditionEntity {
+  const type = FIELD_TYPES.get(field);
+  // The entity type pairs each field with its own ops, which a filter whose
+  // field was picked at runtime can't express. `rule-validate` checks it.
+  return {
+    field,
+    op,
+    value:
+      type === 'string' && value == null
+        ? ''
+        : type === 'boolean' && value == null
+          ? false
+          : value,
+    options,
+    type,
+  } as RuleConditionEntity;
 }

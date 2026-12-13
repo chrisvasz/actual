@@ -111,7 +111,9 @@ type AccountHeaderProps = {
   onBatchUnlinkSchedule: ComponentProps<
     typeof SelectedTransactionsButton
   >['onUnlinkSchedule'];
-  onApplyFilter: (filter: RuleConditionEntity) => void;
+  onApplyFilter: (
+    filter: RuleConditionEntity | TransactionFilterEntity,
+  ) => void;
 } & Pick<
   ComponentProps<typeof SelectedTransactionsButton>,
   | 'onCreateRule'
@@ -312,7 +314,6 @@ export function AccountHeader({
             </Button>
           )}
           <View style={{ flexShrink: 0 }}>
-            {/* @ts-expect-error fix me */}
             <FilterButton onApply={onApplyFilter} />
           </View>
           {account && (

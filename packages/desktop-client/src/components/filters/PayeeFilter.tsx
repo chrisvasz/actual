@@ -10,8 +10,11 @@ type PayeeFilterValue = PayeeEntity['id'] | PayeeEntity['id'][];
 type PayeeFilterOp = 'is' | 'isNot' | 'oneOf' | 'notOneOf';
 
 type PayeeFilterProps = {
-  /** The selected value(s) of the filter. This is a controlled component. */
-  value: PayeeFilterValue;
+  /**
+   * The selected value(s) of the filter, `null` before one is picked. This is
+   * a controlled component.
+   */
+  value: PayeeFilterValue | null;
 
   /** To determine the use of a single- or multi-select input. */
   op: PayeeFilterOp;
@@ -30,14 +33,17 @@ type PayeeFilterProps = {
 export const PayeeFilter = ({ value, op, onChange }: PayeeFilterProps) => {
   const multi = ['oneOf', 'notOneOf'].includes(op);
 
-  let coercedValue: PayeeFilterValue;
+  let coercedValue: PayeeFilterValue | null;
   if (multi) {
     coercedValue = Array.isArray(value) ? value : [];
   } else {
     coercedValue = Array.isArray(value) ? (value[0] ?? null) : value;
   }
 
-  const placeholder = multi && coercedValue.length > 0 ? undefined : 'nothing';
+  const placeholder =
+    Array.isArray(coercedValue) && coercedValue.length > 0
+      ? undefined
+      : 'nothing';
 
   return (
     // @ts-expect-error: typing is not playing nicely with the union type of AutocompleteProps.
