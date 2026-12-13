@@ -27,6 +27,8 @@ import { ReportStat } from './ReportStat';
 
 /** Wide enough for 999,999.99; the payment input grows past that */
 const PAYMENT_MIN_CHARS = 10;
+/** Fits the widest payoff month and "11 years 11 months sooner" */
+const EXTRA_COLUMN_WIDTH = 170;
 
 type LoanPayoffPanelProps = {
   account: AccountEntity;
@@ -160,7 +162,7 @@ export function LoanPayoffPanel({
             />
           </ReportField>
         </View>
-        <ReportStat label="Principal paid" reserveNote>
+        <ReportStat label="Principal paid">
           <FinancialText>
             {data.start ? format(data.paidToDate, 'financial') : '—'}
           </FinancialText>
@@ -180,7 +182,9 @@ export function LoanPayoffPanel({
           </Text>
         )}
       </View>
-      <View style={{ gap: 12 }}>
+      {/* A fixed width, so the chart beside it stays put as the figures
+          change with the extra */}
+      <View style={{ gap: 12, width: EXTRA_COLUMN_WIDTH }}>
         <ReportField label="Extra each month" htmlFor="loan-extra">
           <AmountInput
             id="loan-extra"
@@ -192,17 +196,17 @@ export function LoanPayoffPanel({
           />
         </ReportField>
         <ReportStat
-          label="With extra payment"
-          reserveNote
-          note={
+          label={
             data.withExtra && monthsSooner != null
               ? `${formatDuration(monthsSooner)} sooner`
-              : undefined
+              : 'Sooner'
           }
         >
           {data.withExtra ? payoffHeadline(data.withExtra) : '—'}
         </ReportStat>
-        <ReportStat label="Interest saved">
+        <ReportStat
+          label={extra > 0 ? 'Additional interest saved' : 'Interest saved'}
+        >
           <FinancialText>
             {interestSaved == null ? '—' : format(interestSaved, 'financial')}
           </FinancialText>
