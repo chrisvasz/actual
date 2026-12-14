@@ -37,11 +37,6 @@ export function ContributionProgressBar({
       {progress.remaining > 0 && (
         <View
           aria-hidden
-          title={
-            progress.paceFraction === 1
-              ? 'The full limit by the end of December'
-              : 'Even pace through last month'
-          }
           style={{
             position: 'absolute',
             top: -3,
