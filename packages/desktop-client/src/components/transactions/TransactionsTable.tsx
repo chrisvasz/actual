@@ -3006,10 +3006,19 @@ function TransactionTableInner({
     transactionsToRender,
     props.balances,
   );
+  // Include split children even when their split is collapsed, so expanding
+  // one doesn't widen the category column.
+  const transactionsWithAllSplits = useMemo(
+    () => [
+      ...transactionsToRender,
+      ...Object.values(props.transactionsByParent).flat(),
+    ],
+    [transactionsToRender, props.transactionsByParent],
+  );
   const textColumnWidths = useTextColumnWidths(
     props.accounts,
     props.categoryGroups,
-    transactionsToRender,
+    transactionsWithAllSplits,
   );
   const columnWidths = useMemo(
     () => ({ ...amountColumnWidths, ...textColumnWidths }),
