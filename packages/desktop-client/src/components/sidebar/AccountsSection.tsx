@@ -6,7 +6,6 @@ import { spacing } from '@actual-app/components/tokens';
 import { View } from '@actual-app/components/view';
 
 import { AccountsHeaderRow } from './AccountsHeaderRow';
-import { AccountsToolbar } from './AccountsToolbar';
 import { ClosedSection } from './ClosedSection';
 import { SideGroup } from './SideGroup';
 import { useClosedAccountsOpen } from './useClosedAccountsOpen';
@@ -23,7 +22,6 @@ export function AccountsSection() {
 
   return (
     <>
-      <AccountsToolbar />
       <View
         style={{
           height: 1,

@@ -8,6 +8,10 @@ import { css } from '@emotion/css';
 import { Link } from '#components/common/Link';
 import * as bindings from '#spreadsheet/bindings';
 
+import { AddAccountButton } from './AddAccountButton';
+import { ClearedBalancesButton } from './ClearedBalancesButton';
+import { EditAccountGroupsButton } from './EditAccountGroupsButton';
+import { revealOnHoverAttr } from './headerIconButtonStyle';
 import { SidebarBalance } from './SidebarBalance';
 import { stretchedLinkStyle } from './styles';
 import { useSidebarBalanceMode } from './useSidebarBalanceMode';
@@ -33,6 +37,13 @@ export function AccountsHeaderRow() {
             ? theme.sidebarItemBackgroundSelected
             : theme.sidebarItemBackgroundHover,
         },
+        // Keep the menu out of sight until the row is pointed at or focused;
+        // touch screens have no hover, so it stays visible there.
+        '@media (hover: hover)': {
+          [`&:not(:hover):not(:focus-within) [${revealOnHoverAttr}]`]: {
+            opacity: 0,
+          },
+        },
       })}
     >
       <Link
@@ -50,7 +61,10 @@ export function AccountsHeaderRow() {
       >
         Accounts
       </Link>
+      <AddAccountButton />
+      <EditAccountGroupsButton />
       <View style={{ flex: 1 }} />
+      <ClearedBalancesButton />
       <SidebarBalance
         binding={bindings.allAccountBalanceByMode(balanceMode)}
         testId="sidebar-all-accounts-balance"
