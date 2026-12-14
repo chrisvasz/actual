@@ -1,7 +1,6 @@
 import { useLocalPref } from '#hooks/useLocalPref';
 
-// Whether the sidebar's Closed accounts list is unfolded. It is the only
-// part of the account tree that folds; it starts folded.
+// Whether the sidebar's Closed accounts list is unfolded. It starts folded.
 export function useClosedAccountsOpen(): [boolean, () => void] {
   const [openState = {}, setOpenState] = useLocalPref(
     'sidebar.accountsOpenState',

@@ -78,7 +78,11 @@ export function SideGroup({
                 : bindings.offBudgetAccountBalanceByMode(balanceMode)
             }
             testId={balanceTestId}
-            style={{ fontSize: 12, fontWeight: 600, color: 'inherit' }}
+            style={{
+              fontSize: 12,
+              fontWeight: sectionLabelStyle.fontWeight,
+              color: 'inherit',
+            }}
           />
         </Link>
       </View>

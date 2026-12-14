@@ -24,7 +24,7 @@ import { isTouchDevice } from '#util/isTouchDevice';
 
 import { DragHandle } from './DragHandle';
 import { SidebarBalance } from './SidebarBalance';
-import { focusRingStyle } from './styles';
+import { focusRingStyle, foldIndent } from './styles';
 import { treeKeys } from './treeKeys';
 import { useSidebarBalanceMode } from './useSidebarBalanceMode';
 
@@ -144,9 +144,9 @@ export function AccountRow({ account, isClosed }: AccountRowProps) {
               gap: spacing.xs,
               paddingBlock: spacing.xs,
               paddingRight: spacing.sm,
-              // Loose accounts share the left edge with the section and
-              // group names; accounts in a group step in once.
-              paddingLeft: spacing.sm + spacing.md * (level - 1),
+              // Each level steps in by one chevron, so an account lines up
+              // with the name of the heading it sits under.
+              paddingLeft: spacing.sm + foldIndent * (level - 1),
               fontSize: 13,
             }}
           >

@@ -28,8 +28,14 @@ import * as bindings from '#spreadsheet/bindings';
 
 import { AccountRow } from './AccountRow';
 import { DragHandle } from './DragHandle';
+import { FoldChevronButton } from './FoldChevronButton';
 import { SidebarBalance } from './SidebarBalance';
-import { dropZoneStyle, focusRingStyle, groupLabelStyle } from './styles';
+import {
+  dropZoneStyle,
+  focusRingStyle,
+  foldChevronSlot,
+  groupLabelStyle,
+} from './styles';
 import { treeKeys } from './treeKeys';
 import { useSidebarBalanceMode } from './useSidebarBalanceMode';
 
@@ -114,13 +120,12 @@ export function AccountGroupHeader({
       className={css({
         outline: 'none',
         borderRadius: radius.sm,
-        marginBottom: spacing.xxs,
         ...(isDropZoneActive && dropZoneStyle),
         '&[data-dragging]': { opacity: 0.5 },
       })}
     >
       <TreeItemContent>
-        {({ isHovered, isFocusVisible }) => (
+        {({ isHovered, isFocusVisible, isExpanded, hasChildItems }) => (
           <View
             className={css({
               flexDirection: 'row',
@@ -142,11 +147,17 @@ export function AccountGroupHeader({
               ...(isFocusVisible && focusRingStyle),
             })}
           >
+            {hasChildItems ? (
+              <FoldChevronButton isOpen={isExpanded} name={name} />
+            ) : (
+              // An empty group keeps the chevron's room so names line up.
+              <View style={{ width: foldChevronSlot, flexShrink: 0 }} />
+            )}
             {isEditing ? (
               <InitialFocus>
                 <Input
                   aria-label="Group name"
-                  style={{ flex: 1, padding: 0, fontSize: 12 }}
+                  style={{ flex: 1, padding: 0, fontSize: 13 }}
                   defaultValue={name}
                   onKeyDown={e => e.stopPropagation()}
                   onEnter={newGroupName => {
@@ -184,7 +195,7 @@ export function AccountGroupHeader({
                     balanceMode,
                   )}
                   style={{
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: groupLabelStyle.fontWeight,
                     color: 'inherit',
                   }}

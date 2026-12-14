@@ -9,7 +9,7 @@ import { Link } from '#components/common/Link';
 import * as bindings from '#spreadsheet/bindings';
 
 import { SidebarBalance } from './SidebarBalance';
-import { stretchedLinkStyle } from './styles';
+import { sectionLabelStyle, stretchedLinkStyle } from './styles';
 import { useSidebarBalanceMode } from './useSidebarBalanceMode';
 
 export function AccountsHeaderRow() {
@@ -40,10 +40,11 @@ export function AccountsHeaderRow() {
         to="/accounts"
         isExactPathMatch
         style={{
-          fontSize: 13,
-          fontWeight: 700,
+          ...sectionLabelStyle,
+          // The heading over the whole account list sits a step heavier.
+          fontWeight: 600,
           textDecoration: 'none',
-          color: theme.sidebarHeaderText,
+          color: theme.sidebarItemText,
           ...stretchedLinkStyle,
         }}
         activeStyle={{ color: theme.sidebarItemTextSelected }}
