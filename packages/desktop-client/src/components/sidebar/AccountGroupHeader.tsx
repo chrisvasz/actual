@@ -30,12 +30,7 @@ import { AccountRow } from './AccountRow';
 import { DragHandle } from './DragHandle';
 import { FoldChevronButton } from './FoldChevronButton';
 import { SidebarBalance } from './SidebarBalance';
-import {
-  dropZoneStyle,
-  focusRingStyle,
-  foldChevronSlot,
-  groupLabelStyle,
-} from './styles';
+import { dropZoneStyle, focusRingStyle, groupLabelStyle } from './styles';
 import { treeKeys } from './treeKeys';
 import { useSidebarBalanceMode } from './useSidebarBalanceMode';
 
@@ -106,6 +101,18 @@ export function AccountGroupHeader({
   const href = accountGroupPath(group.id, side);
   const isActive = location.pathname === href;
 
+  const label = (
+    <Text
+      style={{
+        ...groupLabelStyle,
+        color: 'inherit',
+        ...styles.ellipsisText,
+      }}
+    >
+      {name}
+    </Text>
+  );
+
   return (
     <TreeItem
       ref={setRowElement}
@@ -147,12 +154,6 @@ export function AccountGroupHeader({
               ...(isFocusVisible && focusRingStyle),
             })}
           >
-            {hasChildItems ? (
-              <FoldChevronButton isOpen={isExpanded} name={name} />
-            ) : (
-              // An empty group keeps the chevron's room so names line up.
-              <View style={{ width: foldChevronSlot, flexShrink: 0 }} />
-            )}
             {isEditing ? (
               <InitialFocus>
                 <Input
@@ -178,15 +179,13 @@ export function AccountGroupHeader({
               </InitialFocus>
             ) : (
               <>
-                <Text
-                  style={{
-                    ...groupLabelStyle,
-                    color: 'inherit',
-                    ...styles.ellipsisText,
-                  }}
-                >
-                  {name}
-                </Text>
+                {hasChildItems ? (
+                  <FoldChevronButton isOpen={isExpanded} name={name}>
+                    {label}
+                  </FoldChevronButton>
+                ) : (
+                  label
+                )}
                 <View style={{ flex: 1 }} />
                 <SidebarBalance
                   binding={bindings.accountGroupBalanceByMode(
@@ -194,6 +193,7 @@ export function AccountGroupHeader({
                     side === 'off',
                     balanceMode,
                   )}
+                  colorNegative
                   style={{
                     fontSize: 12,
                     fontWeight: groupLabelStyle.fontWeight,

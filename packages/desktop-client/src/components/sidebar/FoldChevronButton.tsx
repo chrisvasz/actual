@@ -1,46 +1,52 @@
+import type { ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 
-import { radius, spacing } from '@actual-app/components/tokens';
+import { spacing } from '@actual-app/components/tokens';
 import { css } from '@emotion/css';
 
 import { CollapseChevron } from './CollapseChevron';
-import { foldChevronHang, foldChevronSize } from './styles';
+import { foldChevronSize } from './styles';
 
 type FoldChevronButtonProps = {
   isOpen: boolean;
   name: string;
+  children: ReactNode;
 };
 
-// The leading fold chevron of an account group heading. Its `chevron` slot
-// lets the tree fold the row. It takes the heading's text color.
-export function FoldChevronButton({ isOpen, name }: FoldChevronButtonProps) {
+// An account group heading's name with its fold chevron after it. The whole
+// thing is the tree's `chevron` slot, so a click on the name or the chevron
+// folds the group, while the rest of the row still opens it. It takes the
+// heading's text color.
+export function FoldChevronButton({
+  isOpen,
+  name,
+  children,
+}: FoldChevronButtonProps) {
   return (
     <Button
       slot="chevron"
       aria-label={isOpen ? `Fold ${name}` : `Unfold ${name}`}
       className={css({
         display: 'flex',
+        flexDirection: 'row',
         alignItems: 'center',
-        justifyContent: 'center',
-        flexShrink: 0,
-        // A bigger click target than the glyph, without moving the name
-        // after it. The glyph hangs into the row's left padding, so it
-        // takes up `foldChevronSlot` of the row. It sits above a heading's
-        // stretched link.
-        position: 'relative',
-        zIndex: 1,
-        padding: spacing.xs,
+        gap: spacing.xxs,
+        minWidth: 0,
+        // Fills the row's height, so the click target matches the row
+        // without moving anything around it.
+        paddingBlock: spacing.xs,
         marginBlock: -spacing.xs,
-        marginLeft: -spacing.xs - foldChevronHang,
-        marginRight: -spacing.xs,
+        paddingInline: 0,
         border: 'none',
         background: 'none',
         color: 'inherit',
+        font: 'inherit',
         cursor: 'pointer',
         outline: 'none',
-        borderRadius: radius.sm,
+        textAlign: 'left',
       })}
     >
+      {children}
       <CollapseChevron
         isOpen={isOpen}
         size={foldChevronSize}

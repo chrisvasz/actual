@@ -16,7 +16,9 @@ export function PrimaryNav() {
     <View
       style={{
         flexShrink: 0,
-        padding: `${spacing.xs}px ${spacing.sm}px 0`,
+        // The last NavRow's 1px bottom margin makes up the rest, so the gap
+        // above the accounts divider matches the gap below the header.
+        padding: `${spacing.xs}px ${spacing.sm}px ${spacing.xs - 1}px`,
       }}
     >
       <NavRow title="Budget" Icon={SvgWallet} to="/budget" />
