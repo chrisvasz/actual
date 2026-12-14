@@ -1,6 +1,5 @@
 import { AccountAutocompleteModal } from '#components/modals/AccountAutocompleteModal';
-import { AccountDetailsModal } from '#components/modals/AccountDetailsModal';
-import { AccountGroupsModal } from '#components/modals/AccountGroupsModal/AccountGroupsModal';
+import { AccountModal } from '#components/modals/AccountModal';
 import { CategoryAutocompleteModal } from '#components/modals/CategoryAutocompleteModal';
 import { CloseAccountModal } from '#components/modals/CloseAccountModal';
 import { ConfirmCategoryDeleteModal } from '#components/modals/ConfirmCategoryDeleteModal';
@@ -9,7 +8,6 @@ import { ConfirmPayeesMergeModal } from '#components/modals/ConfirmPayeesMergeMo
 import { ConfirmTransactionEditModal } from '#components/modals/ConfirmTransactionEditModal';
 import { ConvertToScheduleModal } from '#components/modals/ConvertToScheduleModal';
 import { CreateEncryptionKeyModal } from '#components/modals/CreateEncryptionKeyModal';
-import { CreateLocalAccountModal } from '#components/modals/CreateLocalAccountModal';
 import { EditFieldModal } from '#components/modals/EditFieldModal';
 import { EditPolicyModal } from '#components/modals/EditPolicyModal';
 import { EditRuleModal } from '#components/modals/EditRuleModal';
@@ -39,9 +37,8 @@ import { UpcomingLength } from '#components/schedules/UpcomingLength';
  */
 export const modalComponents = {
   'account-autocomplete': AccountAutocompleteModal,
-  'account-details': AccountDetailsModal,
-  'account-groups': AccountGroupsModal,
-  'add-local-account': CreateLocalAccountModal,
+  'account-details': AccountModal,
+  'add-local-account': AccountModal,
   'category-autocomplete': CategoryAutocompleteModal,
   'close-account': CloseAccountModal,
   'confirm-category-delete': ConfirmCategoryDeleteModal,

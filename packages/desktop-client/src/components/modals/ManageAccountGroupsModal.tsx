@@ -23,7 +23,7 @@ import { groupMoveHandlers } from './AccountGroupsModal/groupMoveHandlers';
 
 // Every account group in one place: add, rename, reorder and delete. Moving
 // accounts between groups stays in the sidebar (drag and drop) and in each
-// account's "Set account group".
+// account's details.
 export function ManageAccountGroupsModal() {
   const groups = useAccountGroups();
   const accounts = useAccounts();

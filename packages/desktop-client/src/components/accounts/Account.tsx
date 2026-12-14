@@ -52,7 +52,6 @@ import type {
   TransactionTableColumnId,
 } from '#components/transactions/table/columns';
 import { TransactionList } from '#components/transactions/TransactionList';
-import { validateAccountName } from '#components/util/accountValidation';
 import { useAccountGroups } from '#hooks/useAccountGroups';
 import { useAccountPreviewTransactions } from '#hooks/useAccountPreviewTransactions';
 import { useAccounts } from '#hooks/useAccounts';
@@ -366,7 +365,6 @@ type AccountInternalState = {
   showCleared?: boolean | undefined;
   prevShowCleared?: boolean | undefined;
   showReconciled: boolean;
-  nameError: string;
   isAdding: boolean;
   modalShowing?: boolean;
   sort: {
@@ -436,7 +434,6 @@ class AccountInternal extends PureComponent<
       balances: props.preload?.balances ?? null,
       showCleared: props.showCleared,
       showReconciled: props.showReconciled,
-      nameError: '',
       isAdding: false,
       sort: null,
       filteredAmount: props.preload?.filteredAmount ?? null,
@@ -995,26 +992,6 @@ class AccountInternal extends PureComponent<
     this.setState({ isAdding: true });
   };
 
-  onSaveName = (name: string) => {
-    const accountNameError = validateAccountName(
-      name,
-      this.props.accountId ?? '',
-      this.props.accounts,
-    );
-    if (accountNameError) {
-      this.setState({ nameError: accountNameError });
-    } else {
-      const account = this.props.accounts.find(
-        account => account.id === this.props.accountId,
-      );
-      if (!account) {
-        throw new Error(`Account with ID ${this.props.accountId} not found.`);
-      }
-      this.setState({ nameError: '' });
-      return this.props.onUpdateAccount({ ...account, name });
-    }
-  };
-
   onMenuSelect = async (
     item:
       | 'close'
@@ -1023,7 +1000,6 @@ class AccountInternal extends PureComponent<
       | 'remove-sorting'
       | 'toggle-reconciled'
       | 'manage-columns'
-      | 'account-group'
       | 'account-details',
   ) => {
     const accountId = this.props.accountId!;
@@ -1034,18 +1010,6 @@ class AccountInternal extends PureComponent<
     switch (item) {
       case 'close':
         void this.props.dispatch(openAccountCloseModal({ accountId }));
-        break;
-      case 'account-group':
-        this.props.dispatch(
-          pushModal({
-            modal: {
-              name: 'account-groups',
-              options: {
-                accountId,
-              },
-            },
-          }),
-        );
         break;
       case 'account-details':
         this.props.dispatch(
@@ -2109,8 +2073,6 @@ class AccountInternal extends PureComponent<
                 onShowTransactions={this.onShowTransactions}
                 onMenuSelect={this.onMenuSelect}
                 onAddTransaction={this.onAddTransaction}
-                onSaveName={this.onSaveName}
-                saveNameError={this.state.nameError}
                 onReconcile={this.onReconcile}
                 onShowUnclearedBeforeReconciliation={
                   this.onShowUnclearedBeforeReconciliation

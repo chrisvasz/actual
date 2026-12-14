@@ -23,3 +23,22 @@ describe('accounts-get', () => {
     expect(accounts.map(account => account.kind)).toEqual([null, null]);
   });
 });
+
+describe('account-create', () => {
+  it('saves the kind and its details with the account', async () => {
+    const id = await app.handlers['account-create']({
+      name: 'Car Loan',
+      offBudget: true,
+      details: { kind: 'loan', interest_rate: 6.5, minimum_payment: 45000 },
+    });
+
+    const account = (await app.handlers['accounts-get']()).find(
+      account => account.id === id,
+    );
+    expect(account).toMatchObject({
+      kind: 'loan',
+      interest_rate: 6.5,
+      minimum_payment: 45000,
+    });
+  });
+});

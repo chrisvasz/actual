@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import type { ComponentProps, ReactNode } from 'react';
+import React, { useEffect, useRef } from 'react';
+import type { ComponentProps } from 'react';
 import { Dialog, DialogTrigger } from 'react-aria-components';
 
 import { Button } from '@actual-app/components/button';
@@ -16,8 +16,6 @@ import {
   SvgLockClosed,
   SvgPencil1,
 } from '@actual-app/components/icons/v2';
-import { InitialFocus } from '@actual-app/components/initial-focus';
-import { Input } from '@actual-app/components/input';
 import { Menu } from '@actual-app/components/menu';
 import { Popover } from '@actual-app/components/popover';
 import { SpaceBetween } from '@actual-app/components/space-between';
@@ -47,7 +45,6 @@ import { useHotkeys } from '#hooks/useHotkeys';
 import { useLocale } from '#hooks/useLocale';
 import { useLocalPref } from '#hooks/useLocalPref';
 import { useNotes } from '#hooks/useNotes';
-import { usePendingValue } from '#hooks/usePendingValue';
 import { useSplitsExpanded } from '#hooks/useSplitsExpanded';
 import { normalizeUrl } from '#notes/linkParser';
 
@@ -93,8 +90,6 @@ type AccountHeaderProps = {
   onCreateReconciliationTransaction: ComponentProps<
     typeof ReconcilingMessage
   >['onCreateTransaction'];
-  onSaveName: AccountNameFieldProps['onSaveName'];
-  saveNameError: AccountNameFieldProps['saveNameError'];
   onImport: () => void;
   onMenuSelect: AccountMenuProps['onMenuSelect'];
   onReconcile: () => void;
@@ -157,8 +152,6 @@ export function AccountHeader({
   onDoneReconciling,
   onCancelReconciling,
   onCreateReconciliationTransaction,
-  onSaveName,
-  saveNameError,
   onImport,
   onMenuSelect,
   onReconcile,
@@ -271,8 +264,7 @@ export function AccountHeader({
               account={account}
               accountName={accountName}
               isNameEditable={isNameEditable}
-              saveNameError={saveNameError}
-              onSaveName={onSaveName}
+              onEditDetails={() => onMenuSelect('account-details')}
             />
 
             <Balances
@@ -503,134 +495,94 @@ type AccountNameFieldProps = {
   account?: AccountEntity;
   accountName: string;
   isNameEditable: boolean;
-  saveNameError?: ReactNode;
-  onSaveName: (newName: string) => Promise<unknown> | void;
+  onEditDetails: () => void;
 };
 
 function AccountNameField({
   account,
   accountName,
   isNameEditable,
-  saveNameError,
-  onSaveName,
+  onEditDetails,
 }: AccountNameFieldProps) {
-  const [editingName, setEditingName] = useState(false);
   const notes = useNotes(account ? `account-${account.id}` : '');
   const noteUrl = getNoteUrl(notes);
-  const { valueOr: pendingNameOr, showUntil: showNameUntil } =
-    usePendingValue<string>();
-  const name = pendingNameOr(accountName);
-
-  const handleSave = (newName: string) => {
-    const saved = onSaveName(newName);
-    if (saved) {
-      showNameUntil(newName, saved);
-    }
-    setEditingName(false);
-  };
-
-  const displayName = account && account.closed ? `Closed: ${name}` : name;
+  const displayName =
+    account && account.closed ? `Closed: ${accountName}` : accountName;
 
   return (
     <View style={{ flexShrink: 0, alignItems: 'center' }}>
-      {editingName ? (
-        <>
-          <InitialFocus>
-            <Input
-              defaultValue={name}
-              onEnter={handleSave}
-              onUpdate={handleSave}
-              onEscape={() => setEditingName(false)}
-              style={{
-                fontSize: 25,
-                fontWeight: 500,
-                marginTop: -3,
-                marginBottom: -4,
-                marginLeft: -6,
-                paddingTop: 2,
-                paddingBottom: 2,
-                width: Math.max(20, name.length) + 'ch',
-              }}
-            />
-          </InitialFocus>
-          {saveNameError && (
-            <View style={{ color: theme.warningText }}>{saveNameError}</View>
-          )}
-        </>
-      ) : (
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          whiteSpace: 'nowrap',
+          gap: 3,
+          '& .hover-visible': {
+            opacity: 0,
+            transition: 'opacity .25s',
+          },
+          '&:hover .hover-visible': {
+            opacity: 1,
+          },
+        }}
+      >
         <View
           style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            whiteSpace: 'nowrap',
-            gap: 3,
-            '& .hover-visible': {
-              opacity: 0,
-              transition: 'opacity .25s',
-            },
-            '&:hover .hover-visible': {
-              opacity: 1,
-            },
+            fontSize: 25,
+            fontWeight: 500,
+            marginRight: 5,
+            marginBottom: -1,
           }}
+          data-testid="account-name"
         >
-          <View
-            style={{
-              fontSize: 25,
-              fontWeight: 500,
-              marginRight: 5,
-              marginBottom: -1,
-            }}
-            data-testid="account-name"
-          >
-            {noteUrl ? (
-              <Link
-                variant="external"
-                to={noteUrl}
-                linkColor="blue"
-                className={css({
-                  textDecoration: 'underline',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                })}
-              >
-                {displayName}
-                <SvgExternalLink
-                  aria-label="Opens in a new tab"
-                  style={{ width: 14, height: 14, flexShrink: 0 }}
-                />
-              </Link>
-            ) : (
-              displayName
-            )}
-          </View>
-
-          <View style={{ flexDirection: 'row', width: 50 }}>
-            {isNameEditable && account && (
-              <NotesButton
-                id={`account-${account.id}`}
-                defaultColor={theme.pageTextSubdued}
+          {noteUrl ? (
+            <Link
+              variant="external"
+              to={noteUrl}
+              linkColor="blue"
+              className={css({
+                textDecoration: 'underline',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+              })}
+            >
+              {displayName}
+              <SvgExternalLink
+                aria-label="Opens in a new tab"
+                style={{ width: 14, height: 14, flexShrink: 0 }}
               />
-            )}
-            {isNameEditable && (
-              <Button
-                variant="bare"
-                aria-label="Edit account name"
-                className="hover-visible"
-                onPress={() => setEditingName(true)}
-              >
-                <SvgPencil1
-                  style={{
-                    width: 11,
-                    height: 11,
-                    color: theme.pageTextSubdued,
-                  }}
-                />
-              </Button>
-            )}
-          </View>
+            </Link>
+          ) : (
+            displayName
+          )}
         </View>
-      )}
+
+        <View style={{ flexDirection: 'row', width: 50 }}>
+          {isNameEditable && account && (
+            <NotesButton
+              id={`account-${account.id}`}
+              defaultColor={theme.pageTextSubdued}
+            />
+          )}
+          {isNameEditable && (
+            <Button
+              variant="bare"
+              aria-label="Account details"
+              className="hover-visible"
+              onPress={onEditDetails}
+            >
+              <SvgPencil1
+                style={{
+                  width: 11,
+                  height: 11,
+                  color: theme.pageTextSubdued,
+                }}
+              />
+            </Button>
+          )}
+        </View>
+      </View>
     </View>
   );
 }
@@ -658,7 +610,6 @@ type AccountMenuProps = {
       | 'remove-sorting'
       | 'toggle-reconciled'
       | 'manage-columns'
-      | 'account-group'
       | 'account-details',
   ) => void;
 };
@@ -687,10 +638,6 @@ function AccountMenu({
         {
           name: 'manage-columns',
           text: 'Manage table columns',
-        },
-        {
-          name: 'account-group',
-          text: 'Set account group',
         },
         {
           name: 'account-details',

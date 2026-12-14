@@ -26,8 +26,10 @@ test.describe('Account types', () => {
   }
 
   async function pickKind(dialog: ReturnType<Page['getByRole']>, kind: string) {
-    await dialog.locator('#account-details-kind').click();
-    await page.getByRole('menu').getByRole('button', { name: kind }).click();
+    await dialog
+      .locator('label')
+      .filter({ has: page.getByRole('radio', { name: kind, exact: true }) })
+      .click();
   }
 
   async function fillAndCommit(selector: string, value: string) {
@@ -47,8 +49,8 @@ test.describe('Account types', () => {
 
     const dialog = await openDetails('Car Loan');
     await pickKind(dialog, 'Loan');
-    await fillAndCommit('#account-details-rate', '0');
-    await fillAndCommit('#account-details-minimum', '500');
+    await fillAndCommit('#account-rate', '0');
+    await fillAndCommit('#account-payment', '500');
     await dialog.getByRole('button', { name: 'Save' }).click();
 
     // An interest-free loan is still a loan with terms: $12,000 at $500 a
@@ -63,6 +65,24 @@ test.describe('Account types', () => {
     await expect(panel).not.toContainText('Set the interest rate and payment');
   });
 
+  test('creates a loan with its terms from Add account', async () => {
+    const dialog = await navigation.openAddAccount();
+    await dialog.getByLabel('Name').fill('Car Loan');
+    await pickKind(dialog, 'Loan');
+    // A loan starts off budget, and its balance is typed as what's owed
+    await expect(
+      dialog.getByRole('radio', { name: 'Off budget' }),
+    ).toBeChecked();
+    await fillAndCommit('#account-rate', '0');
+    await fillAndCommit('#account-payment', '500');
+    await dialog.getByLabel('Amount owed').fill('12000');
+    await dialog.getByRole('button', { name: 'Create', exact: true }).click();
+
+    const payoff = page.getByTestId('account-payoff');
+    await expect(payoff).not.toContainText('Add terms');
+    await expect(payoff).not.toContainText('Never');
+  });
+
   test("says a loan won't be paid off when its payment doesn't cover interest", async () => {
     await navigation.createAccount({
       name: 'Big Loan',
@@ -72,8 +92,8 @@ test.describe('Account types', () => {
 
     const dialog = await openDetails('Big Loan');
     await pickKind(dialog, 'Loan');
-    await fillAndCommit('#account-details-rate', '12');
-    await fillAndCommit('#account-details-minimum', '500');
+    await fillAndCommit('#account-rate', '12');
+    await fillAndCommit('#account-payment', '500');
     await dialog.getByRole('button', { name: 'Save' }).click();
 
     const payoff = page.getByTestId('account-payoff');
