@@ -639,7 +639,7 @@ function SingleAutocomplete<T extends AutocompleteItem>({
                     ...styles.popover,
                     backgroundColor: theme.menuAutoCompleteBackground,
                     color: theme.menuAutoCompleteText,
-                    minWidth: 200,
+                    minWidth: 250,
                     width: triggerRef.current?.clientWidth,
                   }}
                   data-testid="autocomplete"
