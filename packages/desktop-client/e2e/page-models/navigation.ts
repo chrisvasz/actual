@@ -142,8 +142,11 @@ export class Navigation {
       .getByRole('heading', { name: 'Add account' })
       .waitFor({ state: 'visible' });
 
-    await fillReactInput(this.page.getByLabel('Name'), data.name);
-    await fillReactInput(this.page.getByLabel('Balance'), String(data.balance));
+    // Scope to the dialog: the sidebar's "Cleared balances only" button would
+    // otherwise also match the Balance label.
+    const dialog = this.page.getByRole('dialog');
+    await fillReactInput(dialog.getByLabel('Name'), data.name);
+    await fillReactInput(dialog.getByLabel('Balance'), String(data.balance));
 
     if (data.offBudget) {
       await this.page.getByRole('checkbox', { name: 'Off budget' }).click();
