@@ -105,9 +105,10 @@ export function Search({
       />
 
       {value && (
-        <View title="Clear search term">
+        <View>
           <Button
             variant="bare"
+            aria-label="Clear search term"
             style={{
               padding: `${clearButtonPadding}px 8px ${clearButtonPadding}px ${clearButtonPadding}px`,
             }}

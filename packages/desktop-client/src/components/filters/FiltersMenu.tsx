@@ -878,7 +878,8 @@ export function FilterButton({
           content={<Text>Filters</Text>}
           placement="bottom start"
           triggerProps={{
-            isDisabled: !hover,
+            // The full-size button already reads "Filter"
+            isDisabled: !compact || !hover,
           }}
         >
           {compact ? (
