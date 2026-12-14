@@ -73,19 +73,6 @@ export function AccountRow({ account, isClosed }: AccountRowProps) {
               dispatch(openAccountCloseModal({ accountId: account.id })),
           },
       {
-        name: 'account-group',
-        text: 'Set account group',
-        onClick: () =>
-          dispatch(
-            pushModal({
-              modal: {
-                name: 'account-groups',
-                options: { accountId: account.id },
-              },
-            }),
-          ),
-      },
-      {
         name: 'account-details',
         text: 'Account details',
         onClick: () =>

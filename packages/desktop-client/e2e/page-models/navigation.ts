@@ -131,7 +131,8 @@ export class Navigation {
     return new SettingsPage(this.page);
   }
 
-  async createAccount(data: AccountEntry) {
+  /** Opens the Add account dialog, once its form is mounted */
+  async openAddAccount() {
     await this.page
       .getByRole('button', { name: 'Add account', exact: true })
       .click();
@@ -142,18 +143,29 @@ export class Navigation {
       .getByRole('heading', { name: 'Add account' })
       .waitFor({ state: 'visible' });
 
-    // Scope to the dialog: the sidebar's "Cleared balances only" button would
-    // otherwise also match the Balance label.
-    const dialog = this.page.getByRole('dialog');
-    await fillReactInput(dialog.getByLabel('Name'), data.name);
-    await fillReactInput(dialog.getByLabel('Balance'), String(data.balance));
+    return this.page.getByRole('dialog');
+  }
 
+  async createAccount(data: AccountEntry) {
+    // Scope to the dialog: sidebar controls could otherwise match its labels
+    const dialog = await this.openAddAccount();
+
+    await fillReactInput(dialog.getByLabel('Name'), data.name);
+    await fillReactInput(
+      dialog.getByLabel('Current balance'),
+      String(data.balance),
+    );
+
+    // A standard account starts on budget
     if (data.offBudget) {
-      await this.page.getByRole('checkbox', { name: 'Off budget' }).click();
+      await dialog
+        .locator('label')
+        .filter({ has: this.page.getByRole('radio', { name: 'Off budget' }) })
+        .click();
     }
 
     await clickReactAriaButton(
-      this.page.getByRole('button', { name: 'Create', exact: true }),
+      dialog.getByRole('button', { name: 'Create', exact: true }),
     );
 
     const accountPage = new AccountPage(this.page);

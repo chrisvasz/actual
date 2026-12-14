@@ -178,6 +178,17 @@ async function getAccountProperties({ id }: { id: AccountEntity['id'] }) {
   };
 }
 
+type AccountCreateDetails = Partial<
+  Pick<
+    AccountEntity,
+    | 'kind'
+    | 'interest_rate'
+    | 'minimum_payment'
+    | 'contribution_payee'
+    | 'match_payee'
+  >
+>;
+
 async function createAccount({
   name,
   balance = 0,
@@ -185,6 +196,7 @@ async function createAccount({
   closed = false,
   accountGroupId,
   newAccountGroupName,
+  details,
 }: {
   name: string;
   balance?: number | undefined;
@@ -192,6 +204,8 @@ async function createAccount({
   closed?: boolean | undefined;
   accountGroupId?: AccountGroupEntity['id'] | null | undefined;
   newAccountGroupName?: AccountGroupEntity['name'] | undefined;
+  /** The account's kind and the details that go with it, set as it's created */
+  details?: AccountCreateDetails | undefined;
 }) {
   let id: AccountEntity['id'] | undefined;
 
@@ -209,6 +223,7 @@ async function createAccount({
       offbudget: offBudget ? 1 : 0,
       closed: closed ? 1 : 0,
       ...(groupId != null && { account_group_id: groupId }),
+      ...details,
     });
     id = accountId;
 

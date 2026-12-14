@@ -21,6 +21,16 @@ type CreateAccountPayload = {
   offBudget: boolean;
   accountGroupId?: AccountGroupEntity['id'] | null;
   newAccountGroupName?: AccountGroupEntity['name'];
+  details?: Partial<
+    Pick<
+      AccountEntity,
+      | 'kind'
+      | 'interest_rate'
+      | 'minimum_payment'
+      | 'contribution_payee'
+      | 'match_payee'
+    >
+  >;
 };
 
 export function useCreateAccount() {
