@@ -168,12 +168,16 @@ import type {
   TransactionEditFunction,
   TransactionUpdateFunction,
 } from './table/utils';
+import { useTextColumnWidths } from './useTextColumnWidths';
+import type { TextColumnWidths } from './useTextColumnWidths';
 import { useTransactionRowContextActions } from './useTransactionRowContextActions';
 
 type AmountColumnWidths = {
   amount: number; // Applies to both debit and credit columns
   balance: number;
 };
+
+type ColumnWidths = AmountColumnWidths & TextColumnWidths;
 
 export const DEFAULT_AMOUNT_COLUMN_WIDTHS: AmountColumnWidths = {
   amount: 100,
@@ -249,7 +253,7 @@ type TransactionHeaderProps = {
   onSort: (field: string, ascDesc: 'asc' | 'desc') => void;
   ascDesc: 'asc' | 'desc';
   field: string;
-  amountColumnWidths: AmountColumnWidths;
+  columnWidths: ColumnWidths;
 };
 
 const TransactionHeader = memo(
@@ -260,7 +264,7 @@ const TransactionHeader = memo(
     ascDesc,
     field,
     showSelection,
-    amountColumnWidths,
+    columnWidths,
   }: TransactionHeaderProps) => {
     const dispatchSelected = useSelectedDispatch();
     const columnLabels = useTransactionTableColumnLabels();
@@ -291,7 +295,7 @@ const TransactionHeader = memo(
       },
       account: {
         value: columnLabels.account,
-        width: 'flex',
+        width: columnWidths.account,
         alignItems: 'flex',
         marginLeft: -5,
         sortDirection: 'asc',
@@ -318,28 +322,28 @@ const TransactionHeader = memo(
       },
       category: {
         value: columnLabels.category,
-        width: 'flex',
+        width: columnWidths.category,
         alignItems: 'flex',
         marginLeft: -5,
         sortDirection: 'asc',
       },
       payment: {
         value: columnLabels.payment,
-        width: amountColumnWidths.amount,
+        width: columnWidths.amount,
         alignItems: 'flex-end',
         marginRight: -5,
         sortDirection: 'asc',
       },
       deposit: {
         value: columnLabels.deposit,
-        width: amountColumnWidths.amount,
+        width: columnWidths.amount,
         alignItems: 'flex-end',
         marginRight: -5,
         sortDirection: 'desc',
       },
       balance: {
         value: 'Balance',
-        width: amountColumnWidths.balance,
+        width: columnWidths.balance,
         alignItems: 'flex-end',
         marginRight: -5,
       },
@@ -1024,7 +1028,7 @@ type TransactionProps = {
   onDragChange?: OnDragChangeCallback<TransactionEntity>;
   onDrop?: OnDropCallback;
   index: number;
-  amountColumnWidths: AmountColumnWidths;
+  columnWidths: ColumnWidths;
   showTodayDivider?: boolean;
   isTodayChipCovered?: boolean;
 };
@@ -1091,7 +1095,7 @@ const Transaction = memo(function Transaction({
   onDragChange,
   onDrop,
   index,
-  amountColumnWidths,
+  columnWidths,
   showTodayDivider = false,
   isTodayChipCovered = false,
 }: TransactionProps) {
@@ -1660,8 +1664,8 @@ const Transaction = memo(function Transaction({
           <Field
             key={columnId}
             /* Account blank placeholder for Child transaction */
+            width={columnWidths.account}
             style={{
-              flex: 1,
               backgroundColor: theme.tableRowBackgroundHover,
               border: 0,
             }}
@@ -1671,7 +1675,7 @@ const Transaction = memo(function Transaction({
             key={columnId}
             /* Account field for non-child transaction */
             name="account"
-            width="flex"
+            width={columnWidths.account}
             textAlign="flex"
             value={accountId}
             formatter={acctId => {
@@ -1773,7 +1777,7 @@ const Transaction = memo(function Transaction({
             key={columnId}
             /* Category field (Split button) for parent transactions */
             name="category"
-            width="flex"
+            width={columnWidths.category}
             focused={focusedField === 'category'}
             style={{
               padding: 0,
@@ -1872,7 +1876,7 @@ const Transaction = memo(function Transaction({
             /* Category field for off budget transactions: no categories
               apply, but the transaction can still be split */
             name="category"
-            width="flex"
+            width={columnWidths.category}
             textAlign="flex"
             value={undefined}
             formatter={() => 'Off budget'}
@@ -1918,7 +1922,7 @@ const Transaction = memo(function Transaction({
             /* Category field for transfer and off budget transactions
               (NOT preview, it is covered first) */
             name="category"
-            width="flex"
+            width={columnWidths.category}
             exposed={focusedField === 'category'}
             focused={focusedField === 'category'}
             onExpose={name => onEdit(id, name)}
@@ -1947,7 +1951,7 @@ const Transaction = memo(function Transaction({
             key={columnId}
             /* Category field for normal and child transactions */
             name="category"
-            width="flex"
+            width={columnWidths.category}
             textAlign="flex"
             value={categoryId}
             formatter={value =>
@@ -2014,7 +2018,7 @@ const Transaction = memo(function Transaction({
             key={columnId}
             /* Debit field for all transactions */
             type="input"
-            width={amountColumnWidths.amount}
+            width={columnWidths.amount}
             name="debit"
             exposed={focusedField === 'debit'}
             focused={focusedField === 'debit'}
@@ -2046,7 +2050,7 @@ const Transaction = memo(function Transaction({
             key={columnId}
             /* Credit field for all transactions */
             type="input"
-            width={amountColumnWidths.amount}
+            width={columnWidths.amount}
             name="credit"
             exposed={focusedField === 'credit'}
             focused={focusedField === 'credit'}
@@ -2089,7 +2093,7 @@ const Transaction = memo(function Transaction({
                   : theme.numberPositive,
             }}
             style={{ ...styles.tnum, ...amountStyle }}
-            width={amountColumnWidths.balance}
+            width={columnWidths.balance}
             textAlign="right"
           />
         );
@@ -2658,7 +2662,7 @@ type NewTransactionProps = {
   columns: TransactionTableColumnId[];
   balance?: number | null;
   transactions: TransactionEntity[];
-  amountColumnWidths: AmountColumnWidths;
+  columnWidths: ColumnWidths;
   transferAccountsByTransaction: {
     [id: TransactionEntity['id']]: AccountEntity | null;
   };
@@ -2666,7 +2670,7 @@ type NewTransactionProps = {
 };
 function NewTransaction({
   transactions,
-  amountColumnWidths,
+  columnWidths,
   accounts,
   categoryGroups,
   transferAccountsByTransaction,
@@ -2746,7 +2750,7 @@ function NewTransaction({
               schedules.find(s => s.id === transaction.schedule)) ||
             null
           }
-          amountColumnWidths={amountColumnWidths}
+          columnWidths={columnWidths}
           editing={editingTransaction === transaction.id}
           transaction={transaction}
           subtransactions={transaction.is_parent ? childTransactions : null}
@@ -3002,6 +3006,15 @@ function TransactionTableInner({
     transactionsToRender,
     props.balances,
   );
+  const textColumnWidths = useTextColumnWidths(
+    props.accounts,
+    props.categoryGroups,
+    transactionsToRender,
+  );
+  const columnWidths = useMemo(
+    () => ({ ...amountColumnWidths, ...textColumnWidths }),
+    [amountColumnWidths, textColumnWidths],
+  );
 
   const todayDividerId = findTodayDividerId(
     transactionsToRender,
@@ -3108,7 +3121,7 @@ function TransactionTableInner({
         pulse={trans.id === props.focusedTransactionId}
         showZeroInDeposit={isChildDeposit}
         balance={balances?.[trans.id] ?? null}
-        amountColumnWidths={amountColumnWidths}
+        columnWidths={columnWidths}
         focusedField={editing ? tableNavigator.focusedField : undefined}
         accounts={accounts}
         categoryGroups={categoryGroups}
@@ -3186,7 +3199,7 @@ function TransactionTableInner({
           ascDesc={props.ascDesc}
           field={props.sortField}
           showSelection={props.showSelection}
-          amountColumnWidths={amountColumnWidths}
+          columnWidths={columnWidths}
         />
 
         {props.isAdding && (
@@ -3197,7 +3210,7 @@ function TransactionTableInner({
           >
             <NewTransaction
               transactions={props.newTransactions}
-              amountColumnWidths={amountColumnWidths}
+              columnWidths={columnWidths}
               transferAccountsByTransaction={
                 props.transferAccountsByTransaction
               }
