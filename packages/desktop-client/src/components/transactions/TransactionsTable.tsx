@@ -179,6 +179,12 @@ type AmountColumnWidths = {
 
 type ColumnWidths = AmountColumnWidths & TextColumnWidths;
 
+// Payee and Notes share the leftover row width 2:3. Notes tend to run longer
+// than payee names, but Payee keeps enough room to stay scannable on narrow
+// screens. Header and row cells must use the same ratios to line up.
+const PAYEE_FLEX_GROW = 2;
+const NOTES_FLEX_GROW = 3;
+
 export const DEFAULT_AMOUNT_COLUMN_WIDTHS: AmountColumnWidths = {
   amount: 100,
   balance: 103,
@@ -303,6 +309,7 @@ const TransactionHeader = memo(
       payee: {
         value: columnLabels.payee,
         width: 'flex',
+        flexGrow: PAYEE_FLEX_GROW,
         alignItems: 'flex',
         marginLeft: -5,
         sortDirection: 'asc',
@@ -310,6 +317,7 @@ const TransactionHeader = memo(
       notes: {
         value: columnLabels.notes,
         width: 'flex',
+        flexGrow: NOTES_FLEX_GROW,
         alignItems: 'flex',
         marginLeft: -5,
         sortDirection: 'asc',
@@ -584,12 +592,14 @@ type HeaderCellProps = {
   icon?: 'asc' | 'desc' | 'clickable';
   tooltip?: ReactNode;
   onClick?: () => void;
+  flexGrow?: number;
 } & Pick<CSSProperties, 'width' | 'alignItems' | 'marginLeft' | 'marginRight'>;
 
 function HeaderCell({
   value,
   id,
   width,
+  flexGrow,
   alignItems,
   marginLeft,
   marginRight,
@@ -610,6 +620,7 @@ function HeaderCell({
   return (
     <CustomCell
       width={width}
+      flexGrow={flexGrow}
       name={id}
       alignItems={alignItems}
       value={value}
@@ -697,6 +708,7 @@ function PayeeCell({
     <Cell
       name="payee"
       width="flex"
+      flexGrow={PAYEE_FLEX_GROW}
       focused={focused}
       style={{ padding: 0 }}
       plain
@@ -775,6 +787,7 @@ function PayeeCell({
   ) : (
     <CustomCell
       width="flex"
+      flexGrow={PAYEE_FLEX_GROW}
       name="payee"
       textAlign="flex"
       value={payee?.id}
@@ -2386,6 +2399,7 @@ function NotesCell({
   return (
     <CustomCell
       width="flex"
+      flexGrow={NOTES_FLEX_GROW}
       name="notes"
       value={displayedNote}
       valueStyle={valueStyle}

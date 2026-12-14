@@ -156,9 +156,13 @@ type CellProps = Omit<ComponentProps<typeof View>, 'children' | 'value'> & {
   value?: string;
   valueStyle?: CSSProperties | null;
   onExpose?: (name: string) => void;
+  // Share of the leftover row width a `width="flex"` cell takes, relative to
+  // the other flex cells in the row.
+  flexGrow?: number;
 };
 export function Cell({
   width,
+  flexGrow = 1,
   name,
   exposed,
   focused,
@@ -180,7 +184,7 @@ export function Cell({
   useProperFocus(viewRef, focused !== undefined ? focused : exposed);
 
   const widthStyle: CSSProperties =
-    width === 'flex' ? { flex: 1, flexBasis: 0 } : { width };
+    width === 'flex' ? { flex: flexGrow, flexBasis: 0 } : { width };
   const cellStyle: CSSProperties = {
     position: 'relative',
     textAlign: textAlign || 'left',
