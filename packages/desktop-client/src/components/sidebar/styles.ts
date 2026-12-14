@@ -1,17 +1,28 @@
 import type { CSSProperties } from '@actual-app/components/styles';
 import { theme } from '@actual-app/components/theme';
-import { radius } from '@actual-app/components/tokens';
+import { radius, spacing } from '@actual-app/components/tokens';
 
 export const sectionLabelStyle = {
   fontSize: 13,
   fontWeight: 600,
 } satisfies CSSProperties;
 
+// Group names match the weight of the primary nav items (Budget, Reports,
+// …), a step above the accounts under them.
 export const groupLabelStyle = {
-  fontSize: 12,
-  fontWeight: 600,
-  color: theme.sidebarTextSubdued,
+  fontSize: 13,
+  fontWeight: 500,
+  color: theme.sidebarItemText,
 } satisfies CSSProperties;
+
+// Account group headings lead with a fold chevron that hangs part-way into
+// the row's left padding, so it takes up only `foldChevronSlot` of the row.
+// Accounts in a group step in by that slot and its gap, so they line up
+// with the group's name.
+export const foldChevronSize = 12;
+export const foldChevronHang = 4;
+export const foldChevronSlot = foldChevronSize - foldChevronHang;
+export const foldIndent = foldChevronSlot + spacing.xs;
 
 export const focusRingStyle = {
   boxShadow: `inset 0 0 0 2px ${theme.sidebarItemAccentSelected}`,
