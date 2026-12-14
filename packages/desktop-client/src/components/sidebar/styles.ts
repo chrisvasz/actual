@@ -15,14 +15,10 @@ export const groupLabelStyle = {
   color: theme.sidebarItemText,
 } satisfies CSSProperties;
 
-// Account group headings lead with a fold chevron that hangs part-way into
-// the row's left padding, so it takes up only `foldChevronSlot` of the row.
-// Accounts in a group step in by that slot and its gap, so they line up
-// with the group's name.
+// Account group headings end their name with a fold chevron. Accounts in a
+// group step in by `foldIndent` under the group's name.
 export const foldChevronSize = 12;
-export const foldChevronHang = 4;
-export const foldChevronSlot = foldChevronSize - foldChevronHang;
-export const foldIndent = foldChevronSlot + spacing.xs;
+export const foldIndent = spacing.md;
 
 export const focusRingStyle = {
   boxShadow: `inset 0 0 0 2px ${theme.sidebarItemAccentSelected}`,

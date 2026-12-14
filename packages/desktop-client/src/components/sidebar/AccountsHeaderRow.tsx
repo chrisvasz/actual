@@ -62,8 +62,12 @@ export function AccountsHeaderRow() {
       >
         Accounts
       </Link>
-      <AddAccountButton />
-      <EditAccountGroupsButton />
+      {/* The glyphs are small inside their 18px buttons, so the buttons sit
+          flush against each other rather than taking the row's gap. */}
+      <View style={{ flexDirection: 'row' }}>
+        <AddAccountButton />
+        <EditAccountGroupsButton />
+      </View>
       <View style={{ flex: 1 }} />
       <ClearedBalancesButton />
       <SidebarBalance

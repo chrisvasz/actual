@@ -1,5 +1,4 @@
 import type { ComponentType, SVGProps } from 'react';
-import { useMatch } from 'react-router';
 
 import { styles } from '@actual-app/components/styles';
 import { Text } from '@actual-app/components/text';
@@ -18,8 +17,6 @@ type NavRowProps = {
 };
 
 export function NavRow({ title, Icon, to }: NavRowProps) {
-  const isActive = useMatch({ path: to, end: false }) !== null;
-
   return (
     <View style={{ flexShrink: 0 }}>
       <Link
@@ -50,7 +47,8 @@ export function NavRow({ title, Icon, to }: NavRowProps) {
           height={15}
           style={{
             flexShrink: 0,
-            color: isActive ? 'inherit' : theme.sidebarItemTextSubdued,
+            // A touch lighter than the label, in both states.
+            color: 'color-mix(in srgb, currentColor 90%, transparent)',
           }}
         />
         <Text style={styles.ellipsisText}>{title}</Text>
