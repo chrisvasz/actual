@@ -93,18 +93,18 @@ export function paycheckSumsQuery(
 }
 
 /**
- * Cash leaving on-budget accounts that isn't spending: what went to
- * `taxPayees`, and payments to the off-budget `debtAccounts`, by payee and
- * `yyyy-MM` month, net of refunds; null with neither. Runway counts these
- * with spending, as cash it would keep paying out.
+ * Payments from on-budget accounts to the off-budget `debtAccounts`, like a
+ * mortgage or a credit card kept off budget, by category and `yyyy-MM`
+ * month, net of money coming back; null without any. Spending leaves every
+ * transfer with an off-budget account out as saving, but Runway counts what
+ * goes to debts in its categories, as cash it would keep paying out.
  */
-export function cashOutflowSumsQuery(
+export function debtPaymentSumsQuery(
   firstMonth: string,
   lastMonth: string,
-  taxPayees: readonly string[],
   debtAccounts: readonly string[],
 ) {
-  if (taxPayees.length === 0 && debtAccounts.length === 0) {
+  if (debtAccounts.length === 0) {
     return null;
   }
   return q('transactions')
@@ -112,14 +112,11 @@ export function cashOutflowSumsQuery(
       'account.offbudget': false,
       starting_balance_flag: false,
       date: monthRange(firstMonth, lastMonth),
-      $or: [
-        { payee: { $oneof: [...taxPayees] } },
-        { 'payee.transfer_acct': { $oneof: [...debtAccounts] } },
-      ],
+      'payee.transfer_acct': { $oneof: [...debtAccounts] },
     })
-    .groupBy(['payee', { $month: '$date' }])
+    .groupBy(['category', { $month: '$date' }])
     .select([
-      'payee',
+      'category',
       { month: { $month: '$date' } },
       { amount: { $sum: '$amount' } },
     ]);
