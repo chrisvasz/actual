@@ -2,18 +2,25 @@ import { aqlQuery } from '#server/aql';
 import * as db from '#server/db';
 
 import {
-  categoryPayeeSumsQuery,
+  cashOutflowSumsQuery,
   contributionsFilter,
   contributionsQuery,
-  monthlyExpenseSumsQuery,
+  flowSumsQuery,
+  paycheckSumsQuery,
+  taxSumsQuery,
 } from './reportQueries';
 
 beforeEach(global.emptyDatabase());
 
-type Sum = { category: string | null; month: string; amount: number };
+type Sum = {
+  category: string | null;
+  payee: string | null;
+  month: string;
+  amount: number;
+};
 
-function sums(): Sum[] {
-  return aqlQuery(monthlyExpenseSumsQuery('2026-01', '2026-02')).data as Sum[];
+function sums(taxPayees: string[] = []): Sum[] {
+  return aqlQuery(flowSumsQuery('2026-01', '2026-02', taxPayees)).data as Sum[];
 }
 
 function setUpBudget() {
@@ -25,18 +32,21 @@ function setUpBudget() {
   db.insertPayee({ id: 'to-payroll', name: '', transfer_acct: 'payroll' });
   db.insertPayee({ id: 'to-mortgage', name: '', transfer_acct: 'mortgage' });
   db.insertPayee({ id: 'store', name: 'Store' });
+  db.insertPayee({ id: 'irs', name: 'IRS' });
+  db.insertPayee({ id: 'employer', name: 'Employer' });
   db.insertCategoryGroup({ id: 'bills', name: 'Bills', is_income: 0 });
   db.insertCategory({ id: 'rent', name: 'Rent', cat_group: 'bills' });
 }
 
-describe('monthlyExpenseSumsQuery', () => {
-  it('counts categorized spending and uncategorized money going out', () => {
+describe('flowSumsQuery', () => {
+  it('sums categorized money and uncategorized money going out by payee', () => {
     setUpBudget();
     db.insertTransaction({
       account: 'checking',
       date: '2026-01-05',
       amount: -2000,
       category: 'rent',
+      payee: 'store',
     });
     db.insertTransaction({
       account: 'checking',
@@ -47,8 +57,8 @@ describe('monthlyExpenseSumsQuery', () => {
 
     expect(sums()).toEqual(
       expect.arrayContaining([
-        { category: 'rent', month: '2026-01', amount: -2000 },
-        { category: null, month: '2026-01', amount: -300 },
+        { category: 'rent', payee: 'store', month: '2026-01', amount: -2000 },
+        { category: null, payee: 'store', month: '2026-01', amount: -300 },
       ]),
     );
   });
@@ -83,23 +93,8 @@ describe('monthlyExpenseSumsQuery', () => {
     expect(sums()).toEqual([]);
   });
 
-  it('counts uncategorized money sent to an off-budget account', () => {
+  it('leaves out tax payees and transfers with off-budget accounts', () => {
     setUpBudget();
-    db.insertTransaction({
-      account: 'checking',
-      date: '2026-02-01',
-      amount: -700,
-      payee: 'to-payroll',
-    });
-
-    expect(sums()).toEqual([
-      { category: null, month: '2026-02', amount: -700 },
-    ]);
-  });
-
-  it('leaves out excluded payees and transfers with off-budget accounts', () => {
-    setUpBudget();
-    db.insertPayee({ id: 'irs', name: 'IRS' });
     db.insertTransaction({
       account: 'checking',
       date: '2026-01-10',
@@ -123,28 +118,21 @@ describe('monthlyExpenseSumsQuery', () => {
     });
     db.insertTransaction({
       account: 'checking',
+      date: '2026-01-18',
+      amount: -700,
+      payee: 'to-mortgage',
+    });
+    db.insertTransaction({
+      account: 'checking',
       date: '2026-01-19',
       amount: -40,
       category: 'rent',
       payee: 'to-savings',
     });
-    db.insertTransaction({
-      account: 'checking',
-      date: '2026-01-20',
-      amount: -100,
-      category: 'rent',
-      payee: 'store',
-    });
 
-    const { data } = aqlQuery(
-      monthlyExpenseSumsQuery('2026-01', '2026-01', {
-        excludedPayees: ['irs'],
-        excludeOffBudgetTransfers: true,
-      }),
-    );
     // A categorized transfer between on-budget accounts still counts
-    expect(data).toEqual([
-      { category: 'rent', month: '2026-01', amount: -140 },
+    expect(sums(['irs'])).toEqual([
+      { category: 'rent', payee: 'to-savings', month: '2026-01', amount: -40 },
     ]);
   });
 
@@ -168,41 +156,126 @@ describe('monthlyExpenseSumsQuery', () => {
   });
 });
 
-describe('categoryPayeeSumsQuery', () => {
-  it('sums spending by category and payee, leaving out off-budget transfers and excluded accounts', () => {
+describe('taxSumsQuery', () => {
+  it('sums the tax payees in any account, net of refunds', () => {
+    setUpBudget();
+    db.insertTransaction({
+      account: 'payroll',
+      date: '2026-01-15',
+      amount: -1200,
+      payee: 'irs',
+    });
+    db.insertTransaction({
+      account: 'checking',
+      date: '2026-01-20',
+      amount: 200,
+      category: 'rent',
+      payee: 'irs',
+    });
+
+    expect(taxSumsQuery('2026-01', '2026-01', [])).toBeNull();
+    expect(aqlQuery(taxSumsQuery('2026-01', '2026-01', ['irs'])!).data).toEqual(
+      [{ month: '2026-01', amount: -1000 }],
+    );
+  });
+});
+
+describe('paycheckSumsQuery', () => {
+  it('sums each direction by payee, leaving out taxes and transfers', () => {
+    setUpBudget();
+    db.insertPayee({ id: 'to-checking', name: '', transfer_acct: 'checking' });
+    db.insertTransaction({
+      account: 'payroll',
+      date: '2026-01-15',
+      amount: 8000,
+      payee: 'employer',
+    });
+    db.insertTransaction({
+      account: 'payroll',
+      date: '2026-01-15',
+      amount: -300,
+      payee: 'employer',
+    });
+    db.insertTransaction({
+      account: 'payroll',
+      date: '2026-01-15',
+      amount: -1500,
+      payee: 'irs',
+    });
+    db.insertTransaction({
+      account: 'payroll',
+      date: '2026-01-15',
+      amount: -6200,
+      payee: 'to-checking',
+    });
+
+    function paycheck(direction: 'in' | 'out') {
+      return aqlQuery(
+        paycheckSumsQuery(
+          '2026-01',
+          '2026-01',
+          ['payroll'],
+          ['irs'],
+          direction,
+        )!,
+      ).data;
+    }
+    expect(paycheck('in')).toEqual([
+      { payee: 'employer', month: '2026-01', amount: 8000 },
+    ]);
+    expect(paycheck('out')).toEqual([
+      { payee: 'employer', month: '2026-01', amount: -300 },
+    ]);
+    expect(paycheckSumsQuery('2026-01', '2026-01', [], [], 'in')).toBeNull();
+  });
+});
+
+describe('cashOutflowSumsQuery', () => {
+  it('sums on-budget taxes and payments to debt accounts by payee', () => {
     setUpBudget();
     db.insertTransaction({
       account: 'checking',
-      date: '2026-01-05',
-      amount: -2000,
+      date: '2026-01-10',
+      amount: -900,
       category: 'rent',
-      payee: 'store',
+      payee: 'irs',
     });
     db.insertTransaction({
       account: 'checking',
-      date: '2026-01-06',
-      amount: -500,
+      date: '2026-01-18',
+      amount: -1500,
       payee: 'to-mortgage',
+    });
+    // Off-budget taxes, like withholding, and other transfers stay out
+    db.insertTransaction({
+      account: 'payroll',
+      date: '2026-01-15',
+      amount: -1200,
+      payee: 'irs',
     });
     db.insertTransaction({
       account: 'checking',
-      date: '2026-01-07',
-      amount: -700,
-      category: 'rent',
-      payee: 'to-mortgage',
-    });
-    db.insertTransaction({
-      account: 'savings',
-      date: '2026-01-08',
-      amount: -90,
-      category: 'rent',
-      payee: 'store',
+      date: '2026-01-19',
+      amount: -40,
+      payee: 'to-payroll',
     });
 
-    const { data } = aqlQuery(
-      categoryPayeeSumsQuery('2026-01', '2026-01', ['savings']),
+    expect(cashOutflowSumsQuery('2026-01', '2026-01', [], [])).toBeNull();
+    expect(
+      aqlQuery(
+        cashOutflowSumsQuery('2026-01', '2026-01', ['irs'], ['mortgage'])!,
+      ).data,
+    ).toEqual(
+      expect.arrayContaining([
+        { payee: 'irs', month: '2026-01', amount: -900 },
+        { payee: 'to-mortgage', month: '2026-01', amount: -1500 },
+      ]),
     );
-    expect(data).toEqual([{ category: 'rent', payee: 'store', amount: -2000 }]);
+    expect(
+      aqlQuery(
+        cashOutflowSumsQuery('2026-01', '2026-01', ['irs'], ['mortgage'])!,
+      ).data,
+    ).toHaveLength(2);
   });
 });
 

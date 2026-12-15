@@ -1,6 +1,8 @@
 import type { CategoryGroupEntity } from '@actual-app/core/types/models';
 
-import { computeSpending, NO_PAYEE_ID, UNCATEGORIZED_ID } from './spending';
+import { computeSpending } from './spending';
+import { NO_PAYEE_ID, PAYCHECK_ID, UNCATEGORIZED_ID } from './spendingFlows';
+import type { FlowLine } from './spendingFlows';
 
 const categoryGroups: CategoryGroupEntity[] = [
   {
@@ -34,14 +36,27 @@ const payeeNames = new Map([
   ['boss', 'Boss'],
 ]);
 
+const months = ['2026-01', '2026-02'];
+
+function line(
+  category: string,
+  payee: string,
+  amount: number,
+  month = '2026-01',
+): FlowLine {
+  return { category, payee, month, amount };
+}
+
 describe('computeSpending', () => {
-  it('breaks spending down by category and by payee', () => {
+  it('breaks spending down by category and by payee, month by month', () => {
     const data = computeSpending({
-      sums: [
-        { category: 'rent', payee: 'landlord', amount: -1200 },
-        { category: 'food', payee: 'market', amount: -300 },
-        { category: 'food', payee: 'deli', amount: -100 },
-        { category: 'rent', payee: 'market', amount: -400 },
+      months,
+      lines: [
+        line('rent', 'landlord', 600),
+        line('rent', 'landlord', 600, '2026-02'),
+        line('food', 'market', 300),
+        line('food', 'deli', 100, '2026-02'),
+        line('rent', 'market', 400),
       ],
       categoryGroups,
       payeeNames,
@@ -54,9 +69,22 @@ describe('computeSpending', () => {
         name: 'Rent',
         amount: 1600,
         share: 0.8,
+        history: [1000, 600],
         children: [
-          { id: 'landlord', name: 'Landlord', amount: 1200, share: 0.75 },
-          { id: 'market', name: 'Market', amount: 400, share: 0.25 },
+          {
+            id: 'landlord',
+            name: 'Landlord',
+            amount: 1200,
+            share: 0.75,
+            history: [600, 600],
+          },
+          {
+            id: 'market',
+            name: 'Market',
+            amount: 400,
+            share: 0.25,
+            history: [400, 0],
+          },
         ],
       },
       {
@@ -64,9 +92,22 @@ describe('computeSpending', () => {
         name: 'Food',
         amount: 400,
         share: 0.2,
+        history: [300, 100],
         children: [
-          { id: 'market', name: 'Market', amount: 300, share: 0.75 },
-          { id: 'deli', name: 'Deli', amount: 100, share: 0.25 },
+          {
+            id: 'market',
+            name: 'Market',
+            amount: 300,
+            share: 0.75,
+            history: [300, 0],
+          },
+          {
+            id: 'deli',
+            name: 'Deli',
+            amount: 100,
+            share: 0.25,
+            history: [0, 100],
+          },
         ],
       },
     ]);
@@ -83,59 +124,109 @@ describe('computeSpending', () => {
     ]);
   });
 
-  it('leaves out income', () => {
+  it('leaves out months outside the range', () => {
     const data = computeSpending({
-      sums: [
-        { category: 'rent', payee: 'landlord', amount: -1000 },
-        { category: 'salary', payee: 'boss', amount: 4000 },
-      ],
-      categoryGroups,
-      payeeNames,
-    });
-
-    expect(data.byCategory.groups.map(g => g.id)).toEqual(['rent']);
-    expect(data.byPayee.groups.map(g => g.id)).toEqual(['landlord']);
-  });
-
-  it('nets refunds and drops what refunds outweigh', () => {
-    const data = computeSpending({
-      sums: [
-        { category: 'rent', payee: 'landlord', amount: -1000 },
-        { category: 'food', payee: 'market', amount: -50 },
-        { category: 'food', payee: 'deli', amount: 80 },
+      months,
+      lines: [
+        line('rent', 'landlord', 1000),
+        line('rent', 'landlord', 9, '2025-12'),
       ],
       categoryGroups,
       payeeNames,
     });
 
     expect(data.byCategory.total).toBe(1000);
-    expect(data.byCategory.groups.map(g => g.id)).toEqual(['rent']);
-    expect(data.byPayee.groups.map(g => [g.id, g.amount])).toEqual([
-      ['landlord', 1000],
-      ['market', 50],
-    ]);
   });
 
-  it('names uncategorized spending and missing payees', () => {
+  it('nets refunds into the total and lists what they outweigh last', () => {
     const data = computeSpending({
-      sums: [{ category: null, payee: null, amount: -25 }],
+      months,
+      lines: [
+        line('rent', 'landlord', 1000),
+        line('food', 'market', 50),
+        line('food', 'deli', -80),
+      ],
       categoryGroups,
       payeeNames,
     });
 
-    expect(data.byCategory.groups[0]).toMatchObject({
-      id: UNCATEGORIZED_ID,
-      name: 'Uncategorized',
-      children: [{ id: NO_PAYEE_ID, name: 'No payee' }],
+    expect(data.byCategory.total).toBe(970);
+    expect(data.byCategory.groups.map(g => [g.id, g.amount])).toEqual([
+      ['rent', 1000],
+      ['food', -30],
+    ]);
+    expect(data.byPayee.total).toBe(970);
+    expect(data.byPayee.groups.map(g => [g.id, g.amount])).toEqual([
+      ['landlord', 1000],
+      ['market', 50],
+      ['deli', -80],
+    ]);
+  });
+
+  it('shares what was spent among the rows that spent', () => {
+    const data = computeSpending({
+      months,
+      lines: [
+        line('rent', 'landlord', 100),
+        line('food', 'market', 100),
+        line('food', 'deli', -150),
+      ],
+      categoryGroups,
+      payeeNames,
     });
+
+    expect(data.byPayee.groups.map(g => [g.id, g.share])).toEqual([
+      ['landlord', 0.5],
+      ['market', 0.5],
+      ['deli', 0],
+    ]);
+  });
+
+  it('keeps rows that netted to nothing in the monthly totals', () => {
+    const data = computeSpending({
+      months,
+      lines: [
+        line('rent', 'landlord', 1000),
+        line('food', 'market', 500),
+        line('food', 'market', -500, '2026-02'),
+      ],
+      categoryGroups,
+      payeeNames,
+    });
+
+    expect(data.byPayee.groups.map(g => g.id)).toEqual(['landlord']);
+    expect(data.byPayee.history).toEqual([1500, -500]);
+    expect(data.byPayee.total).toBe(1000);
+  });
+
+  it('names uncategorized spending, paycheck deductions and missing payees', () => {
+    const data = computeSpending({
+      months,
+      lines: [
+        line(UNCATEGORIZED_ID, NO_PAYEE_ID, 25),
+        line(PAYCHECK_ID, 'insurer', 150),
+      ],
+      categoryGroups,
+      payeeNames: new Map([['insurer', 'Insurer']]),
+    });
+
+    expect(data.byCategory.groups).toMatchObject([
+      { id: PAYCHECK_ID, name: 'Paycheck deductions' },
+      {
+        id: UNCATEGORIZED_ID,
+        name: 'Uncategorized',
+        children: [{ id: NO_PAYEE_ID, name: 'No payee' }],
+      },
+    ]);
   });
 
   it('has nothing to show without spending', () => {
     const data = computeSpending({
-      sums: [],
+      months,
+      lines: [],
       categoryGroups,
       payeeNames,
     });
-    expect(data.byCategory).toEqual({ total: 0, groups: [] });
+    expect(data.byCategory).toEqual({ total: 0, history: [0, 0], groups: [] });
   });
 });

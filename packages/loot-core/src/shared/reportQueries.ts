@@ -4,89 +4,142 @@ import * as monthUtils from './months';
 import { q } from './query';
 
 /**
- * On-budget transactions by category and `yyyy-MM` month from `firstMonth` to
- * `lastMonth`, summed, for telling income from spending. Left out: starting
- * balances, which aren't income; uncategorized transfers between on-budget
- * accounts, which move money around the budget without spending it; and
- * uncategorized money coming in, like a paycheck not yet given a category,
- * which isn't a refund of any spending. Also left out: transactions with
- * `excludedPayees`, and with `excludeOffBudgetTransfers`, every transfer to
- * or from an off-budget account.
+ * On-budget transactions by category, payee and `yyyy-MM` month from
+ * `firstMonth` to `lastMonth`, summed, for telling income, giving and
+ * spending apart. Left out: starting balances, which aren't income;
+ * uncategorized transfers between on-budget accounts, which move money
+ * around the budget without spending it; uncategorized money coming in, like
+ * a paycheck not yet given a category, which isn't a refund of any spending;
+ * every transfer to or from an off-budget account, which is saving whatever
+ * its category; and `taxPayees`, whose transactions `taxSumsQuery` counts.
  */
-export function monthlyExpenseSumsQuery(
+export function flowSumsQuery(
   firstMonth: string,
   lastMonth: string,
-  {
-    excludedPayees = [],
-    excludeOffBudgetTransfers = false,
-  }: {
-    excludedPayees?: readonly string[];
-    excludeOffBudgetTransfers?: boolean;
-  } = {},
-) {
-  const exclusions = [
-    ...excludedPayees.map(id => ({ payee: { $ne: id } })),
-    ...(excludeOffBudgetTransfers
-      ? [{ 'payee.transfer_acct.offbudget': { $ne: true } }]
-      : []),
-  ];
-  return q('transactions')
-    .filter({
-      ...spendingFilter(firstMonth, lastMonth),
-      ...(exclusions.length > 0 && { $and: exclusions }),
-    })
-    .groupBy(['category', { $month: '$date' }])
-    .select([
-      'category',
-      { month: { $month: '$date' } },
-      { amount: { $sum: '$amount' } },
-    ]);
-}
-
-/**
- * Spending from `firstMonth` to `lastMonth`, both `yyyy-MM`, by category and
- * payee, summed: the transactions `monthlyExpenseSumsQuery` picks, from the
- * on-budget accounts not in `excludedAccounts`. Transfers to and from
- * off-budget accounts are left out, as Income split counts them as saving.
- */
-export function categoryPayeeSumsQuery(
-  firstMonth: string,
-  lastMonth: string,
-  excludedAccounts: readonly string[] = [],
+  taxPayees: readonly string[] = [],
 ) {
   return q('transactions')
     .filter({
       ...spendingFilter(firstMonth, lastMonth),
       $and: [
         { 'payee.transfer_acct.offbudget': { $ne: true } },
-        ...excludedAccounts.map(id => ({ account: { $ne: id } })),
+        ...taxPayees.map(id => ({ payee: { $ne: id } })),
       ],
     })
-    .groupBy(['category', 'payee'])
-    .select(['category', 'payee', { amount: { $sum: '$amount' } }]);
+    .groupBy(['category', 'payee', { $month: '$date' }])
+    .select([
+      'category',
+      'payee',
+      { month: { $month: '$date' } },
+      { amount: { $sum: '$amount' } },
+    ]);
+}
+
+/**
+ * What went to `taxPayees` in any account, by `yyyy-MM` month, net of
+ * refunds; null without any tax payees.
+ */
+export function taxSumsQuery(
+  firstMonth: string,
+  lastMonth: string,
+  taxPayees: readonly string[],
+) {
+  if (taxPayees.length === 0) {
+    return null;
+  }
+  return q('transactions')
+    .filter({
+      date: monthRange(firstMonth, lastMonth),
+      payee: { $oneof: [...taxPayees] },
+    })
+    .groupBy([{ $month: '$date' }])
+    .select([{ month: { $month: '$date' } }, { amount: { $sum: '$amount' } }]);
+}
+
+/**
+ * Money going one way through the paycheck `accounts`, by payee and
+ * `yyyy-MM` month, leaving out `taxPayees`, transfers and opening balances;
+ * null without any accounts. Each direction is summed apart: a premium split
+ * off a paycheck often keeps the employer as its payee, and mustn't net out
+ * against the gross pay.
+ */
+export function paycheckSumsQuery(
+  firstMonth: string,
+  lastMonth: string,
+  accounts: readonly string[],
+  taxPayees: readonly string[],
+  direction: 'in' | 'out',
+) {
+  if (accounts.length === 0) {
+    return null;
+  }
+  return q('transactions')
+    .filter({
+      account: { $oneof: [...accounts] },
+      date: monthRange(firstMonth, lastMonth),
+      amount: direction === 'in' ? { $gt: 0 } : { $lt: 0 },
+      starting_balance_flag: false,
+      'payee.transfer_acct': null,
+      ...(taxPayees.length > 0 && {
+        $and: taxPayees.map(id => ({ payee: { $ne: id } })),
+      }),
+    })
+    .groupBy(['payee', { $month: '$date' }])
+    .select([
+      'payee',
+      { month: { $month: '$date' } },
+      { amount: { $sum: '$amount' } },
+    ]);
+}
+
+/**
+ * Cash leaving on-budget accounts that isn't spending: what went to
+ * `taxPayees`, and payments to the off-budget `debtAccounts`, by payee and
+ * `yyyy-MM` month, net of refunds; null with neither. Runway counts these
+ * with spending, as cash it would keep paying out.
+ */
+export function cashOutflowSumsQuery(
+  firstMonth: string,
+  lastMonth: string,
+  taxPayees: readonly string[],
+  debtAccounts: readonly string[],
+) {
+  if (taxPayees.length === 0 && debtAccounts.length === 0) {
+    return null;
+  }
+  return q('transactions')
+    .filter({
+      'account.offbudget': false,
+      starting_balance_flag: false,
+      date: monthRange(firstMonth, lastMonth),
+      $or: [
+        { payee: { $oneof: [...taxPayees] } },
+        { 'payee.transfer_acct': { $oneof: [...debtAccounts] } },
+      ],
+    })
+    .groupBy(['payee', { $month: '$date' }])
+    .select([
+      'payee',
+      { month: { $month: '$date' } },
+      { amount: { $sum: '$amount' } },
+    ]);
+}
+
+function monthRange(firstMonth: string, lastMonth: string) {
+  return {
+    $gte: monthUtils.firstDayOfMonth(firstMonth),
+    $lte: monthUtils.lastDayOfMonth(lastMonth),
+  };
 }
 
 function spendingFilter(firstMonth: string, lastMonth: string) {
   return {
     'account.offbudget': false,
     starting_balance_flag: false,
-    date: {
-      $gte: monthUtils.firstDayOfMonth(firstMonth),
-      $lte: monthUtils.lastDayOfMonth(lastMonth),
-    },
+    date: monthRange(firstMonth, lastMonth),
     $or: [
       { category: { $ne: null } },
-      {
-        $and: [
-          { amount: { $lt: 0 } },
-          {
-            $or: [
-              { 'payee.transfer_acct': null },
-              { 'payee.transfer_acct.offbudget': true },
-            ],
-          },
-        ],
-      },
+      { $and: [{ amount: { $lt: 0 } }, { 'payee.transfer_acct': null }] },
     ],
   };
 }

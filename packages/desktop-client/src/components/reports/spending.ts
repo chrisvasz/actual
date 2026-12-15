@@ -1,22 +1,20 @@
 import type { CategoryGroupEntity } from '@actual-app/core/types/models';
 
-/**
- * On-budget transactions with one category and payee, summed. A null
- * category is uncategorized; a null payee is no payee.
- */
-export type CategoryPayeeSum = {
-  category: string | null;
-  payee: string | null;
-  amount: number;
-};
+import { flowCategoryName, NO_PAYEE_ID } from './spendingFlows';
+import type { FlowLine } from './spendingFlows';
 
 export type SpendingItem = {
   id: string;
   name: string;
-  /** Spent, net of refunds; positive */
+  /** Spent, net of refunds; negative when refunds outweighed it */
   amount: number;
-  /** Part of the parent's spending, or of all spending at the top level */
+  /**
+   * Part of what the parent's rows spent, or all rows at the top level; 0
+   * for a row that refunds outweighed
+   */
   share: number;
+  /** Spent in each of the months, net of refunds */
+  history: number[];
 };
 
 export type SpendingGroup = SpendingItem & {
@@ -25,8 +23,11 @@ export type SpendingGroup = SpendingItem & {
 };
 
 export type SpendingBreakdown = {
+  /** All spending, net of refunds: Income split's spending */
   total: number;
-  /** Largest first; only what was spent on, net of refunds */
+  /** All spending in each of the months, net of refunds */
+  history: number[];
+  /** Largest first, so any that refunds outweighed come last */
   groups: SpendingGroup[];
 };
 
@@ -35,105 +36,125 @@ export type SpendingData = {
   byPayee: SpendingBreakdown;
 };
 
-export const UNCATEGORIZED_ID = 'uncategorized';
-export const NO_PAYEE_ID = 'no-payee';
-
 /**
- * Spending by category with each category's payees, and by payee with each
- * payee's categories. Income categories aren't spending.
+ * Spending over `months` by category with each category's payees, and by
+ * payee with each payee's categories. `lines` are the shared flows'
+ * spending, so the total is the same on every report.
  */
 export function computeSpending({
-  sums,
+  months,
+  lines,
   categoryGroups,
   payeeNames,
 }: {
-  sums: readonly CategoryPayeeSum[];
+  months: readonly string[];
+  lines: readonly FlowLine[];
   categoryGroups: readonly CategoryGroupEntity[];
   payeeNames: ReadonlyMap<string, string>;
 }): SpendingData {
   const categoryNames = new Map<string, string>();
   for (const group of categoryGroups) {
-    if (group.is_income) {
-      continue;
-    }
     for (const category of group.categories ?? []) {
       categoryNames.set(category.id, category.name);
     }
   }
-
-  const byCategory = new Map<string, Map<string, number>>();
-  const byPayee = new Map<string, Map<string, number>>();
-  for (const sum of sums) {
-    if (sum.category != null && !categoryNames.has(sum.category)) {
-      continue;
-    }
-    const categoryId = sum.category ?? UNCATEGORIZED_ID;
-    const payeeId = sum.payee ?? NO_PAYEE_ID;
-    // Transactions are negative when money goes out
-    const spent = -sum.amount;
-    add(byCategory, categoryId, payeeId, spent);
-    add(byPayee, payeeId, categoryId, spent);
-  }
-
-  const categoryName = (id: string) =>
-    id === UNCATEGORIZED_ID
-      ? 'Uncategorized'
-      : (categoryNames.get(id) ?? 'Unknown category');
+  const categoryName = (id: string) => flowCategoryName(id, categoryNames);
   const payeeName = (id: string) =>
     id === NO_PAYEE_ID ? 'No payee' : (payeeNames.get(id) ?? 'Unknown payee');
 
+  const monthIndex = new Map(months.map((month, i) => [month, i]));
+  const byCategory: Totals = new Map();
+  const byPayee: Totals = new Map();
+  for (const { category, payee, month, amount } of lines) {
+    const i = monthIndex.get(month);
+    if (i == null) {
+      continue;
+    }
+    add(byCategory, category, payee, i, amount, months.length);
+    add(byPayee, payee, category, i, amount, months.length);
+  }
+
   return {
-    byCategory: breakdown(byCategory, categoryName, payeeName),
-    byPayee: breakdown(byPayee, payeeName, categoryName),
+    byCategory: breakdown(byCategory, categoryName, payeeName, months.length),
+    byPayee: breakdown(byPayee, payeeName, categoryName, months.length),
   };
 }
 
+/** Each month's spending by an outer id, then an inner one */
+type Totals = Map<string, Map<string, number[]>>;
+
 function add(
-  totals: Map<string, Map<string, number>>,
+  totals: Totals,
   outer: string,
   inner: string,
+  month: number,
   amount: number,
+  monthCount: number,
 ) {
   let children = totals.get(outer);
   if (!children) {
     children = new Map();
     totals.set(outer, children);
   }
-  children.set(inner, (children.get(inner) ?? 0) + amount);
+  const history = children.get(inner) ?? new Array<number>(monthCount).fill(0);
+  history[month] += amount;
+  children.set(inner, history);
 }
 
 function breakdown(
-  totals: Map<string, Map<string, number>>,
+  totals: Totals,
   outerName: (id: string) => string,
   innerName: (id: string) => string,
+  monthCount: number,
 ): SpendingBreakdown {
   const groups = [...totals]
     .map(([id, children]) => {
-      const amount = sumOf([...children.values()]);
+      const childItems = [...children]
+        .map(([childId, history]) => ({
+          id: childId,
+          name: innerName(childId),
+          amount: sumOf(history),
+          share: 0,
+          history,
+        }))
+        .filter(child => child.amount !== 0);
+      setShares(childItems);
+      const history = sumHistories([...children.values()], monthCount);
       return {
         id,
         name: outerName(id),
-        amount,
+        amount: sumOf(history),
         share: 0,
-        children: sortItems(
-          [...children]
-            .filter(([, childAmount]) => childAmount > 0)
-            .map(([childId, childAmount]) => ({
-              id: childId,
-              name: innerName(childId),
-              amount: childAmount,
-              share: amount > 0 ? childAmount / amount : 0,
-            })),
-        ),
+        history,
+        children: sortItems(childItems),
       };
     })
-    // Refunds can outweigh spending; what's left isn't spending
-    .filter(group => group.amount > 0);
-  const total = sumOf(groups.map(group => group.amount));
-  for (const group of groups) {
-    group.share = group.amount / total;
+    .filter(group => group.amount !== 0);
+  setShares(groups);
+  // From every row, even those that netted to nothing in the range
+  const history = sumHistories(
+    [...totals.values()].flatMap(children => [...children.values()]),
+    monthCount,
+  );
+  return { total: sumOf(history), history, groups: sortItems(groups) };
+}
+
+/**
+ * Each item's part of what the items spent, so the shares of those that
+ * spent add up to 100%; those that refunds outweighed have none.
+ */
+function setShares(items: SpendingItem[]) {
+  const spent = sumOf(items.map(item => Math.max(0, item.amount)));
+  for (const item of items) {
+    item.share = spent > 0 && item.amount > 0 ? item.amount / spent : 0;
   }
-  return { total, groups: sortItems(groups) };
+}
+
+function sumHistories(histories: number[][], monthCount: number): number[] {
+  return histories.reduce(
+    (sum, history) => sum.map((amount, i) => amount + history[i]),
+    new Array<number>(monthCount).fill(0),
+  );
 }
 
 function sortItems<T extends SpendingItem>(items: T[]): T[] {
@@ -142,6 +163,6 @@ function sortItems<T extends SpendingItem>(items: T[]): T[] {
   );
 }
 
-function sumOf(values: number[]) {
+function sumOf(values: readonly number[]) {
   return values.reduce((total, value) => total + value, 0);
 }

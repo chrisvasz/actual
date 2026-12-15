@@ -4,7 +4,10 @@ import {
   computeExpenses,
   computeRunway,
   countedMonths,
+  DEBT_PAYMENTS_ID,
+  PAYCHECK_ID,
   previousMonths,
+  TAXES_ID,
   UNCATEGORIZED_ID,
 } from './expenses';
 
@@ -98,6 +101,44 @@ describe('computeExpenses', () => {
         categories: [],
       }),
     ]);
+  });
+
+  it('gives each kind of cash outside a category a row of its own', () => {
+    const data = computeExpenses({
+      months: ['2026-01'],
+      sums: [
+        { category: TAXES_ID, month: '2026-01', amount: -400 },
+        { category: DEBT_PAYMENTS_ID, month: '2026-01', amount: -1500 },
+        { category: 'rent', month: '2026-01', amount: -1000 },
+      ],
+      budgets: [],
+      categoryGroups,
+      excludedGroups: new Set([TAXES_ID]),
+    });
+    expect(data.groups.map(g => [g.id, g.name, g.isExcluded])).toEqual([
+      [DEBT_PAYMENTS_ID, 'Debt payments', false],
+      ['bills', 'Bills', false],
+      [TAXES_ID, 'Taxes', true],
+    ]);
+    expect(data.total.average).toBe(2500);
+  });
+
+  it('gives paycheck deductions a row of their own', () => {
+    const data = computeExpenses({
+      months: ['2026-01'],
+      sums: [
+        { category: PAYCHECK_ID, month: '2026-01', amount: -150 },
+        { category: 'rent', month: '2026-01', amount: -1000 },
+      ],
+      budgets: [],
+      categoryGroups,
+      excludedGroups: new Set(),
+    });
+    expect(data.groups.map(g => [g.id, g.name, g.average])).toEqual([
+      ['bills', 'Bills', 1000],
+      [PAYCHECK_ID, 'Paycheck deductions', 150],
+    ]);
+    expect(data.total.average).toBe(1150);
   });
 
   it('leaves excluded groups out of the total and lists them last', () => {

@@ -62,6 +62,21 @@ test.describe('Reports', () => {
     }
   });
 
+  test('opens the spending the income split counts, with the same total', async () => {
+    const split = page.getByTestId('income-split-report');
+    const spent = await split.getByTestId('split-spending-amount').innerText();
+
+    await split
+      .getByRole('button', { name: 'See what it was spent on' })
+      .click();
+
+    const report = page.getByTestId('spending-report');
+    await expect(report.getByTestId('spending-total')).toContainText(spent);
+    await expect(
+      report.getByRole('columnheader', { name: 'A month' }),
+    ).toHaveCount(0);
+  });
+
   test('shows picked tax payees with a way to remove each', async () => {
     await page.locator('#split-taxes').click();
     const dialog = page.getByRole('dialog');

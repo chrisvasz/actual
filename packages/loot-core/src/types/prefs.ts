@@ -102,17 +102,15 @@ export type LocalPrefs = Partial<{
   'reports.spending.range': { preset: string } | { start: string; end: string };
   /** Whether the spending report breaks spending down by category or payee */
   'reports.spending.groupBy': 'category' | 'payee';
-  /** On-budget accounts the spending report leaves out */
-  'reports.spending.excludedAccounts': string[];
   /** The months the income split report covers, like `reports.range` */
   'reports.split.range': { preset: string } | { start: string; end: string };
-  /** Expense groups the income split report counts as giving */
+  /** Expense groups every spending report counts as giving, not spending */
   'reports.split.givingGroups': string[];
-  /** Payees the income split report counts as taxes, in any account */
+  /** Payees every spending report counts as taxes, in any account */
   'reports.split.taxPayees': string[];
   /**
-   * Off-budget accounts the income split report reads whole paychecks from,
-   * in place of the take-home pay they transfer into the budget
+   * Off-budget accounts the spending reports read whole paychecks from, in
+   * place of the take-home pay they transfer into the budget
    */
   'reports.split.paycheckAccounts': string[];
   /** The panel open on each account's page, by account id */
