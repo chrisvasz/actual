@@ -62,13 +62,9 @@ test.describe('Reports', () => {
     }
   });
 
-  test('opens the spending the income split counts, with the same total', async () => {
+  test("shows the same spending total as the income split's", async () => {
     const split = page.getByTestId('income-split-report');
     const spent = await split.getByTestId('split-spending-amount').innerText();
-
-    await split
-      .getByRole('button', { name: 'See what it was spent on' })
-      .click();
 
     const report = page.getByTestId('spending-report');
     await expect(report.getByTestId('spending-total')).toContainText(spent);

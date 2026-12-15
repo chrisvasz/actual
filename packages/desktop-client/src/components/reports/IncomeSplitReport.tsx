@@ -19,13 +19,11 @@ import {
   SPLIT_LABELS,
 } from './IncomeSplitChart';
 import { ReportField } from './ReportField';
-import { ReportLink } from './ReportLink';
 import {
   formatReportRange,
   parseReportRange,
   resolveReportRange,
 } from './reportRange';
-import type { ReportRange } from './reportRange';
 import { ReportRangePicker } from './ReportRangePicker';
 import { useSpendingFlows, useSpendingSettings } from './useSpendingFlows';
 
@@ -39,8 +37,6 @@ const COLORS: Record<SplitPart, string> = {
 type IncomeSplitReportProps = {
   /** The month of the budget's first transaction, or null without any */
   earliestMonth: string | null;
-  /** Shows what the spending was made of over `range` */
-  onOpenSpending: (range: ReportRange) => void;
 };
 
 /**
@@ -49,10 +45,7 @@ type IncomeSplitReportProps = {
  * Saving is what income left after the others, so the four always make up
  * all of it. Its settings decide what every spending report counts.
  */
-export function IncomeSplitReport({
-  earliestMonth,
-  onOpenSpending,
-}: IncomeSplitReportProps) {
+export function IncomeSplitReport({ earliestMonth }: IncomeSplitReportProps) {
   const format = useFormat();
   const { grouped: categoryGroups } = useCategories();
   const {
@@ -250,11 +243,6 @@ export function IncomeSplitReport({
               >
                 {format(split.total[part], 'financial')}
               </FinancialText>
-              {part === 'spending' && months.length > 0 && (
-                <ReportLink onPress={() => onOpenSpending(range)}>
-                  See what it was spent on
-                </ReportLink>
-              )}
             </View>
           );
         })}
