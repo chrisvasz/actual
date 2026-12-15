@@ -5,7 +5,7 @@ import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import * as monthUtils from '@actual-app/core/shared/months';
 import { q } from '@actual-app/core/shared/query';
-import { cashOutflowSumsQuery } from '@actual-app/core/shared/reportQueries';
+import { debtPaymentSumsQuery } from '@actual-app/core/shared/reportQueries';
 
 import { FinancialText } from '#components/FinancialText';
 import { useCategories } from '#hooks/useCategories';
@@ -20,13 +20,10 @@ import {
   computeExpenses,
   computeRunway,
   countedMonths,
-  DEBT_PAYMENTS_ID,
-  OUTSIDE_ROWS,
   previousMonths,
-  TAXES_ID,
   UNCATEGORIZED_ID,
 } from './expenses';
-import type { MonthlyBudget } from './expenses';
+import type { MonthlyBudget, MonthlyCategorySum } from './expenses';
 import { ExpensesChart } from './ExpensesChart';
 import { PercentChange } from './PercentChange';
 import { ReportField } from './ReportField';
@@ -38,8 +35,8 @@ import {
 } from './reportRange';
 import { ReportRangePicker } from './ReportRangePicker';
 import { ReportStat } from './ReportStat';
-import { toMonthlyCategorySums } from './spendingFlows';
-import { useSpendingFlows, useSpendingSettings } from './useSpendingFlows';
+import { PAYCHECK_ID, toMonthlyCategorySums } from './spendingFlows';
+import { useSpendingFlows } from './useSpendingFlows';
 
 const GROUP_COLORS = [
   theme.chartQual1,
@@ -66,9 +63,9 @@ type ExpensesReportProps = {
 
 /**
  * How many months your cash would last at your average spending, then that
- * spending by month and by category. It counts all cash leaving the budget
- * but savings: spending as every report counts it, giving, taxes paid from
- * the budget and payments to off-budget debts. The cash is the on-budget balance plus
+ * spending by month and by category. It counts money going out through the
+ * budget's categories, giving and payments to off-budget debts included,
+ * but not taxes or saving. The cash is the on-budget balance plus
  * any off-budget accounts picked to count toward it, like an emergency fund.
  */
 export function ExpensesReport({
@@ -78,7 +75,6 @@ export function ExpensesReport({
   const format = useFormat();
   const accounts = useSidebarOrderedAccounts();
   const { grouped: categoryGroups } = useCategories();
-  const { taxPayees } = useSpendingSettings();
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const [storedExcluded, setExcluded] = useLocalPref(
     'reports.expenses.excludedGroups',
@@ -156,28 +152,20 @@ export function ExpensesReport({
     )
     .map(account => account.id)
     .sort();
-  const taxPayeeIds = [...taxPayees].sort();
-  const { data: outflowRows } = useLiveQuery<{
-    payee: string;
-    month: string;
-    amount: number;
-  }>(
-    () =>
-      cashOutflowSumsQuery(firstMonth, lastMonth, taxPayeeIds, debtAccounts),
-    [firstMonth, lastMonth, taxPayeeIds.join(), debtAccounts.join()],
+  const { data: debtPayments } = useLiveQuery<MonthlyCategorySum>(
+    () => debtPaymentSumsQuery(firstMonth, lastMonth, debtAccounts),
+    [firstMonth, lastMonth, debtAccounts.join()],
   );
-  // All cash leaving the budget but for saving: spending, giving, taxes
-  // and debt payments
-  const sums = toMonthlyCategorySums([
-    ...flows.spending,
-    ...flows.giving,
-    ...(outflowRows ?? []).map(({ payee, month, amount }) => ({
-      category: taxPayees.has(payee) ? TAXES_ID : DEBT_PAYMENTS_ID,
-      payee,
-      month,
-      amount: -amount,
-    })),
-  ]);
+  // Money going out through the budget's categories: spending and giving,
+  // and payments to off-budget debts in their categories. Taxes, paycheck
+  // deductions and saving aren't cash the budget would keep paying out.
+  const sums = [
+    ...toMonthlyCategorySums([
+      ...flows.spending.filter(line => line.category !== PAYCHECK_ID),
+      ...flows.giving,
+    ]),
+    ...(debtPayments ?? []),
+  ];
 
   const inputs = {
     sums,
@@ -222,11 +210,7 @@ export function ExpensesReport({
     ...categoryGroups
       .filter(group => !group.is_income)
       .map(({ id, name }) => ({ id, name })),
-    // The rows outside any category that have money in them
-    ...OUTSIDE_ROWS.filter(
-      ({ id }) =>
-        id === UNCATEGORIZED_ID || sums.some(sum => sum.category === id),
-    ),
+    { id: UNCATEGORIZED_ID, name: 'Uncategorized' },
   ];
   // Colors follow the budget's group order, so they don't trade places when
   // spending does
@@ -310,8 +294,8 @@ export function ExpensesReport({
             )}
           </View>
           <Text style={{ fontSize: 12, color: theme.pageTextLight }}>
-            All cash leaving the budget but savings: spending, giving, taxes and
-            debt payments, as set on{' '}
+            Money going out through your budget categories, debt payments
+            included. Leaves out savings and taxes, as set on{' '}
             <ReportLink onPress={onOpenIncomeSplit}>Income split</ReportLink>
           </Text>
           {runway.months == null && (

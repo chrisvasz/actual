@@ -2,9 +2,9 @@ import { aqlQuery } from '#server/aql';
 import * as db from '#server/db';
 
 import {
-  cashOutflowSumsQuery,
   contributionsFilter,
   contributionsQuery,
+  debtPaymentSumsQuery,
   flowSumsQuery,
   paycheckSumsQuery,
   taxSumsQuery,
@@ -230,52 +230,35 @@ describe('paycheckSumsQuery', () => {
   });
 });
 
-describe('cashOutflowSumsQuery', () => {
-  it('sums on-budget taxes and payments to debt accounts by payee', () => {
+describe('debtPaymentSumsQuery', () => {
+  it('sums payments to debt accounts by category', () => {
     setUpBudget();
-    db.insertTransaction({
-      account: 'checking',
-      date: '2026-01-10',
-      amount: -900,
-      category: 'rent',
-      payee: 'irs',
-    });
     db.insertTransaction({
       account: 'checking',
       date: '2026-01-18',
       amount: -1500,
+      category: 'rent',
       payee: 'to-mortgage',
     });
-    // Off-budget taxes, like withholding, and other transfers stay out
-    db.insertTransaction({
-      account: 'payroll',
-      date: '2026-01-15',
-      amount: -1200,
-      payee: 'irs',
-    });
+    // Other transfers and the debt account's own transactions stay out
     db.insertTransaction({
       account: 'checking',
       date: '2026-01-19',
       amount: -40,
+      category: 'rent',
       payee: 'to-payroll',
     });
+    db.insertTransaction({
+      account: 'mortgage',
+      date: '2026-01-20',
+      amount: -300,
+      category: 'rent',
+    });
 
-    expect(cashOutflowSumsQuery('2026-01', '2026-01', [], [])).toBeNull();
+    expect(debtPaymentSumsQuery('2026-01', '2026-01', [])).toBeNull();
     expect(
-      aqlQuery(
-        cashOutflowSumsQuery('2026-01', '2026-01', ['irs'], ['mortgage'])!,
-      ).data,
-    ).toEqual(
-      expect.arrayContaining([
-        { payee: 'irs', month: '2026-01', amount: -900 },
-        { payee: 'to-mortgage', month: '2026-01', amount: -1500 },
-      ]),
-    );
-    expect(
-      aqlQuery(
-        cashOutflowSumsQuery('2026-01', '2026-01', ['irs'], ['mortgage'])!,
-      ).data,
-    ).toHaveLength(2);
+      aqlQuery(debtPaymentSumsQuery('2026-01', '2026-01', ['mortgage'])!).data,
+    ).toEqual([{ category: 'rent', month: '2026-01', amount: -1500 }]);
   });
 });
 
