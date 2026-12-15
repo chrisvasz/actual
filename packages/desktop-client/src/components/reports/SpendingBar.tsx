@@ -15,14 +15,17 @@ export function SpendingBar({
   isChild = false,
 }: SpendingBarProps) {
   return (
-    <View aria-hidden role="cell" style={{ justifyContent: 'center' }}>
+    <View
+      aria-hidden
+      style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}
+    >
       <View
         style={{
-          width: `${Math.max(share * 100, 0.5)}%`,
-          height: isChild ? 6 : 10,
-          borderRadius: 2,
+          width: `${Math.min(100, Math.max(share * 100, 1))}%`,
+          height: isChild ? 4 : 8,
+          borderRadius: 4,
           backgroundColor: color,
-          opacity: isChild ? 0.55 : 1,
+          opacity: isChild ? 0.45 : 1,
         }}
       />
     </View>

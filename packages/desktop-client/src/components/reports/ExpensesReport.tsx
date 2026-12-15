@@ -5,6 +5,7 @@ import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import * as monthUtils from '@actual-app/core/shared/months';
 import { q } from '@actual-app/core/shared/query';
+import { cashOutflowSumsQuery } from '@actual-app/core/shared/reportQueries';
 
 import { FinancialText } from '#components/FinancialText';
 import { useCategories } from '#hooks/useCategories';
@@ -19,13 +20,17 @@ import {
   computeExpenses,
   computeRunway,
   countedMonths,
+  DEBT_PAYMENTS_ID,
+  OUTSIDE_ROWS,
   previousMonths,
+  TAXES_ID,
   UNCATEGORIZED_ID,
 } from './expenses';
 import type { MonthlyBudget } from './expenses';
 import { ExpensesChart } from './ExpensesChart';
 import { PercentChange } from './PercentChange';
 import { ReportField } from './ReportField';
+import { ReportLink } from './ReportLink';
 import {
   formatReportRange,
   parseReportRange,
@@ -33,7 +38,8 @@ import {
 } from './reportRange';
 import { ReportRangePicker } from './ReportRangePicker';
 import { ReportStat } from './ReportStat';
-import { useMonthlyExpenseSums } from './useMonthlyExpenseSums';
+import { toMonthlyCategorySums } from './spendingFlows';
+import { useSpendingFlows, useSpendingSettings } from './useSpendingFlows';
 
 const GROUP_COLORS = [
   theme.chartQual1,
@@ -54,18 +60,25 @@ const monthsFormat = new Intl.NumberFormat(undefined, {
 type ExpensesReportProps = {
   /** The month of the first on-budget transaction, or null without any */
   earliestMonth: string | null;
+  /** Shows the Income split report, whose settings shape spending */
+  onOpenIncomeSplit: () => void;
 };
 
 /**
  * How many months your cash would last at your average spending, then that
- * spending by month and by category. Spending is what left on-budget
- * accounts; the cash is the on-budget balance plus any off-budget accounts
- * picked to count toward it, like an emergency fund.
+ * spending by month and by category. It counts all cash leaving the budget
+ * but savings: spending as every report counts it, giving, taxes paid from
+ * the budget and payments to off-budget debts. The cash is the on-budget balance plus
+ * any off-budget accounts picked to count toward it, like an emergency fund.
  */
-export function ExpensesReport({ earliestMonth }: ExpensesReportProps) {
+export function ExpensesReport({
+  earliestMonth,
+  onOpenIncomeSplit,
+}: ExpensesReportProps) {
   const format = useFormat();
   const accounts = useSidebarOrderedAccounts();
   const { grouped: categoryGroups } = useCategories();
+  const { taxPayees } = useSpendingSettings();
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const [storedExcluded, setExcluded] = useLocalPref(
     'reports.expenses.excludedGroups',
@@ -92,7 +105,7 @@ export function ExpensesReport({ earliestMonth }: ExpensesReportProps) {
   const firstMonth = previous?.[0] ?? months[0] ?? currentMonth;
   const lastMonth = partialMonth ?? months[months.length - 1] ?? currentMonth;
 
-  const sums = useMonthlyExpenseSums(firstMonth, lastMonth);
+  const flows = useSpendingFlows(firstMonth, lastMonth);
 
   const { data: budgetRows } = useLiveQuery<{
     category: string;
@@ -131,8 +144,43 @@ export function ExpensesReport({ earliestMonth }: ExpensesReportProps) {
     (balanceRows ?? []).map(row => [row.account, row.amount]),
   );
 
+  // Off-budget debts, as on Net Worth: loans and anything owed on, like a
+  // credit card
+  const debtAccounts = accounts
+    .filter(
+      account =>
+        account.offbudget &&
+        (account.kind === 'loan' ||
+          account.kind === 'mortgage' ||
+          (balances.get(account.id) ?? 0) < 0),
+    )
+    .map(account => account.id)
+    .sort();
+  const taxPayeeIds = [...taxPayees].sort();
+  const { data: outflowRows } = useLiveQuery<{
+    payee: string;
+    month: string;
+    amount: number;
+  }>(
+    () =>
+      cashOutflowSumsQuery(firstMonth, lastMonth, taxPayeeIds, debtAccounts),
+    [firstMonth, lastMonth, taxPayeeIds.join(), debtAccounts.join()],
+  );
+  // All cash leaving the budget but for saving: spending, giving, taxes
+  // and debt payments
+  const sums = toMonthlyCategorySums([
+    ...flows.spending,
+    ...flows.giving,
+    ...(outflowRows ?? []).map(({ payee, month, amount }) => ({
+      category: taxPayees.has(payee) ? TAXES_ID : DEBT_PAYMENTS_ID,
+      payee,
+      month,
+      amount: -amount,
+    })),
+  ]);
+
   const inputs = {
-    sums: sums ?? [],
+    sums,
     budgets,
     categoryGroups,
     excludedGroups: excluded,
@@ -174,7 +222,11 @@ export function ExpensesReport({ earliestMonth }: ExpensesReportProps) {
     ...categoryGroups
       .filter(group => !group.is_income)
       .map(({ id, name }) => ({ id, name })),
-    { id: UNCATEGORIZED_ID, name: 'Uncategorized' },
+    // The rows outside any category that have money in them
+    ...OUTSIDE_ROWS.filter(
+      ({ id }) =>
+        id === UNCATEGORIZED_ID || sums.some(sum => sum.category === id),
+    ),
   ];
   // Colors follow the budget's group order, so they don't trade places when
   // spending does
@@ -257,6 +309,11 @@ export function ExpensesReport({ earliestMonth }: ExpensesReportProps) {
               </Text>
             )}
           </View>
+          <Text style={{ fontSize: 12, color: theme.pageTextLight }}>
+            All cash leaving the budget but savings: spending, giving, taxes and
+            debt payments, as set on{' '}
+            <ReportLink onPress={onOpenIncomeSplit}>Income split</ReportLink>
+          </Text>
           {runway.months == null && (
             <Text style={{ fontSize: 13, color: theme.pageTextLight }}>
               {hasMonths
@@ -377,7 +434,9 @@ export function ExpensesReport({ earliestMonth }: ExpensesReportProps) {
                   }}
                 >
                   <PercentChange change={change} isGood={change < 0} /> vs. prev{' '}
-                  {previous.length} months
+                  {previous.length === 1
+                    ? 'month'
+                    : `${previous.length} months`}
                 </Text>
               )}
             </View>

@@ -2,6 +2,7 @@ import * as monthUtils from '@actual-app/core/shared/months';
 import type { CategoryGroupEntity } from '@actual-app/core/types/models';
 
 import { computeIncomeSplit, shareOf } from './incomeSplit';
+import { classifyFlows } from './spendingFlows';
 
 const categoryGroups: CategoryGroupEntity[] = [
   {
@@ -29,26 +30,35 @@ const categoryGroups: CategoryGroupEntity[] = [
   },
 ];
 
-const groups = {
-  categoryGroups,
-  givingGroups: new Set(['giving']),
-};
+const givingGroups = new Set(['giving']);
+
+function flowsOf(sums: [string | null, string, number][]) {
+  return classifyFlows({
+    sums: sums.map(([category, month, amount]) => ({
+      category,
+      payee: null,
+      month,
+      amount,
+    })),
+    categoryGroups,
+    givingGroups,
+  });
+}
 
 describe('computeIncomeSplit', () => {
-  it('splits income into giving, spending and what is left as saving', () => {
+  it('sums the months of the range into periods and a total', () => {
     const split = computeIncomeSplit({
-      ...groups,
       months: ['2026-01', '2026-02'],
-      sums: [
-        { category: 'salary', month: '2026-01', amount: 10000 },
-        { category: 'rent', month: '2026-01', amount: -5000 },
-        { category: 'church', month: '2026-01', amount: -1000 },
-        { category: null, month: '2026-01', amount: -500 },
-        { category: 'salary', month: '2026-02', amount: 10000 },
-        { category: 'rent', month: '2026-02', amount: -12000 },
+      flows: flowsOf([
+        ['salary', '2026-01', 10000],
+        ['rent', '2026-01', -5000],
+        ['church', '2026-01', -1000],
+        [null, '2026-01', -500],
+        ['salary', '2026-02', 10000],
+        ['rent', '2026-02', -12000],
         // Outside the range
-        { category: 'salary', month: '2025-12', amount: 99999 },
-      ],
+        ['salary', '2025-12', 99999],
+      ]),
     });
 
     expect(split.periods[0]).toMatchObject({
@@ -78,133 +88,18 @@ describe('computeIncomeSplit', () => {
     // Moves to saving accounts are left out of the sums, so whatever is left
     // in them went somewhere else
     const split = computeIncomeSplit({
-      ...groups,
       months: ['2026-01'],
-      sums: [
-        { category: 'salary', month: '2026-01', amount: 10000 },
-        { category: 'ira', month: '2026-01', amount: -2000 },
-      ],
+      flows: flowsOf([
+        ['salary', '2026-01', 10000],
+        ['ira', '2026-01', -2000],
+      ]),
     });
     expect(split.total).toMatchObject({ spending: 2000, saving: 8000 });
   });
 
-  it('counts gross pay from paychecks and taxes net of refunds', () => {
-    const split = computeIncomeSplit({
-      ...groups,
-      months: ['2026-01', '2026-04'],
-      // Take-home pay is left out of these, counted from the paycheck
-      sums: [{ category: 'rent', month: '2026-01', amount: -2000 }],
-      taxes: [
-        { month: '2026-01', amount: -1200 },
-        // A refund
-        { month: '2026-04', amount: 300 },
-      ],
-      paycheck: [
-        // Gross pay and a health premium
-        { month: '2026-01', amount: 5000 },
-        { month: '2026-01', amount: -150 },
-      ],
-    });
-
-    expect(split.periods[0]).toMatchObject({
-      income: 5000,
-      taxes: 1200,
-      spending: 2150,
-      saving: 1650,
-    });
-    expect(split.periods[1]).toMatchObject({
-      income: 0,
-      taxes: -300,
-      saving: 300,
-    });
-    expect(shareOf(split.periods[0], 'taxes')).toBeCloseTo(0.24);
-  });
-
-  it('breaks spending down by group, category and source', () => {
-    const split = computeIncomeSplit({
-      categoryGroups: [
-        ...categoryGroups,
-        {
-          id: 'food',
-          name: 'Food',
-          categories: [
-            { id: 'groceries', name: 'Groceries', group: 'food' },
-            { id: 'dining', name: 'Dining', group: 'food' },
-            { id: 'snacks', name: 'Snacks', group: 'food' },
-          ],
-        },
-      ],
-      givingGroups: new Set(['giving']),
-      months: ['2026-01', '2026-02'],
-      sums: [
-        { category: 'salary', month: '2026-01', amount: 10000 },
-        { category: 'rent', month: '2026-01', amount: -2000 },
-        { category: 'rent', month: '2026-02', amount: -2000 },
-        { category: 'groceries', month: '2026-01', amount: -600 },
-        { category: 'dining', month: '2026-02', amount: -300 },
-        // A refund
-        { category: 'dining', month: '2026-02', amount: 100 },
-        { category: 'church', month: '2026-01', amount: -500 },
-        { category: null, month: '2026-02', amount: -400 },
-        // A deleted category
-        { category: 'gone', month: '2026-01', amount: -50 },
-        // Outside the range
-        { category: 'rent', month: '2025-12', amount: -9999 },
-      ],
-      paycheck: [
-        { month: '2026-01', amount: 5000 },
-        { month: '2026-01', amount: -150 },
-        { month: '2026-02', amount: -150 },
-      ],
-    });
-
-    expect(split.spendingSources).toEqual([
-      {
-        id: 'bills',
-        name: 'Bills',
-        amount: 4000,
-        history: [2000, 2000],
-        categories: [
-          { id: 'rent', name: 'Rent', amount: 4000, history: [2000, 2000] },
-        ],
-      },
-      {
-        id: 'food',
-        name: 'Food',
-        amount: 800,
-        history: [600, 200],
-        categories: [
-          {
-            id: 'groceries',
-            name: 'Groceries',
-            amount: 600,
-            history: [600, 0],
-          },
-          { id: 'dining', name: 'Dining', amount: 200, history: [0, 200] },
-        ],
-      },
-      {
-        id: 'uncategorized',
-        name: 'Uncategorized',
-        amount: 450,
-        history: [50, 400],
-        categories: [],
-      },
-      {
-        id: 'paycheck',
-        name: 'Paycheck deductions',
-        amount: 300,
-        history: [150, 150],
-        categories: [],
-      },
-    ]);
-    const total = split.spendingSources.reduce((a, b) => a + b.amount, 0);
-    expect(total).toBe(split.total.spending);
-  });
-
   it('splits by year past two years', () => {
     const months = monthUtils.rangeInclusive('2023-07', '2026-06');
-    const split = computeIncomeSplit({ ...groups, months, sums: [] });
+    const split = computeIncomeSplit({ months, flows: flowsOf([]) });
     expect(split.periods.map(p => [p.label, p.months.length])).toEqual([
       ['2023', 6],
       ['2024', 12],

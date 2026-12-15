@@ -1,6 +1,8 @@
 import * as monthUtils from '@actual-app/core/shared/months';
 import type { CategoryGroupEntity } from '@actual-app/core/types/models';
 
+import { PAYCHECK_ID, UNCATEGORIZED_ID } from './spendingFlows';
+
 /**
  * One category's on-budget transactions in one `yyyy-MM` month, summed. A
  * null category is uncategorized.
@@ -54,7 +56,21 @@ export type ExpenseData = {
   monthToDate: { month: string; amount: number } | null;
 };
 
-export const UNCATEGORIZED_ID = 'uncategorized';
+export { PAYCHECK_ID, UNCATEGORIZED_ID };
+
+/** Cash paid to the tax payees from on-budget accounts */
+export const TAXES_ID = 'taxes';
+/** Cash paid from on-budget accounts to off-budget debts, like a mortgage */
+export const DEBT_PAYMENTS_ID = 'debt-payments';
+
+/** Money going out that isn't in any category, each a single row */
+export const OUTSIDE_ROWS: readonly { id: string; name: string }[] = [
+  { id: UNCATEGORIZED_ID, name: 'Uncategorized' },
+  { id: PAYCHECK_ID, name: 'Paycheck deductions' },
+  { id: TAXES_ID, name: 'Taxes' },
+  { id: DEBT_PAYMENTS_ID, name: 'Debt payments' },
+];
+const OUTSIDE_IDS = new Set(OUTSIDE_ROWS.map(({ id }) => id));
 
 /**
  * The complete months of `start`..`end` with transactions to average over:
@@ -92,9 +108,11 @@ export function previousMonths(
 }
 
 /**
- * Average monthly spending over `months`, by expense category group. `sums`
- * should cover on-budget accounts only; income categories are left out, and
- * transactions in categories that no longer exist count as uncategorized.
+ * Average monthly cash going out over `months`, by expense category group.
+ * `sums` are by category and month, as `toMonthlyCategorySums` gives them;
+ * income categories are left out, transactions in categories that no longer
+ * exist count as uncategorized, and each of `OUTSIDE_ROWS` is a row of its
+ * own.
  */
 export function computeExpenses({
   months,
@@ -143,7 +161,8 @@ export function computeExpenses({
       continue;
     }
     const id =
-      category != null && expenseCategories.has(category)
+      category != null &&
+      (OUTSIDE_IDS.has(category) || expenseCategories.has(category))
         ? category
         : UNCATEGORIZED_ID;
     const spent = spentByCategory.get(id) ?? emptyColumns();
@@ -217,17 +236,19 @@ export function computeExpenses({
       isExcluded: excludedGroups.has(group.id),
     };
   });
-  // Uncategorized is a single row rather than a group of them
-  const uncategorized = spentByCategory.get(UNCATEGORIZED_ID);
-  if (uncategorized) {
-    groupRows.push({
-      ...makeRow(UNCATEGORIZED_ID, 'Uncategorized', uncategorized, null),
-      categories: [],
-      isExcluded: excludedGroups.has(UNCATEGORIZED_ID),
-    });
+  // Money outside any category is a single row rather than a group
+  for (const { id, name } of OUTSIDE_ROWS) {
+    const spent = spentByCategory.get(id);
+    if (spent) {
+      groupRows.push({
+        ...makeRow(id, name, spent, null),
+        categories: [],
+        isExcluded: excludedGroups.has(id),
+      });
+    }
   }
   const activeGroups = groupRows.filter(
-    group => group.categories.length > 0 || group.id === UNCATEGORIZED_ID,
+    group => group.categories.length > 0 || OUTSIDE_IDS.has(group.id),
   );
 
   const counted = activeGroups.filter(group => !group.isExcluded);

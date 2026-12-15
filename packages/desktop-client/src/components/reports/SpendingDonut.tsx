@@ -14,13 +14,14 @@ export type DonutSlice = {
 
 type SpendingDonutProps = {
   slices: readonly DonutSlice[];
+  /** All spending, net of refunds */
   total: number;
-  /** Spent per month on average; null when no month is complete */
-  monthly: number | null;
   /** The slice to pick out, dimming the others; null for none */
   focusedId: string | null;
   /** Describes the chart for assistive tech */
   label: string;
+  /** A slice the pointer is over, or null when it leaves the ring */
+  onHover: (id: string | null) => void;
 };
 
 const SIZE = 240;
@@ -37,17 +38,21 @@ const GAP = 1.2;
 export function SpendingDonut({
   slices,
   total,
-  monthly,
   focusedId,
   label,
+  onHover,
 }: SpendingDonutProps) {
   const format = useFormat();
   const focused = slices.find(slice => slice.id === focusedId) ?? null;
   const gap = slices.length > 1 ? GAP : 0;
 
+  // The ring is what was spent; refunds that outweighed a row's spending
+  // aren't in it
+  const ringTotal = slices.reduce((sum, slice) => sum + slice.amount, 0);
   let offset = 0;
   const arcs = slices.map(slice => {
-    const length = total > 0 ? (slice.amount / total) * CIRCUMFERENCE : 0;
+    const length =
+      ringTotal > 0 ? (slice.amount / ringTotal) * CIRCUMFERENCE : 0;
     const drawn = Math.max(0.5, length - gap);
     const arc = {
       ...slice,
@@ -80,7 +85,7 @@ export function SpendingDonut({
           cy={100}
           r={RADIUS}
           fill="none"
-          stroke={theme.tableBorderSeparator}
+          stroke={theme.tableBorder}
           strokeWidth={STROKE}
         />
         {arcs.map(arc => (
@@ -91,12 +96,15 @@ export function SpendingDonut({
             r={RADIUS}
             fill="none"
             stroke={arc.color}
-            strokeWidth={STROKE}
+            strokeWidth={focused?.id === arc.id ? STROKE + 6 : STROKE}
             strokeDasharray={arc.dashArray}
             strokeDashoffset={arc.dashOffset}
+            onMouseEnter={() => onHover(arc.id)}
+            onMouseLeave={() => onHover(null)}
             style={{
-              opacity: focused && focused.id !== arc.id ? 0.3 : 1,
-              transition: 'opacity 150ms',
+              opacity: focused && focused.id !== arc.id ? 0.35 : 1,
+              transition: 'opacity 150ms, stroke-width 150ms',
+              cursor: 'default',
             }}
           />
         ))}
@@ -129,21 +137,12 @@ export function SpendingDonut({
         <FinancialText style={{ fontSize: 24, fontWeight: 600 }}>
           {format(focused ? focused.amount : total, 'financial')}
         </FinancialText>
-        <Text style={{ fontSize: 12, color: theme.pageTextLight }}>
-          {focused ? (
-            <>
-              <FinancialText>{percent(focused.amount / total)}</FinancialText>{' '}
-              of spending
-            </>
-          ) : (
-            monthly != null && (
-              <>
-                <FinancialText>{format(monthly, 'financial')}</FinancialText> a
-                month
-              </>
-            )
-          )}
-        </Text>
+        {focused && ringTotal > 0 && (
+          <Text style={{ fontSize: 12, color: theme.pageTextLight }}>
+            <FinancialText>{percent(focused.amount / ringTotal)}</FinancialText>{' '}
+            of spending
+          </Text>
+        )}
       </View>
     </View>
   );

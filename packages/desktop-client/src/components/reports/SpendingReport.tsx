@@ -6,17 +6,15 @@ import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import * as monthUtils from '@actual-app/core/shared/months';
-import { categoryPayeeSumsQuery } from '@actual-app/core/shared/reportQueries';
 
 import { useCategories } from '#hooks/useCategories';
-import { useLiveQuery } from '#hooks/useLiveQuery';
 import { useLocalPref } from '#hooks/useLocalPref';
 import { usePayees } from '#hooks/usePayees';
-import { useSidebarOrderedAccounts } from '#hooks/useSidebarOrderedAccounts';
 
-import { ChecklistPicker } from './ChecklistPicker';
-import { countedMonths } from './expenses';
+import { countedMonths, previousMonths } from './expenses';
+import { PercentChange } from './PercentChange';
 import { ReportField } from './ReportField';
+import { ReportLink } from './ReportLink';
 import {
   formatMonthSpan,
   formatReportRange,
@@ -25,12 +23,12 @@ import {
 } from './reportRange';
 import { ReportRangePicker } from './ReportRangePicker';
 import { computeSpending } from './spending';
-import type { CategoryPayeeSum } from './spending';
 import { SpendingDonut } from './SpendingDonut';
 import type { DonutSlice } from './SpendingDonut';
 import { SpendingTable } from './SpendingTable';
+import { useSpendingFlows } from './useSpendingFlows';
 
-const SLICE_COLORS = [
+const HUES = [
   theme.chartQual1,
   theme.chartQual2,
   theme.chartQual3,
@@ -39,91 +37,117 @@ const SLICE_COLORS = [
   theme.chartQual6,
   theme.chartQual7,
   theme.chartQual8,
+  theme.chartQual9,
 ];
+/** How strong each round through the hues is, so no two rows match */
+const ROUND_STRENGTHS = [100, 58, 32];
+
+/** Rows shown at first, then how many each "show more" adds */
+const FIRST_PAGE = 15;
+const NEXT_PAGE = 10;
 
 const REST_ID = 'rest';
 
 type SpendingReportProps = {
   /** The month of the first on-budget transaction, or null without any */
   earliestMonth: string | null;
+  /** Shows the Income split report, whose settings shape spending */
+  onOpenIncomeSplit: () => void;
 };
 
 /**
- * What left on-budget accounts over a range of months, by category with
+ * What the spending was made of over a range of months, by category with
  * each category's payees, or by payee with each payee's categories: a ring
- * of the largest beside a table of all of them.
+ * of the largest beside a table of all of them. Spending is counted as on
+ * every report, so its total is Income split's spending.
  */
-export function SpendingReport({ earliestMonth }: SpendingReportProps) {
-  const accounts = useSidebarOrderedAccounts();
+export function SpendingReport({
+  earliestMonth,
+  onOpenIncomeSplit,
+}: SpendingReportProps) {
   const payees = usePayees();
   const { grouped: categoryGroups } = useCategories();
 
   const [storedGroupBy, setGroupBy] = useLocalPref('reports.spending.groupBy');
   const groupBy = storedGroupBy === 'payee' ? 'payee' : 'category';
-  const [storedExcludedAccounts, setExcludedAccounts] = useLocalPref(
-    'reports.spending.excludedAccounts',
-  );
-  const excludedAccounts = new Set(
-    Array.isArray(storedExcludedAccounts) ? storedExcludedAccounts : [],
-  );
 
   const [storedRange, setStoredRange] = useLocalPref('reports.spending.range');
   const range = parseReportRange(storedRange);
   const currentMonth = monthUtils.currentMonth();
   const lastComplete = monthUtils.prevMonth(currentMonth);
   const { start, end } = resolveReportRange(range, lastComplete, earliestMonth);
-  // Complete months only, as on the other reports, so a month's average
-  // isn't pulled down by one still running
+  // Complete months only, as on the other reports
   const months = countedMonths(start, end, currentMonth, earliestMonth);
+  const previous = previousMonths(months, earliestMonth);
   const firstMonth = months[0] ?? lastComplete;
   const lastMonth = months[months.length - 1] ?? lastComplete;
 
-  const { data: sums } = useLiveQuery<CategoryPayeeSum>(
-    () => categoryPayeeSumsQuery(firstMonth, lastMonth, [...excludedAccounts]),
-    [firstMonth, lastMonth, [...excludedAccounts].sort().join()],
-  );
+  const flows = useSpendingFlows(previous?.[0] ?? firstMonth, lastMonth);
 
+  const [shownCount, setShownCount] = useState(FIRST_PAGE);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [openedId, setOpenedId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   const spending = computeSpending({
-    sums: months.length > 0 ? (sums ?? []) : [],
+    months,
+    lines: flows.spending,
     categoryGroups,
     payeeNames: new Map(payees.map(payee => [payee.id, payee.name])),
   });
-  const { total, groups } =
-    groupBy === 'payee' ? spending.byPayee : spending.byCategory;
-  const monthly = months.length > 0 ? Math.round(total / months.length) : null;
+  const {
+    total,
+    history: totalHistory,
+    groups,
+  } = groupBy === 'payee' ? spending.byPayee : spending.byCategory;
+  const previousMonthSet = new Set(previous ?? []);
+  const previousTotal = previous
+    ? flows.spending
+        .filter(line => previousMonthSet.has(line.month))
+        .reduce((sum, line) => sum + line.amount, 0)
+    : null;
+  const change =
+    previousTotal != null && previousTotal > 0 && total > 0
+      ? (total - previousTotal) / previousTotal
+      : null;
+  const shownGroups = groups.slice(0, shownCount);
+  const hiddenGroups = groups.slice(shownCount);
+  const noun = groupBy === 'payee' ? 'payees' : 'categories';
+  const more =
+    hiddenGroups.length > 0
+      ? {
+          id: REST_ID,
+          name: `${hiddenGroups.length} more ${noun}`,
+          amount: sumOf(hiddenGroups.map(group => group.amount)),
+          share: sumOf(hiddenGroups.map(group => group.share)),
+          history: totalHistory.map((_, i) =>
+            sumOf(hiddenGroups.map(group => group.history[i])),
+          ),
+        }
+      : null;
 
-  // The largest get a color each; past eight, the smallest share one gray
-  // slice
-  const sliceCount =
-    groups.length <= SLICE_COLORS.length
-      ? groups.length
-      : SLICE_COLORS.length - 1;
-  const rest = groups.slice(sliceCount);
-  const slices: DonutSlice[] = groups.slice(0, sliceCount).map((group, i) => ({
-    id: group.id,
-    name: group.name,
-    amount: group.amount,
-    color: SLICE_COLORS[i],
-  }));
-  if (rest.length > 0) {
+  // Every row shown gets a slice and a color of its own; the rest share one
+  // gray slice. Refunds can outweigh spending, and what's left has no place
+  // in the ring.
+  const slices: DonutSlice[] = shownGroups
+    .filter(group => group.amount > 0)
+    .map((group, i) => ({
+      id: group.id,
+      name: group.name,
+      amount: group.amount,
+      color: sliceColor(i),
+    }));
+  if (more && more.amount > 0) {
     slices.push({
       id: REST_ID,
-      name: `${rest.length} other ${groupBy === 'payee' ? 'payees' : 'categories'}`,
-      amount: rest.reduce((sum, group) => sum + group.amount, 0),
+      name: more.name,
+      amount: sumOf(
+        hiddenGroups.map(group => group.amount).filter(amount => amount > 0),
+      ),
       color: theme.reportsGray,
     });
   }
-  const sliceOf = new Map<string, DonutSlice>();
-  for (const group of groups) {
-    sliceOf.set(
-      group.id,
-      slices.find(slice => slice.id === group.id) ?? slices[slices.length - 1],
-    );
-  }
+  const sliceOf = new Map(slices.map(slice => [slice.id, slice]));
   const focusedGroup = hoveredId ?? openedId;
   const focusedSlice = focusedGroup
     ? (sliceOf.get(focusedGroup) ?? null)
@@ -131,6 +155,7 @@ export function SpendingReport({ earliestMonth }: SpendingReportProps) {
 
   function changeGroupBy(next: 'category' | 'payee') {
     setGroupBy(next);
+    setShownCount(FIRST_PAGE);
     setExpanded(new Set());
     setOpenedId(null);
     setHoveredId(null);
@@ -149,14 +174,6 @@ export function SpendingReport({ earliestMonth }: SpendingReportProps) {
     setExpanded(next);
   }
 
-  const onBudgetAccounts = accounts.filter(
-    account =>
-      !account.offbudget &&
-      (!account.closed || excludedAccounts.has(account.id)),
-  );
-  const countedAccounts = onBudgetAccounts.filter(
-    account => !excludedAccounts.has(account.id),
-  );
   const span = months.length > 0 ? formatMonthSpan(firstMonth, lastMonth) : '';
 
   return (
@@ -180,7 +197,7 @@ export function SpendingReport({ earliestMonth }: SpendingReportProps) {
           gap: 16,
         }}
       >
-        <View style={{ gap: 6 }}>
+        <View style={{ gap: 4 }}>
           <Text
             style={{
               fontSize: 13,
@@ -189,6 +206,17 @@ export function SpendingReport({ earliestMonth }: SpendingReportProps) {
             }}
           >
             Spending
+          </Text>
+          <Text style={{ fontSize: 12, color: theme.pageTextLight }}>
+            {change != null && previous && (
+              <>
+                <PercentChange change={change} isGood={change < 0} /> vs. prev{' '}
+                {previous.length === 1 ? 'month' : `${previous.length} months`}{' '}
+                ·{' '}
+              </>
+            )}
+            Leaves out taxes, giving and saving, as set on{' '}
+            <ReportLink onPress={onOpenIncomeSplit}>Income split</ReportLink>
           </Text>
           <View
             role="group"
@@ -227,32 +255,6 @@ export function SpendingReport({ earliestMonth }: SpendingReportProps) {
             gap: 12,
           }}
         >
-          <ReportField label="Accounts" htmlFor="spending-accounts">
-            <ChecklistPicker
-              id="spending-accounts"
-              summary={
-                excludedAccounts.size === 0 ||
-                countedAccounts.length === onBudgetAccounts.length
-                  ? 'All on-budget'
-                  : countedAccounts.length === 1
-                    ? countedAccounts[0].name
-                    : `${countedAccounts.length} of ${onBudgetAccounts.length} accounts`
-              }
-              description="Spending from the checked on-budget accounts."
-              items={onBudgetAccounts.map(account => ({
-                id: account.id,
-                name: account.name,
-              }))}
-              checked={new Set(countedAccounts.map(account => account.id))}
-              onToggle={id => {
-                const next = new Set(excludedAccounts);
-                if (!next.delete(id)) {
-                  next.add(id);
-                }
-                setExcludedAccounts([...next]);
-              }}
-            />
-          </ReportField>
           <ReportField label="Range" htmlFor="spending-range">
             <ReportRangePicker
               label={formatReportRange(range, start, end)}
@@ -305,21 +307,25 @@ export function SpendingReport({ earliestMonth }: SpendingReportProps) {
             <SpendingDonut
               slices={slices}
               total={total}
-              monthly={monthly}
               focusedId={focusedSlice?.id ?? null}
               label={`Spending by ${groupBy}, ${span}`}
+              onHover={setHoveredId}
             />
           </View>
           <View style={{ flex: '999 1 480px', minWidth: 0, gap: 10 }}>
             <SpendingTable
               groupBy={groupBy}
-              groups={groups}
+              groups={shownGroups}
               total={total}
-              monthCount={months.length}
+              totalHistory={totalHistory}
               colorOf={id => sliceOf.get(id)?.color ?? theme.reportsGray}
               expanded={expanded}
+              focusedId={focusedGroup}
               onToggle={toggleGroup}
               onHover={setHoveredId}
+              more={more}
+              nextCount={Math.min(NEXT_PAGE, hiddenGroups.length)}
+              onShowMore={() => setShownCount(shownCount + NEXT_PAGE)}
             />
             <View
               style={{
@@ -348,6 +354,15 @@ export function SpendingReport({ earliestMonth }: SpendingReportProps) {
               >
                 Collapse all
               </Button>
+              {shownCount > FIRST_PAGE && groups.length > FIRST_PAGE && (
+                <Button
+                  variant="bare"
+                  style={{ fontSize: 12, padding: '2px 6px' }}
+                  onPress={() => setShownCount(FIRST_PAGE)}
+                >
+                  Show top {FIRST_PAGE}
+                </Button>
+              )}
               <Text>Opening a row picks out its slice.</Text>
             </View>
           </View>
@@ -355,4 +370,21 @@ export function SpendingReport({ earliestMonth }: SpendingReportProps) {
       )}
     </View>
   );
+}
+
+/**
+ * The color of the `i`th slice: each hue in turn, then each again paler,
+ * so the first few dozen rows all differ.
+ */
+function sliceColor(i: number): string {
+  const hue = HUES[i % HUES.length];
+  const strength =
+    ROUND_STRENGTHS[Math.floor(i / HUES.length) % ROUND_STRENGTHS.length];
+  return strength === 100
+    ? hue
+    : `color-mix(in srgb, ${hue} ${strength}%, ${theme.tableBackground})`;
+}
+
+function sumOf(values: readonly number[]) {
+  return values.reduce((sum, value) => sum + value, 0);
 }

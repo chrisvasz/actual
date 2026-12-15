@@ -15,6 +15,7 @@ import { q } from '@actual-app/core/shared/query';
 import { css } from '@emotion/css';
 
 import { useLiveQuery } from '#hooks/useLiveQuery';
+import { useLocalPref } from '#hooks/useLocalPref';
 import { useSyncedPref } from '#hooks/useSyncedPref';
 
 import { ExpensesReport } from './ExpensesReport';
@@ -34,6 +35,7 @@ export function Reports() {
     {},
   );
   const [storedOrder, setStoredOrder] = useSyncedPref('reports.order');
+  const [, setSpendingRange] = useLocalPref('reports.spending.range');
   const sections = orderSections(storedOrder);
   const [activeId, setActiveId] = useState<ReportId>(sections[0].id);
 
@@ -74,9 +76,27 @@ export function Reports() {
 
   const reportsById: Record<ReportId, ReactNode> = {
     'net-worth': <NetWorthReport earliestMonth={earliestMonth} />,
-    expenses: <ExpensesReport earliestMonth={earliestBudgetMonth} />,
-    spending: <SpendingReport earliestMonth={earliestBudgetMonth} />,
-    'income-split': <IncomeSplitReport earliestMonth={earliestBudgetMonth} />,
+    expenses: (
+      <ExpensesReport
+        earliestMonth={earliestBudgetMonth}
+        onOpenIncomeSplit={() => scrollToReport('income-split')}
+      />
+    ),
+    spending: (
+      <SpendingReport
+        earliestMonth={earliestBudgetMonth}
+        onOpenIncomeSplit={() => scrollToReport('income-split')}
+      />
+    ),
+    'income-split': (
+      <IncomeSplitReport
+        earliestMonth={earliestBudgetMonth}
+        onOpenSpending={range => {
+          setSpendingRange(range);
+          scrollToReport('spending');
+        }}
+      />
+    ),
   };
 
   // The report a reader is on: the last one whose top has passed a line a
