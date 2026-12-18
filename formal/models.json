@@ -1,4 +1,6 @@
 {
-  "packages/crdt/src/crdt/timestamp.ts": "formal/lean/hlc",
-  "packages/crdt/src/crdt/merkle.ts": "formal/lean/merkle"
+  "packages/crdt/src/crdt/timestamp.ts": ["formal/lean/hlc"],
+  "packages/crdt/src/crdt/merkle.ts": ["formal/lean/merkle", "formal/tla/sync"],
+  "packages/loot-core/src/server/sync/index.ts": ["formal/tla/sync"],
+  "packages/sync-server/src/sync-simple.js": ["formal/tla/sync"]
 }

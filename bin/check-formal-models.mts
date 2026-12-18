@@ -13,7 +13,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 
 if (process.env.FORMAL_REVIEWED !== '1') {
-  const models: Record<string, string> = JSON.parse(
+  const models: Record<string, string[]> = JSON.parse(
     fs.readFileSync('formal/models.json', 'utf8'),
   );
   const staged = execFileSync('git', ['diff', '--cached', '--name-only'], {
@@ -22,10 +22,12 @@ if (process.env.FORMAL_REVIEWED !== '1') {
     .split('\n')
     .filter(Boolean);
 
-  const unreviewed = staged.filter(
-    file =>
-      file in models &&
-      !staged.some(other => other.startsWith(models[file] + '/')),
+  // One line per (file, model folder) with nothing staged in the folder. A
+  // file can have several models; each one needs a look.
+  const unreviewed = staged.flatMap(file =>
+    (models[file] ?? [])
+      .filter(model => !staged.some(other => other.startsWith(model + '/')))
+      .map(model => `  ${file} is modelled in ${model}/`),
   );
 
   if (unreviewed.length > 0) {
@@ -33,10 +35,11 @@ if (process.env.FORMAL_REVIEWED !== '1') {
       [
         'Formal model check: these staged files have formal models, but',
         'nothing in their model folder is staged:',
-        ...unreviewed.map(file => `  ${file} is modelled in ${models[file]}/`),
+        ...unreviewed,
         '',
         'Check that the model and its README still describe the code, update',
-        "them if not, and run the model's checks (see its README).",
+        "them if not, and run the model's checks (`lake build` for Lean, TLC",
+        'for TLA+; see its README).',
         'If no update is needed, commit again with FORMAL_REVIEWED=1.',
         '',
       ].join('\n'),

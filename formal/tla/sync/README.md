@@ -280,12 +280,8 @@ or buggy client. Two hardening options remove it:
   and a client trie whose hashes cancelled to 0 would `diff` as different. That only
   matters after a cancellation.
 
-## Proposed `formal/models.json` entries
+## Pre-commit reminder
 
-Once the HLC branch's `formal/models.json` is on `master`:
-
-```json
-"packages/loot-core/src/server/sync/index.ts": ["formal/tla/sync"],
-"packages/sync-server/src/sync-simple.js": ["formal/tla/sync"],
-"packages/crdt/src/crdt/merkle.ts": ["formal/lean/merkle", "formal/tla/sync"]
-```
+[`formal/models.json`](../../models.json) lists `sync/index.ts`, `sync-simple.js` and
+`merkle.ts` as modelled here, so committing a change to one of them without touching this
+folder is blocked until you check the model (or commit with `FORMAL_REVIEWED=1`).
