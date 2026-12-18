@@ -67,6 +67,18 @@ describe('merkle trie', () => {
     expect(trie1.hash).toBe(trie2.hash);
   });
 
+  test('build inserts every timestamp', () => {
+    const messages = [
+      message('2018-11-13T13:20:40.122Z-0000-0123456789ABCDEF', 1000),
+      message('2018-11-14T13:05:35.122Z-0000-0123456789ABCDEF', 1100),
+      message('2018-11-15T22:19:00.122Z-0000-0123456789ABCDEF', 1200),
+    ];
+
+    const built = merkle.build(messages.map(msg => msg.timestamp));
+    expect(built).toEqual(insertMessages(merkle.emptyTrie(), messages));
+    expect(built.hash).toBe(788);
+  });
+
   test('diffing works with empty tries', () => {
     const trie1 = merkle.emptyTrie();
     const trie2 = merkle.insert(
@@ -186,15 +198,76 @@ describe('merkle trie', () => {
       new Date(merkle.diff(trie2, merkle.prune(trie))!).toISOString(),
     ).toBe('2018-11-01T00:45:00.000Z');
 
-    // Pruning both tries is very lossy and this ends up returning a
-    // time that only covers the second message. Syncing will need
-    // multiple passes to sync up. This happens because the second
-    // message provides a "changed path" that the diff takes which
-    // ignores the first message.
+    // Pruning both tries hides the first message's branch on both sides,
+    // while the second message provides a "changed path" further right.
+    // Following that path would return 01:12 and skip the first message;
+    // the remainder check notices the hidden difference and returns a time
+    // that covers both messages.
     expect(
       new Date(
         merkle.diff(merkle.prune(trie2), merkle.prune(trie))!,
       ).toISOString(),
-    ).toBe('2018-11-01T01:12:00.000Z');
+    ).toBe('2018-11-01T00:45:00.000Z');
+  });
+
+  test('diff never skips a differing minute between pruned tries', () => {
+    // Deterministic pseudo-random numbers
+    let seed = 42;
+    function random(n: number) {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return seed % n;
+    }
+
+    const base = Date.parse('2018-11-01T00:00:00.000Z');
+    let counter = 0;
+    function randomMessage() {
+      const minute = random(3 ** 7);
+      const time = new Date(base + minute * 60000).toISOString();
+      counter++;
+      return {
+        minute,
+        ...message(`${time}-0000-0123456789ABCDEF`, random(2 ** 30) + counter),
+      };
+    }
+
+    // Insert in batches and prune after each one, like `applyMessages`
+    function buildPruned(messages: ReturnType<typeof randomMessage>[]) {
+      let trie = merkle.emptyTrie();
+      let i = 0;
+      while (i < messages.length) {
+        const size = 1 + random(4);
+        for (const msg of messages.slice(i, i + size)) {
+          trie = merkle.insert(trie, msg.timestamp);
+        }
+        trie = merkle.prune(trie);
+        i += size;
+      }
+      return trie;
+    }
+
+    function shuffle<T>(items: T[]) {
+      const result = [...items];
+      for (let i = result.length - 1; i > 0; i--) {
+        const j = random(i + 1);
+        [result[i], result[j]] = [result[j], result[i]];
+      }
+      return result;
+    }
+
+    for (let trial = 0; trial < 300; trial++) {
+      const shared = Array.from({ length: 20 }, randomMessage);
+      const only1 = Array.from({ length: random(3) }, randomMessage);
+      const only2 = Array.from({ length: 1 + random(3) }, randomMessage);
+
+      const trie1 = buildPruned(shuffle([...shared, ...only1]));
+      const trie2 = buildPruned(shuffle([...shared, ...only2]));
+
+      const firstDifference = Math.min(
+        ...[...only1, ...only2].map(msg => msg.minute),
+      );
+      const diffTime = merkle.diff(trie1, trie2);
+      expect(diffTime).not.toBeNull();
+      expect(diffTime!).toBeLessThanOrEqual(base + firstDifference * 60000);
+    }
   });
 });

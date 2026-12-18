@@ -140,6 +140,7 @@ def insert (t : Trie) (s : Stamp) : Trie :=
   insertKey (t.setHash (t.hash ^^^ s.hash)) s.key s.hash
 
 /--
+`build` before the fix:
 ```ts
 export function build(timestamps) {
   const trie = emptyTrie();
@@ -150,11 +151,29 @@ export function build(timestamps) {
 }
 ```
 -/
-def build (timestamps : List Stamp) : Trie := Id.run do
+def buildOld (timestamps : List Stamp) : Trie := Id.run do
   let trie := emptyTrie
   for timestamp in timestamps do
     let _discarded := insert trie timestamp
     pure ()
+  return trie
+
+/--
+`build` after the fix:
+```ts
+export function build(timestamps) {
+  let trie = emptyTrie();
+  for (const timestamp of timestamps) {
+    trie = insert(trie, timestamp);
+  }
+  return trie;
+}
+```
+-/
+def build (timestamps : List Stamp) : Trie := Id.run do
+  let mut trie := emptyTrie
+  for timestamp in timestamps do
+    trie := insert trie timestamp
   return trie
 
 /-- What `build` was meant to do (and what the sync code does by hand):

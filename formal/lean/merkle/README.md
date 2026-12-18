@@ -3,7 +3,8 @@
 A Lean 4 model of the sync anti-entropy trie in
 [`packages/crdt/src/crdt/merkle.ts`](../../../packages/crdt/src/crdt/merkle.ts), with
 machine-checked proofs of its hash invariants, of what `diff` guarantees, and of the ways
-pruning weakens those guarantees.
+pruning weakens those guarantees. It also proves sound the fix that `merkle.ts` now
+uses: a remainder check in `diff` (see "The fix").
 
 ```sh
 cd formal/lean/merkle
@@ -21,6 +22,7 @@ concrete counterexample is checked by kernel evaluation (`decide`).
 | `Merkle/Prune.lean`    | Theorem 3 (prune preserves hashes)                                                                      |
 | `Merkle/Diff.lean`     | Theorem 4 (`diff` soundness and progress)                                                               |
 | `Merkle/Examples.lean` | The `build` bug, the pruning counterexamples and the second-pass recovery, XOR collisions, key length   |
+| `Merkle/Fix.lean`      | Theorem 5: the remainder-check `diff2` is sound for real (pruned) tries                                 |
 
 ## The model
 
@@ -40,10 +42,14 @@ concrete counterexample is checked by kernel evaluation (`decide`).
   - `prune n` includes the `!trie.hash` early return and `keys.slice(-n)` (see `lastN`).
   - `keyToTimestamp` pads to 16 digits, then computes `parseInt(…, 3) * 1000 * 60`.
   - `diff` is split into `scan` (the inner `for` loop with its two kinds of `break`) and
-    `diffPath` (the `while (true)` loop, which returns the accumulated key `k`).
+    `diffPath` (the `while (true)` loop, which returns the accumulated key `k`). This is
+    the `diff` from before the fix; `diff2` in `Fix.lean` is the one `merkle.ts` has now.
+  - `build` is the fixed version; `buildOld` is the original, which discarded each
+    `insert` result.
 - **Proof helpers.** `ins` is a cleaner, recursive form of `insert`, and
   `insert_eq_ins` proves the two equal. Each proof works on whichever form is easier.
-  `fromList S = S.foldl insert emptyTrie` is what `build` was meant to compute.
+  `fromList S = S.foldl insert emptyTrie`; `build_eq_fromList` shows the fixed `build`
+  computes it.
 
 ## Theorems, in plain English
 
@@ -127,6 +133,53 @@ the root), `diff` is `none` iff they match, and every node that is present in ei
 left of the returned path agrees (4a). Nothing is promised about minutes in branches that
 were pruned on both sides; there, only repeated passes help.
 
+## The fix: a remainder check in `diff`
+
+At a node, the **remainder** is the node's hash XOR the hashes of its present children.
+It is the XOR of everything the node covers that its children don't show: messages under
+pruned-off children, and messages a re-created child missed. In a trie that was never
+pruned it is 0 at every node above the leaves.
+
+`diff2` (now `diff` in `merkle.ts`) adds one rule to the loop: **before scanning a node's
+children, compare the two remainders; if they differ, return the front of the current
+window.** A differing remainder means the difference may sit in something pruned, which
+can be older than every kept child, so descending could skip it.
+
+5. **Soundness under pruning** (`diff2_minutes_sound`). Take any two tries reachable by
+   any interleaving of `insert` and `prune` (what the client and server really store),
+   from message lists `S1` and `S2` with 16-digit keys. If `diff2` returns time `m`, then
+   every message in a minute before `m` occurs equally often in `S1` and `S2`.
+   - **Assumption:** `Sep`, the idealised hash: wherever the two tries compare XORs
+     (the remainders, and the whole subtrees left of the path), equal XOR means equal
+     contents. This is the same kind of assumption as (4d), not a stronger one.
+   - **Proof idea:** a ghost trie (`GTrie`) records, for every node, the messages its
+     remainder stands for. `gins`/`gprune` mirror `insert`/`prune`, `erase` forgets the
+     ghost lists, and `Reach.ghost` shows every reachable trie has a well-formed ghost
+     whose lists are exactly the inserted messages. Equal remainders then mean equal
+     hidden messages, and equal left siblings mean equal subtrees.
+   - **Progress** still holds (`diffPath2_ne`): if the roots differ, so does the node at
+     the returned path.
+6. **On the counterexample.** `diff2` returns minute `k00` where `diff` returned `k10`
+   (`diff2_pruned_example`). On the unpruned tries it agrees with `diff`
+   (`diff2_unpruned_example`).
+
+**In the TS** (`packages/crdt/src/crdt/merkle.ts`), the check is a `remainder()` helper
+and four lines at the top of the `diff` loop. Only the client calls `diff`, so there is no
+change to the stored or wire format and nothing for the server to do.
+
+- The existing pruned-vs-pruned test now returns 00:45 instead of 01:12; 01:12 skipped
+  the 00:59 message.
+- A new randomized test (300 trials, insert in batches and prune after each, like
+  `applyMessages`) checks that `diff` never returns a time later than the first differing
+  minute. It fails without the check.
+- **Cost, measured on 2000 such trials.** The old `diff` skipped a differing minute in 906.
+  The new one returned a different time in exactly those 906 and the same time in every
+  other trial. So it costs nothing when the old answer was already safe. When it does
+  change the answer, the sync starts earlier and resends more: across all trials the
+  median start was 142 minutes before the first difference. These are synthetic histories
+  (about 20 messages per side, spread over about 36 hours) with dense pruning, so the 906 is not
+  a real-world rate.
+
 ### The TODO at the top of `merkle.ts`
 
 > If nothing matches between two merkle trees, we should fallback to the last window
@@ -143,14 +196,15 @@ lie somewhere in `k`'s subtree, so the front is the latest time guaranteed to co
   sync would never converge.
 
 If the TODO means returning 0 only when nothing matches at the _root_, that is already
-what happens: `keyToTimestamp('') = 0`.
+what happens: `keyToTimestamp('') = 0`. The TODO bullet has been removed from `merkle.ts`.
 
-## Bugs found (TS left unchanged, as asked)
+## Bugs found
 
-1. **`build` always returns an empty trie** (`build_eq_emptyTrie`, which is `rfl`). It
-   calls `insert(trie, timestamp)` and discards the result. The doc comment on `insert`
-   says it "Mutates `trie`", but `insert` returns a new object. `build` has no callers
-   today; the doc comment is wrong either way.
+1. **`build` always returned an empty trie. Fixed.** It called `insert(trie, timestamp)`
+   and discarded the result (`buildOld_eq_emptyTrie`, which is `rfl`). The doc comment
+   on `insert` said it "Mutates `trie`", but `insert` returns a new object. Both are fixed
+   in `merkle.ts`, with a unit test, and `build_eq_fromList` proves the fixed version.
+   `build` has no callers today.
 2. **Keys reach 17 digits in late 2051** (`key_2051_len`).
    - The 16 in `keyToTimestamp` is the base-3 length of the minute count, which stays at
      16 digits from about 1997 until minute `3^16`, around November 2051.
@@ -185,6 +239,9 @@ what happens: `keyToTimestamp('') = 0`.
 
 None. Every theorem stated above is fully proved. Deliberately left out:
 
+- a general proof that `diff2` equals `diff` on unpruned tries with 16-digit keys. It is
+  checked on the example, follows from remainders being 0 above the leaves, and matched
+  the randomized measurement above, but it is not a Lean theorem;
 - the multi-pass argument that repeated `diff`/sync rounds eventually converge under
   pruning; the model shows one recovering second pass, not convergence in general;
 - any probabilistic statement about murmurhash collisions.

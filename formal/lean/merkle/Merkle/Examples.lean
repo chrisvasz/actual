@@ -10,13 +10,17 @@ varying digits, so that `keyToTimestamp`'s 16-digit padding behaves as in produc
 namespace Merkle
 open Trie
 
-/-! ## Bug: `build` always returns an empty trie -/
+/-! ## Bug (fixed): `build` returned an empty trie -/
 
-/-- `build` discards each `insert` result, so it returns `emptyTrie` whatever it is given. -/
-theorem build_eq_emptyTrie (S : List Stamp) : build S = emptyTrie := rfl
+/-- The old `build` discarded each `insert` result, so it returned `emptyTrie` whatever it
+was given. -/
+theorem buildOld_eq_emptyTrie (S : List Stamp) : buildOld S = emptyTrie := rfl
 
-/-- …which is not what inserting the timestamps gives. -/
-theorem build_ne_fromList : build [⟨[.one], 5⟩] ≠ fromList [⟨[.one], 5⟩] := by decide
+theorem buildOld_ne_fromList : buildOld [⟨[.one], 5⟩] ≠ fromList [⟨[.one], 5⟩] := by decide
+
+/-- The fixed `build` is `fromList`, so Theorems 1 and 2 apply to it. -/
+theorem build_eq_fromList (S : List Stamp) : build S = fromList S := by
+  simp [build, fromList]
 
 /-! ## Pruning makes `diff` skip a differing minute -/
 
