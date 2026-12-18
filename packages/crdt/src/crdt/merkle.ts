@@ -19,6 +19,8 @@ export function emptyTrie(): TrieNode {
   return { hash: 0 };
 }
 
+const DIGITS: readonly NumberTrieNodeKey[] = ['0', '1', '2'];
+
 function isNumberTrieNodeKey(input: string): input is NumberTrieNodeKey {
   return ['0', '1', '2'].includes(input);
 }
@@ -90,10 +92,8 @@ export function diff(trie1: TrieNode, trie2: TrieNode): number | null {
   let node2 = trie2;
   let k = '';
 
-  // This loop will eventually stop when it traverses down to find
-  // where the hashes differ, or otherwise when there are no leaves
-  // left (this shouldn't happen, if that's the case the hash check at
-  // the top of this function should pass)
+  // Each pass either returns or descends one level, so the loop ends at the
+  // latest when it runs out of key digits.
   while (true) {
     // If the nodes differ in what their children don't show, the difference
     // may be in a pruned-off branch older than every kept child. Descending
@@ -102,54 +102,29 @@ export function diff(trie1: TrieNode, trie2: TrieNode): number | null {
       return keyToTimestamp(k);
     }
 
-    const keyset = new Set([...getKeys(node1), ...getKeys(node2)]);
-    const keys = [...keyset.values()];
-    keys.sort((a, b) => a.localeCompare(b));
+    // Walk the children oldest first and stop at the first one that is
+    // missing on either side or differs. Descend only if it differs and both
+    // sides have it: a missing child may have been pruned off, so what's
+    // below it is unknown. Otherwise return the start of this window, with
+    // the rest of the key filled with 0s. Pruning is lossy, so this can
+    // return a time that covers only *some* of the changed messages, and it
+    // may take multiple passes to sync up a trie.
+    const key = DIGITS.find(
+      key =>
+        (node1[key] || node2[key]) &&
+        (!node1[key] || !node2[key] || node1[key].hash !== node2[key].hash),
+    );
+    const next1 = key && node1[key];
+    const next2 = key && node2[key];
 
-    let diffkey: null | '0' | '1' | '2' = null;
-
-    // Traverse down the trie through keys that aren't the same. We
-    // traverse down the keys in order. Stop in two cases: either one
-    // of the nodes doesn't have the key, or a different key isn't
-    // found. For the former case, we have to that because pruning is
-    // lossy. We don't know if we've pruned off a changed key so we
-    // can't traverse down anymore. For the latter case, it means two
-    // things: either we've hit the bottom of the tree, or the changed
-    // key has been pruned off. In the latter case we have a "partial"
-    // key and will fill the rest with 0s. Note that if multiple older
-    // messages were added into one trie, it's possible we will
-    // generate a time that only encompasses *some* of the those
-    // messages. Pruning is lossy, and we traverse down the left-most
-    // changed time that we know of, because of pruning it might take
-    // multiple passes to sync up a trie. The remainder check above keeps
-    // this from skipping a change hidden in a pruned-off branch.
-    for (let i = 0; i < keys.length; i++) {
-      const key = keys[i];
-
-      const next1 = node1[key];
-      const next2 = node2[key];
-
-      if (!next1 || !next2) {
-        break;
-      }
-
-      if (next1.hash !== next2.hash) {
-        diffkey = key;
-        break;
-      }
-    }
-
-    if (!diffkey) {
+    if (!key || !next1 || !next2) {
       return keyToTimestamp(k);
     }
 
-    k += diffkey;
-    node1 = node1[diffkey] || emptyTrie();
-    node2 = node2[diffkey] || emptyTrie();
+    k += key;
+    node1 = next1;
+    node2 = next2;
   }
-
-  // oxlint-disable-next-line no-unreachable
-  return null;
 }
 
 export function prune(trie: TrieNode, n = 2): TrieNode {
