@@ -1,11 +1,5 @@
-// TODO: Ok, several problems:
-//
-// * If nothing matches between two merkle trees, we should fallback
-// * to the last window instead the front one (use 0 instead of the
-// * key)
-//
-// * Need to check to make sure if account exists when handling
-// * transaction changes in syncing
+// TODO: Need to check to make sure if account exists when handling
+// transaction changes in syncing
 
 import type { Timestamp } from './timestamp';
 
@@ -33,6 +27,18 @@ export function getKeys(trie: TrieNode): NumberTrieNodeKey[] {
   return Object.keys(trie).filter(isNumberTrieNodeKey);
 }
 
+// The XOR of the messages `node` covers that its present children don't
+// show: messages under children that were pruned off, and messages a child
+// missed because it was re-created by an insert after being pruned. In a trie
+// that was never pruned this is 0 everywhere but the leaves.
+function remainder(node: TrieNode): number {
+  let rem = node.hash || 0;
+  for (const key of getKeys(node)) {
+    rem ^= node[key]?.hash || 0;
+  }
+  return rem;
+}
+
 export function keyToTimestamp(key: string): number {
   // 16 is the length of the base 3 value of the current time in
   // minutes. Ensure it's padded to create the full value
@@ -43,7 +49,7 @@ export function keyToTimestamp(key: string): number {
 }
 
 /**
- * Mutates `trie` to insert a node at `timestamp`
+ * Returns a new trie with `timestamp` inserted. `trie` is not modified.
  */
 export function insert(trie: TrieNode, timestamp: Timestamp) {
   const hash = timestamp.hash();
@@ -68,9 +74,9 @@ function insertKey(trie: TrieNode, key: string, hash: number): TrieNode {
 }
 
 export function build(timestamps: Timestamp[]) {
-  const trie = emptyTrie();
+  let trie = emptyTrie();
   for (const timestamp of timestamps) {
-    insert(trie, timestamp);
+    trie = insert(trie, timestamp);
   }
   return trie;
 }
@@ -89,6 +95,13 @@ export function diff(trie1: TrieNode, trie2: TrieNode): number | null {
   // left (this shouldn't happen, if that's the case the hash check at
   // the top of this function should pass)
   while (true) {
+    // If the nodes differ in what their children don't show, the difference
+    // may be in a pruned-off branch older than every kept child. Descending
+    // would skip it, so sync from the start of this window instead.
+    if (remainder(node1) !== remainder(node2)) {
+      return keyToTimestamp(k);
+    }
+
     const keyset = new Set([...getKeys(node1), ...getKeys(node2)]);
     const keys = [...keyset.values()];
     keys.sort((a, b) => a.localeCompare(b));
@@ -108,7 +121,8 @@ export function diff(trie1: TrieNode, trie2: TrieNode): number | null {
     // generate a time that only encompasses *some* of the those
     // messages. Pruning is lossy, and we traverse down the left-most
     // changed time that we know of, because of pruning it might take
-    // multiple passes to sync up a trie.
+    // multiple passes to sync up a trie. The remainder check above keeps
+    // this from skipping a change hidden in a pruned-off branch.
     for (let i = 0; i < keys.length; i++) {
       const key = keys[i];
 
