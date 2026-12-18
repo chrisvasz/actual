@@ -1,7 +1,10 @@
 import React, { useMemo } from 'react';
 import type { ComponentProps } from 'react';
 
-import { SvgDownAndRightArrow } from '@actual-app/components/icons/v2';
+import {
+  SvgCheckCircle1,
+  SvgDownAndRightArrow,
+} from '@actual-app/components/icons/v2';
 import { SpaceBetween } from '@actual-app/components/space-between';
 import { styles } from '@actual-app/components/styles';
 import { theme } from '@actual-app/components/theme';
@@ -14,7 +17,12 @@ import { Checkbox } from '#components/forms';
 import { Field, Row } from '#components/table';
 
 import { ParsedDate } from './ParsedDate';
-import { applyFieldMappings, formatDate, parseAmountFields } from './utils';
+import {
+  applyFieldMappings,
+  formatDate,
+  getCleared,
+  parseAmountFields,
+} from './utils';
 import type { FieldMapping, ImportTransaction } from './utils';
 
 type TransactionProps = {
@@ -31,6 +39,8 @@ type TransactionProps = {
   categories: CategoryEntity[];
   onCheckTransaction: (transactionId: string) => void;
   reconcile: boolean;
+  showCleared: boolean;
+  clearOnImport: boolean;
   index: number;
 };
 
@@ -48,6 +58,8 @@ export function Transaction({
   categories,
   onCheckTransaction,
   reconcile,
+  showCleared,
+  clearOnImport,
   index,
 }: TransactionProps) {
   const categoryList = categories.map(category => category.name);
@@ -87,6 +99,11 @@ export function Transaction({
     flipAmount,
     multiplierAmount,
   ]);
+
+  // A matched (existing) transaction carries its stored status as a boolean
+  const cleared = rawTransaction.isMatchedTransaction
+    ? rawTransaction.cleared === true
+    : getCleared(transaction, 'csv', clearOnImport);
 
   return (
     <Row
@@ -275,6 +292,23 @@ export function Transaction({
           }
         >
           {amountToCurrency(amount || 0)}
+        </Field>
+      )}
+      {showCleared && (
+        <Field
+          width={90}
+          title={cleared ? 'Cleared' : 'Not cleared'}
+          contentStyle={{ alignItems: 'center' }}
+        >
+          <SvgCheckCircle1
+            aria-label={cleared ? 'Cleared' : 'Not cleared'}
+            style={{
+              width: 13,
+              height: 13,
+              color: cleared ? theme.noticeTextLight : theme.pageTextSubdued,
+              opacity: cleared ? 1 : 0.4,
+            }}
+          />
         </Field>
       )}
     </Row>
