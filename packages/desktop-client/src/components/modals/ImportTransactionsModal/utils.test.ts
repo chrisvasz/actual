@@ -1,4 +1,10 @@
-import { filterByStartDate, parseCategoryFields, parseDate } from './utils';
+import {
+  filterByStartDate,
+  findClearedField,
+  parseCategoryFields,
+  parseClearedField,
+  parseDate,
+} from './utils';
 import type { ImportTransaction } from './utils';
 
 describe('Import transactions', () => {
@@ -302,6 +308,59 @@ describe('Import transactions', () => {
     it('returns null for unresolved CSV category text', () => {
       expect(
         parseCategoryFields({ category: 'Missing category' }, categories),
+      ).toBeNull();
+    });
+  });
+
+  describe('cleared status', () => {
+    it('reads common cleared and pending words', () => {
+      expect(parseClearedField('Posted')).toBe(true);
+      expect(parseClearedField(' CLEARED ')).toBe(true);
+      expect(parseClearedField('settled')).toBe(true);
+      expect(parseClearedField('Y')).toBe(true);
+      expect(parseClearedField('Pending')).toBe(false);
+      expect(parseClearedField('Not  Cleared')).toBe(false);
+      expect(parseClearedField('authorized')).toBe(false);
+      expect(parseClearedField(0)).toBe(false);
+    });
+
+    it('leaves blank and unknown values to the default', () => {
+      expect(parseClearedField('')).toBeNull();
+      expect(parseClearedField('Reversed')).toBeNull();
+      expect(parseClearedField(undefined)).toBeNull();
+    });
+
+    function rows(values: Array<Record<string, string>>) {
+      return values as unknown as ImportTransaction[];
+    }
+
+    it('finds a status column by name', () => {
+      expect(
+        findClearedField(
+          rows([
+            { Date: '2024-04-05', Status: 'Posted', Amount: '1' },
+            { Date: '2024-04-06', Status: 'Pending', Amount: '0' },
+          ]),
+        ),
+      ).toBe('Status');
+    });
+
+    it('finds an unnamed status column by its values', () => {
+      expect(
+        findClearedField(
+          rows([
+            { '0': '2024-04-05', '1': 'Coffee', '2': 'Posted', '3': '1' },
+            { '0': '2024-04-06', '1': 'Books', '2': 'Pending', '3': '0' },
+          ]),
+        ),
+      ).toBe('2');
+    });
+
+    it('finds nothing without a status column', () => {
+      expect(
+        findClearedField(
+          rows([{ Date: '2024-04-05', Payee: 'Coffee', Amount: '1' }]),
+        ),
       ).toBeNull();
     });
   });

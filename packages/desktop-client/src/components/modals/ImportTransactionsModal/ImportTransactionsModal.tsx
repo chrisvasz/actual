@@ -39,7 +39,9 @@ import {
   applyFieldMappings,
   dateFormats,
   filterByStartDate,
+  findClearedField,
   formatDate,
+  getCleared,
   isDateFormat,
   parseAmountFields,
   parseCategoryFields,
@@ -98,7 +100,11 @@ function getInitialMappings(transactions) {
   }
 
   const transaction = stripCsvImportTransaction(transactions[0]);
-  const fields = Object.entries(transaction);
+  // The cleared status column isn't a candidate for the other fields
+  const clearedField = findClearedField(transactions);
+  const fields = Object.entries(transaction).filter(
+    ([name]) => name !== clearedField,
+  );
 
   function key(entry) {
     return entry ? entry[0] : null;
@@ -154,6 +160,7 @@ function getInitialMappings(transactions) {
     notes: notesField,
     inOut: inOutField,
     category: categoryField,
+    cleared: clearedField,
   };
 }
 
@@ -370,7 +377,7 @@ export function ImportTransactionsModal({
           category: category_id,
           date,
           amount: amountToInteger(amount),
-          cleared: clearOnImport,
+          cleared: getCleared(trans, filetype, clearOnImport),
         });
       }
 
@@ -430,18 +437,23 @@ export function ImportTransactionsModal({
 
         if (filetype === 'csv') {
           if (!preserveImportSettings) {
-            let mappings = prefs[`csv-mappings-${accountId}`];
-            mappings = mappings
-              ? JSON.parse(mappings)
+            const savedMappings = prefs[`csv-mappings-${accountId}`];
+            let mappings = savedMappings
+              ? JSON.parse(savedMappings)
               : getInitialMappings(transactions);
+            // Mappings saved before the cleared column existed
+            if (!('cleared' in mappings)) {
+              mappings = {
+                ...mappings,
+                cleared: findClearedField(transactions as ImportTransaction[]),
+              };
+            }
 
-            // @ts-expect-error - mappings might not have outflow/inflow properties
             setFieldMappings(mappings);
 
             // Set initial split mode based on any saved mapping. In/Out mode
             // reads from the amount column, so it takes precedence.
             const splitMode =
-              // @ts-expect-error - mappings might not have outflow/inflow properties
               !!(mappings.outflow || mappings.inflow) &&
               String(prefs[`csv-in-out-mode-${accountId}`]) !== 'true';
             setSplitMode(splitMode);
@@ -717,7 +729,7 @@ export function ImportTransactionsModal({
         category: category_id,
         date,
         amount: amountToInteger(amount),
-        cleared: clearOnImport,
+        cleared: getCleared(trans, filetype, clearOnImport),
         // CSV notes come from the column mapping, not this option
         notes:
           importNotes || filetype === 'csv' ? finalTransaction.notes : null,
@@ -905,8 +917,10 @@ export function ImportTransactionsModal({
     fieldMappings,
     parseDateFormat,
     reimportDeleted,
+    clearOnImport,
   ]);
 
+  const showCleared = filetype === 'csv';
   const headers: ComponentProps<typeof TableHeader>['headers'] = [
     { name: 'Date', width: 200 },
     { name: 'Payee', width: 'flex' },
@@ -941,6 +955,9 @@ export function ImportTransactionsModal({
       width: 90,
       style: { textAlign: 'right' },
     });
+  }
+  if (showCleared) {
+    headers.push({ name: 'Cleared', width: 90 });
   }
 
   const importCount = transactions.filter(
@@ -1074,6 +1091,7 @@ export function ImportTransactionsModal({
                   inOutMode={inOutMode}
                   hasHeaderRow={hasHeaderRow}
                   reconcile={reconcile}
+                  showCleared={showCleared}
                 />
               )}
 
@@ -1122,6 +1140,8 @@ export function ImportTransactionsModal({
                       categories={categories}
                       onCheckTransaction={onCheckTransaction}
                       reconcile={reconcile}
+                      showCleared={showCleared}
+                      clearOnImport={clearOnImport}
                     />
                   </View>
                 )}
@@ -1193,7 +1213,9 @@ export function ImportTransactionsModal({
                 checked={clearOnImport}
                 onChange={setClearOnImport}
               >
-                Clear transactions on import
+                {showCleared && fieldMappings?.cleared
+                  ? 'Clear transactions with no cleared status'
+                  : 'Clear transactions on import'}
               </CheckboxToggle>
               {filetype !== 'csv' && (
                 <CheckboxToggle

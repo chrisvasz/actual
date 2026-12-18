@@ -164,6 +164,7 @@ export type FieldMapping = {
   category: string | null;
   outflow: string | null;
   inflow: string | null;
+  cleared?: string | null;
 };
 
 export function applyFieldMappings(
@@ -275,6 +276,102 @@ export function parseAmountFields(
       inflow: null,
     };
   }
+}
+
+const clearedValues = new Set([
+  'posted',
+  'cleared',
+  'settled',
+  'complete',
+  'completed',
+  'booked',
+  'c',
+  'x',
+  'y',
+  'yes',
+  'true',
+  '1',
+]);
+
+const unclearedValues = new Set([
+  'pending',
+  'uncleared',
+  'not cleared',
+  'authorized',
+  'authorised',
+  'hold',
+  'on hold',
+  'processing',
+  'p',
+  'n',
+  'no',
+  'false',
+  '0',
+]);
+
+/** Reads a bank's cleared status ("Posted", "Pending", ...) as a boolean.
+ * Returns null for a blank or unrecognized value, so the caller can fall
+ * back to its default. */
+export function parseClearedField(value: unknown): boolean | null {
+  if (typeof value === 'boolean') {
+    return value;
+  }
+  if (typeof value !== 'string' && typeof value !== 'number') {
+    return null;
+  }
+  const normalized = String(value).trim().toLowerCase().replace(/\s+/g, ' ');
+  if (clearedValues.has(normalized)) {
+    return true;
+  }
+  if (unclearedValues.has(normalized)) {
+    return false;
+  }
+  return null;
+}
+
+/** Picks the column that looks like a cleared status: one whose name says
+ * so, or failing that one whose values all read as a cleared status. */
+export function findClearedField(
+  transactions: ImportTransaction[],
+): string | null {
+  if (transactions.length === 0) {
+    return null;
+  }
+  const names = Object.keys(stripCsvImportTransaction(transactions[0]));
+  const sample = transactions.slice(0, 50);
+  const readsAsCleared = (name: string) =>
+    sample.some(trans => parseClearedField(trans[name]) != null) &&
+    sample.every(
+      trans =>
+        parseClearedField(trans[name]) != null ||
+        String(trans[name] ?? '').trim() === '',
+    );
+
+  // A column of 0/1 or y/n only counts when its name says it's a status, so
+  // an unrelated flag column isn't mistaken for one
+  return (
+    names.find(
+      name =>
+        readsAsCleared(name) &&
+        (/status|cleared|pending|posted|state/i.test(name) ||
+          sample.some(trans =>
+            /^[a-z ]{4,}$/i.test(String(trans[name] ?? '')),
+          )),
+    ) ?? null
+  );
+}
+
+/** A CSV row's cleared column wins; anything it doesn't say falls back to
+ * the "clear on import" option. */
+export function getCleared(
+  trans: Partial<ImportTransaction>,
+  fileType: string,
+  clearOnImport: boolean,
+) {
+  if (fileType !== 'csv') {
+    return clearOnImport;
+  }
+  return parseClearedField(trans.cleared) ?? clearOnImport;
 }
 
 export function filterByStartDate(

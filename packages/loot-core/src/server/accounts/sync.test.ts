@@ -542,6 +542,101 @@ describe('Account sync', () => {
     ]);
   });
 
+  test('reconcile takes the date of a cleared row over a pending import', async () => {
+    const { id } = await prepareDatabase();
+    await reconcileTransactions(id, [
+      {
+        date: '2024-04-05',
+        amount: -1850,
+        payee_name: 'Corner Coffee',
+        cleared: false,
+      },
+    ]);
+
+    const { updated } = await reconcileTransactions(id, [
+      {
+        date: '2024-04-07',
+        amount: -1850,
+        payee_name: 'Corner Coffee',
+        cleared: true,
+      },
+    ]);
+
+    expect(updated).toHaveLength(1);
+    expect(getAllTransactions().map(t => [t.date, t.cleared])).toEqual([
+      [20240407, 1],
+    ]);
+  });
+
+  test('reconcile takes the date of a cleared row over a hand-entered transaction', async () => {
+    const { id } = await prepareDatabase();
+    db.insertTransaction({
+      id: 'manual',
+      account: id,
+      amount: -4200,
+      date: '2024-04-05',
+      cleared: false,
+    });
+
+    await reconcileTransactions(id, [
+      {
+        date: '2024-04-07',
+        amount: -4200,
+        payee_name: 'Bookshop',
+        cleared: true,
+      },
+    ]);
+
+    expect(getAllTransactions().map(t => [t.id, t.date, t.cleared])).toEqual([
+      ['manual', 20240407, 1],
+    ]);
+  });
+
+  test('reconcile keeps the date of an already cleared transaction', async () => {
+    const { id } = await prepareDatabase();
+    await reconcileTransactions(id, [
+      { date: '2024-04-05', amount: -1850, payee_name: 'Corner Coffee' },
+    ]);
+
+    await reconcileTransactions(id, [
+      {
+        date: '2024-04-07',
+        amount: -1850,
+        payee_name: 'Corner Coffee',
+        cleared: true,
+      },
+    ]);
+
+    expect(getAllTransactions().map(t => [t.date, t.cleared])).toEqual([
+      [20240405, 1],
+    ]);
+  });
+
+  test('reconcile does not take the date of a pending row', async () => {
+    const { id } = await prepareDatabase();
+    await reconcileTransactions(id, [
+      {
+        date: '2024-04-05',
+        amount: -1850,
+        payee_name: 'Corner Coffee',
+        cleared: false,
+      },
+    ]);
+
+    await reconcileTransactions(id, [
+      {
+        date: '2024-04-06',
+        amount: -1850,
+        payee_name: 'Corner Coffee',
+        cleared: false,
+      },
+    ]);
+
+    expect(getAllTransactions().map(t => [t.date, t.cleared])).toEqual([
+      [20240405, 0],
+    ]);
+  });
+
   test("reconcile does not merge transactions with different 'imported_id' values", async () => {
     const { id } = await prepareDatabase();
 

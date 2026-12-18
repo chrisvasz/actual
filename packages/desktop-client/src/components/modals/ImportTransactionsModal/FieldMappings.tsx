@@ -21,6 +21,7 @@ type FieldMappingsProps = {
   inOutMode: boolean;
   hasHeaderRow: boolean;
   reconcile: boolean;
+  showCleared: boolean;
 };
 
 // Renders a row directly beneath the table header, with a picker for each
@@ -35,6 +36,7 @@ export function FieldMappings({
   inOutMode,
   hasHeaderRow,
   reconcile,
+  showCleared,
 }: FieldMappingsProps) {
   if (transactions.length === 0) {
     return null;
@@ -96,6 +98,9 @@ export function FieldMappings({
         </>
       ) : (
         <MappingCell width={90}>{renderSelect('amount')}</MappingCell>
+      )}
+      {showCleared && (
+        <MappingCell width={90}>{renderSelect('cleared')}</MappingCell>
       )}
     </View>
   );

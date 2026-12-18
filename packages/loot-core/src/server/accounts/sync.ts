@@ -242,6 +242,13 @@ export async function reconcileTransactions(
         imported_payee: trans.imported_payee || null,
         notes: existing.notes || trans.notes || null,
         cleared: existing.cleared || trans.cleared || false,
+        // A pending transaction's date can move when the bank posts it, so
+        // a cleared row takes over the date of the uncleared one it matches,
+        // whether that one was imported or entered by hand.
+        date:
+          !existing.cleared && trans.cleared === true
+            ? trans.date
+            : existing.date,
       };
 
       if (hasFieldsChanged(existing, updates, Object.keys(updates))) {
@@ -257,12 +264,15 @@ export async function reconcileTransactions(
         updatedPreview.push({ transaction: trans, ignored: true });
       }
 
-      if (existing.is_parent && existing.cleared !== updates.cleared) {
+      if (
+        existing.is_parent &&
+        (existing.cleared !== updates.cleared || existing.date !== updates.date)
+      ) {
         const children = db.all<Pick<db.DbViewTransaction, 'id'>>(
           'SELECT id FROM v_transactions WHERE parent_id = ?',
           [existing.id],
         );
-        const childUpdates = { cleared: updates.cleared };
+        const childUpdates = { cleared: updates.cleared, date: updates.date };
 
         for (const child of children) {
           updated.push({ id: child.id, ...childUpdates });
