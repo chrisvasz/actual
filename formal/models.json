@@ -1,0 +1,4 @@
+{
+  "packages/crdt/src/crdt/timestamp.ts": "formal/lean/hlc",
+  "packages/crdt/src/crdt/merkle.ts": "formal/lean/merkle"
+}
