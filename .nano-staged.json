@@ -5,5 +5,5 @@
   ],
   "**/*.{js,mjs,jsx,ts,tsx,md,json,yml,yaml}": "oxfmt --no-error-on-unmatched-pattern",
   "**/*.{js,mjs,jsx,ts,tsx}": "oxlint --fix --type-aware --quiet --no-error-on-unmatched-pattern",
-  "packages/**/*.{js,mjs,jsx,ts,tsx}": "node ./bin/check-formal-models.mts"
+  "packages/**/*": "node ./bin/check-formal-models.mts"
 }

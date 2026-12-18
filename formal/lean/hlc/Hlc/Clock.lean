@@ -36,11 +36,7 @@ theorem recv_ok {cfg : Config} {c m t : Timestamp} {phys : Nat}
     (h : recv cfg c m phys = .ok t) :
     let lNew := max (max c.millis phys) m.millis
     t.millis = lNew ∧
-    t.counter =
-      (if lNew = c.millis ∧ lNew = m.millis then max c.counter m.counter + 1
-       else if lNew = c.millis then c.counter + 1
-       else if lNew = m.millis then m.counter + 1
-       else 0) ∧
+    t.counter = recvCounter c.millis c.counter m.millis m.counter lNew ∧
     t.node = c.node ∧
     lNew - phys ≤ cfg.maxDrift ∧
     t.counter ≤ MAX_COUNTER := by
@@ -53,12 +49,8 @@ theorem recv_ok {cfg : Config} {c m t : Timestamp} {phys : Nat}
     · simp only [hd, ↓reduceIte] at h; cases h
     · simp only [hd, ↓reduceIte] at h
       by_cases ho :
-          (if max (max c.millis phys) m.millis = c.millis ∧
-                max (max c.millis phys) m.millis = m.millis then
-              max c.counter m.counter + 1
-            else if max (max c.millis phys) m.millis = c.millis then c.counter + 1
-            else if max (max c.millis phys) m.millis = m.millis then m.counter + 1
-            else 0) > MAX_COUNTER
+          recvCounter c.millis c.counter m.millis m.counter
+            (max (max c.millis phys) m.millis) > MAX_COUNTER
       · simp only [ho, ↓reduceIte] at h; cases h
       · simp only [ho, ↓reduceIte] at h
         cases h
@@ -74,22 +66,13 @@ theorem send_monotone {cfg : Config} {c t : Timestamp} {phys : Nat}
   unfold Before
   split at hc <;> omega
 
-/-- **recv is strictly monotone in the local clock**. -/
-theorem recv_monotone_clock {cfg : Config} {c m t : Timestamp} {phys : Nat}
-    (h : recv cfg c m phys = .ok t) : Before c t := by
+/-- **recv is strictly monotone**: the result is strictly after the prior
+clock state *and* strictly after the received message's (millis, counter),
+not only `≥` the message. -/
+theorem recv_monotone {cfg : Config} {c m t : Timestamp} {phys : Nat}
+    (h : recv cfg c m phys = .ok t) : Before c t ∧ Before m t := by
   obtain ⟨hm, hc, -, -, -⟩ := recv_ok h
-  unfold Before
-  split at hc
-  · omega
-  · split at hc
-    · omega
-    · split at hc <;> omega
-
-/-- **recv dominates the message**: the result is strictly after the received
-message's (millis, counter), not only `≥`. -/
-theorem recv_monotone_msg {cfg : Config} {c m t : Timestamp} {phys : Nat}
-    (h : recv cfg c m phys = .ok t) : Before m t := by
-  obtain ⟨hm, hc, -, -, -⟩ := recv_ok h
+  unfold recvCounter at hc
   unfold Before
   split at hc
   · omega
@@ -128,11 +111,7 @@ the second check fail whenever the first does, with the same error. -/
 def recvWithoutFirstCheck (cfg : Config) (clock msg : Timestamp) (phys : Nat) :
     Except ClockError Timestamp :=
   let lNew := max (max clock.millis phys) msg.millis
-  let cNew :=
-    if lNew = clock.millis ∧ lNew = msg.millis then max clock.counter msg.counter + 1
-    else if lNew = clock.millis then clock.counter + 1
-    else if lNew = msg.millis then msg.counter + 1
-    else 0
+  let cNew := recvCounter clock.millis clock.counter msg.millis msg.counter lNew
   if lNew - phys > cfg.maxDrift then .error .clockDrift
   else if cNew > MAX_COUNTER then .error .overflow
   else .ok { clock with millis := lNew, counter := cNew }
@@ -174,7 +153,7 @@ theorem step_monotone {cfg : Config} {c t : Timestamp} {e : Event}
     (h : step cfg c e = .ok t) : Before c t ∧ t.node = c.node := by
   cases e with
   | send phys => exact ⟨send_monotone h, send_node h⟩
-  | recv m phys => exact ⟨recv_monotone_clock h, recv_node h⟩
+  | recv m phys => exact ⟨(recv_monotone h).1, recv_node h⟩
 
 /-- Everything a run returns is after the starting clock, carries the
 clock's node id, and the outputs are strictly increasing in the order they

@@ -55,6 +55,17 @@ def send (cfg : Config) (clock : Timestamp) (phys : Nat) :
   -- repack the logical time/counter
   else .ok { clock with millis := lNew, counter := cNew }
 
+/-- The counter rule in `Timestamp.recv`:
+* if all logical clocks are equal, increment the max counter
+* if max = old > message, increment local counter
+* if max = message > old, increment message counter
+* otherwise, clocks are monotonic, reset counter -/
+def recvCounter (lOld cOld lMsg cMsg lNew : Nat) : Nat :=
+  if lNew = lOld ∧ lNew = lMsg then max cOld cMsg + 1
+  else if lNew = lOld then cOld + 1
+  else if lNew = lMsg then cMsg + 1
+  else 0
+
 /-- `Timestamp.recv(msg)`, line by line.
 
 The first drift check is `lMsg - phys > maxDrift`. In JS the difference can be
@@ -73,11 +84,7 @@ def recv (cfg : Config) (clock : Timestamp) (msg : Timestamp) (phys : Nat) :
     let cOld := clock.counter
     -- calculate the next logical time and counter
     let lNew := max (max lOld phys) lMsg
-    let cNew :=
-      if lNew = lOld ∧ lNew = lMsg then max cOld cMsg + 1
-      else if lNew = lOld then cOld + 1
-      else if lNew = lMsg then cMsg + 1
-      else 0
+    let cNew := recvCounter lOld cOld lMsg cMsg lNew
     -- check the result for drift and counter overflow
     if lNew - phys > cfg.maxDrift then .error .clockDrift
     else if cNew > MAX_COUNTER then .error .overflow

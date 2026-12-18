@@ -53,10 +53,9 @@ pad16 node`. `E` is any fixed-width, order-preserving millis rendering (a
 
 - `send_monotone`: if `send` succeeds, the result is strictly after the previous
   clock in (millis, counter) order.
-- `recv_monotone_clock`: if `recv` succeeds, the result is strictly after the
-  previous clock.
-- `recv_monotone_msg`: if `recv` succeeds, the result is strictly after the
-  received message. This is stronger than the `≥` the task asked for.
+- `recv_monotone`: if `recv` succeeds, the result is strictly after both the
+  previous clock and the received message. For the message, this is stronger
+  than the `≥` the task asked for.
 
 ### 2. Uniqueness (`Clock.lean`)
 
