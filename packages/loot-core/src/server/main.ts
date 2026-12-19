@@ -111,9 +111,10 @@ handlers['get-backup-status'] = async function () {
   }
 };
 
-// Calls one of the sync server's /backup/* restore endpoints, turning any
-// failure into an error message the UI can show as-is.
-async function backupRequest<T>(
+// Calls a signed-in endpoint of the sync server (the /backup/* restore steps,
+// payee identification), turning any failure into an error message the UI can
+// show as-is.
+async function syncServerRequest<T>(
   path: string,
   data: Record<string, string> = {},
 ): Promise<{ error: string } | { data: T }> {
@@ -131,24 +132,34 @@ async function backupRequest<T>(
     return { data: result as T };
   } catch (error) {
     if (error instanceof PostError) {
-      return {
-        error:
-          error.reason === 'network-failure'
-            ? 'Could not reach the sync server.'
-            : error.reason,
-      };
+      return { error: describePostError(error.reason) };
     }
     throw error;
   }
 }
 
-handlers['backup-list'] = () => backupRequest('/backup/list');
+function describePostError(reason: string) {
+  switch (reason) {
+    case 'network-failure':
+      return 'Could not reach the sync server.';
+    case 'token-expired':
+    case 'unauthorized':
+      return 'Your sync server sign-in has expired. Sign in again.';
+    default:
+      return reason;
+  }
+}
+
+handlers['backup-list'] = () => syncServerRequest('/backup/list');
 
 handlers['backup-list-budgets'] = ({ backup }) =>
-  backupRequest('/backup/budgets', { backup });
+  syncServerRequest('/backup/budgets', { backup });
 
 handlers['backup-restore-budget'] = ({ backup, fileId }) =>
-  backupRequest('/backup/restore', { backup, fileId });
+  syncServerRequest('/backup/restore', { backup, fileId });
+
+handlers['identify-imported-payee'] = ({ importedPayee }) =>
+  syncServerRequest('/payees/identify', { importedPayee });
 
 handlers['get-server-url'] = async function () {
   return getServer() && getServer().BASE_SERVER;

@@ -59,6 +59,7 @@
   "dependencies": {
     "@actual-app/crdt": "workspace:*",
     "@actual-app/web": "workspace:*",
+    "@anthropic-ai/sdk": "^1.21.0",
     "argon2": "^0.44.0",
     "bcrypt": "^6.0.0",
     "better-sqlite3": "^13.0.3",

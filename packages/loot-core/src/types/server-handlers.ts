@@ -27,6 +27,13 @@ export type BackupBudget = {
   isDeleted: boolean;
 };
 
+// Mirrors PayeeCandidate in the sync server's
+// src/payees/identify-payee.ts.
+export type PayeeCandidate = {
+  name: string;
+  summary: string;
+};
+
 export type ServerHandlers = {
   undo: () => Promise<void>;
   redo: () => Promise<void>;
@@ -55,6 +62,10 @@ export type ServerHandlers = {
     backup: string;
     fileId: string;
   }) => Promise<{ error: string } | { data: { fileId: string; name: string } }>;
+
+  'identify-imported-payee': (arg: {
+    importedPayee: string;
+  }) => Promise<{ error: string } | { data: PayeeCandidate[] }>;
 
   'get-backup-status': () => Promise<
     | { error: 'no-server' | 'not-logged-in' | 'network-failure' }

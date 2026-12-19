@@ -19,7 +19,8 @@ export type SerializedTransaction = Omit<TransactionEntity, 'date'> & {
 };
 
 export type TransactionEditFunction = (
-  id: TransactionEntity['id'],
+  // null stops editing
+  id: TransactionEntity['id'] | null,
   name: string,
 ) => void;
 

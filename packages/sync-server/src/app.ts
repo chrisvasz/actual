@@ -2,6 +2,7 @@ import fs, { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { APIError } from '@anthropic-ai/sdk';
 import cors from 'cors';
 import createDebug from 'debug';
 import express from 'express';
@@ -12,6 +13,10 @@ import * as syncApp from './app-sync';
 import { createDriveBackup, describeError } from './backup/drive-backup';
 import { createDriveRestore, RestoreError } from './backup/drive-restore';
 import { config } from './load-config';
+import {
+  createPayeeIdentifier,
+  IdentifyPayeeError,
+} from './payees/identify-payee';
 import { validateSession } from './util/validate-user';
 
 const debugSensitive = createDebug('actual-sensitive:server');
@@ -164,6 +169,35 @@ app.post('/backup/restore', (req, res) =>
     ),
   ),
 );
+
+const payeeIdentifier = createPayeeIdentifier();
+
+app.post('/payees/identify', async (req, res) => {
+  const session = validateSession(req, res);
+  if (!session) {
+    return;
+  }
+  try {
+    const candidates = await payeeIdentifier.identify(
+      String(req.body?.importedPayee ?? ''),
+    );
+    res.send({ status: 'ok', data: candidates });
+  } catch (error) {
+    if (error instanceof IdentifyPayeeError) {
+      res.status(400).send({ status: 'error', reason: error.message });
+      return;
+    }
+    console.log('[identify-payee] failed:', error);
+    // Not 500: the client's post helper drops the reason for a 500.
+    res.status(502).send({
+      status: 'error',
+      reason:
+        error instanceof APIError && error.status
+          ? `Claude returned an error (${error.status}): ${error.message}`
+          : 'Could not reach Claude to identify the payee.',
+    });
+  }
+});
 
 app.get('/health', (_req, res) => {
   res.status(200).json({ status: 'UP' });
