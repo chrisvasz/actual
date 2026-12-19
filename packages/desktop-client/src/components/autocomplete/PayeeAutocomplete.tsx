@@ -23,7 +23,9 @@ import { byLengthAsc, byStartAsc, Fzf } from 'fzf';
 
 import { useAccounts } from '#hooks/useAccounts';
 import { usePayees } from '#hooks/usePayees';
+import { pushModal } from '#modals/modalsSlice';
 import { getActivePayees, useCreatePayee } from '#payees';
+import { useDispatch } from '#redux';
 
 import { Autocomplete, AutocompleteFooter } from './Autocomplete';
 import { ItemHeader } from './ItemHeader';
@@ -269,6 +271,12 @@ export type PayeeAutocompleteProps = ComponentProps<
   payees?: PayeeEntity[];
   /** The raw payee name from the bank import, shown in the footer for reference. */
   importedPayee?: string;
+  /**
+   * Sets the payee picked in the Identify payee dialog, which is offered only
+   * when this is given. The dialog outlives this autocomplete, so this must
+   * not depend on it staying open.
+   */
+  onSelectIdentifiedPayee?: (payeeId: PayeeEntity['id']) => void;
 };
 
 export function PayeeAutocomplete({
@@ -290,8 +298,10 @@ export function PayeeAutocomplete({
   accounts,
   payees,
   importedPayee,
+  onSelectIdentifiedPayee,
   ...props
 }: PayeeAutocompleteProps) {
+  const dispatch = useDispatch();
   const retrievedPayees = usePayees();
   if (!payees) {
     payees = retrievedPayees;
@@ -480,6 +490,21 @@ export function PayeeAutocomplete({
                 <ImportedPayeeFooterItem
                   importedPayee={importedPayee}
                   hasButtonsAbove={showMakeTransfer || showManagePayees}
+                  onIdentify={
+                    onSelectIdentifiedPayee &&
+                    (() =>
+                      dispatch(
+                        pushModal({
+                          modal: {
+                            name: 'identify-payee',
+                            options: {
+                              importedPayee,
+                              onSelect: onSelectIdentifiedPayee,
+                            },
+                          },
+                        }),
+                      ))
+                  }
                 />
               )}
             </AutocompleteFooter>
@@ -494,11 +519,13 @@ export function PayeeAutocomplete({
 type ImportedPayeeFooterItemProps = {
   importedPayee: string;
   hasButtonsAbove: boolean;
+  onIdentify?: () => void;
 };
 
 function ImportedPayeeFooterItem({
   importedPayee,
   hasButtonsAbove,
+  onIdentify,
 }: ImportedPayeeFooterItemProps) {
   return (
     <View
@@ -508,14 +535,36 @@ function ImportedPayeeFooterItem({
         lineHeight: 1.3,
       }}
     >
-      <Text
+      <View
         style={{
-          fontSize: 11,
-          color: theme.menuAutoCompleteTextHeader,
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          alignItems: 'center',
         }}
       >
-        Imported payee
-      </Text>
+        <Text
+          style={{
+            fontSize: 11,
+            color: theme.menuAutoCompleteTextHeader,
+          }}
+        >
+          Imported payee
+        </Text>
+        {onIdentify && (
+          <Button
+            variant="bare"
+            style={{
+              fontSize: 11,
+              padding: '0 4px',
+              color: theme.menuAutoCompleteText,
+              textDecoration: 'underline',
+            }}
+            onPress={onIdentify}
+          >
+            Identify
+          </Button>
+        )}
+      </View>
       <Text
         style={{
           fontSize: 12,

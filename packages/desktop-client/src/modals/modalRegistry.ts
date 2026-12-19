@@ -12,6 +12,7 @@ import { EditFieldModal } from '#components/modals/EditFieldModal';
 import { EditPolicyModal } from '#components/modals/EditPolicyModal';
 import { EditRuleModal } from '#components/modals/EditRuleModal';
 import { FixEncryptionKeyModal } from '#components/modals/FixEncryptionKeyModal';
+import { IdentifyPayeeModal } from '#components/modals/IdentifyPayeeModal';
 import { ImportTransactionsModal } from '#components/modals/ImportTransactionsModal/ImportTransactionsModal';
 import { KeyboardShortcutModal } from '#components/modals/KeyboardShortcutModal';
 import { LoadBackupModal } from '#components/modals/LoadBackupModal';
@@ -53,6 +54,7 @@ export const modalComponents = {
   'edit-policy': EditPolicyModal,
   'edit-rule': EditRuleModal,
   'fix-encryption-key': FixEncryptionKeyModal,
+  'identify-payee': IdentifyPayeeModal,
   'import-actual': ImportActualModal,
   'import-transactions': ImportTransactionsModal,
   'keyboard-shortcuts': KeyboardShortcutModal,

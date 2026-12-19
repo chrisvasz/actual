@@ -698,6 +698,13 @@ function PayeeCell({
   onNavigateToTransferAccount,
   onNavigateToSchedule,
 }: PayeeCellProps) {
+  // The editor's own onUpdate shadows this one below. The Identify payee
+  // dialog sets the payee from outside the editor, so the editor is closed
+  // too: it would otherwise come back showing the old payee.
+  const setPayee = (payeeId: PayeeEntity['id']) => {
+    onUpdate('payee', payeeId);
+    onEdit(null, 'payee');
+  };
   const isCreatingPayee = useRef(false);
 
   const dispatch = useDispatch();
@@ -852,6 +859,7 @@ function PayeeCell({
           }}
           showManagePayees
           importedPayee={importedPayee}
+          onSelectIdentifiedPayee={setPayee}
           clearOnBlur={false}
           focused
           onUpdate={(_, value) => onUpdate?.(value)}
@@ -1003,7 +1011,7 @@ type TransactionProps = {
     subTxs: TransactionEntity[] | null,
     name: string,
   ) => void;
-  onEdit: (id: TransactionEntity['id'], field: string) => void;
+  onEdit: (id: TransactionEntity['id'] | null, field: string) => void;
   onDelete: (id: TransactionEntity['id']) => void;
   onBatchDelete?: (ids: TransactionEntity['id'][]) => void;
   onBatchDuplicate?: (ids: TransactionEntity['id'][]) => void;
@@ -2660,7 +2668,7 @@ type NewTransactionProps = {
   onCreatePayee: (name: string) => Promise<null | PayeeEntity['id']>;
   onDelete: (id: TransactionEntity['id']) => void;
   onDistributeRemainder: (id: TransactionEntity['id']) => void;
-  onEdit: (id: TransactionEntity['id'], field: string) => void;
+  onEdit: (id: TransactionEntity['id'] | null, field: string) => void;
   onManagePayees: (id: PayeeEntity['id'] | undefined) => void;
   onNavigateToSchedule: (id: ScheduleEntity['id']) => void;
   onNavigateToTransferAccount: NavigateToTransferAccount;

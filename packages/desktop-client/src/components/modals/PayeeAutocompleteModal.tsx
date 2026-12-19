@@ -53,6 +53,10 @@ export function PayeeAutocompleteModal({
           showManagePayees
           showMakeTransfer
           importedPayee={importedPayee}
+          onSelectIdentifiedPayee={payeeId => {
+            onSelect(payeeId);
+            state.close();
+          }}
           {...defaultAutocompleteProps}
           onSelect={onSelect}
           value={null}
