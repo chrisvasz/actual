@@ -4,7 +4,11 @@ import { File } from '#app-sync/services/files-service';
 import { isValidFileId, isValidGroupId } from '#util/paths';
 import type { FileId, GroupId } from '#util/paths';
 
-import { validateSyncedFile, validateUploadedFile } from './validation';
+import {
+  isCanonicalTimestamp,
+  validateSyncedFile,
+  validateUploadedFile,
+} from './validation';
 
 function toFileId(id: string): FileId {
   if (!isValidFileId(id)) {
@@ -122,5 +126,35 @@ describe('validateUploadedFile', () => {
     const file = createFile({ encryptKeyId: KEY_ID });
 
     expect(validateUploadedFile(GROUP_ID, KEY_ID, file)).toBeNull();
+  });
+});
+
+describe('isCanonicalTimestamp', () => {
+  const millis = '2026-12-18T10:00:00.000Z';
+
+  it('accepts a timestamp in the form toString() produces', () => {
+    expect(isCanonicalTimestamp(`${millis}-0000-0123456789abcdef`)).toBe(true);
+    expect(isCanonicalTimestamp(`${millis}-00FF-0123456789abcdef`)).toBe(true);
+  });
+
+  it('rejects spellings that parse to the same timestamp', () => {
+    // short node id
+    expect(isCanonicalTimestamp(`${millis}-0000-abc`)).toBe(false);
+    // unpadded counter
+    expect(isCanonicalTimestamp(`${millis}-1-0123456789abcdef`)).toBe(false);
+    // lowercase counter
+    expect(isCanonicalTimestamp(`${millis}-00ff-0123456789abcdef`)).toBe(false);
+    // date without milliseconds
+    expect(
+      isCanonicalTimestamp('2026-12-18T10:00:00Z-0000-0123456789abcdef'),
+    ).toBe(false);
+  });
+
+  it('rejects strings that do not parse', () => {
+    expect(isCanonicalTimestamp('')).toBe(false);
+    expect(isCanonicalTimestamp('not-a-timestamp')).toBe(false);
+    expect(isCanonicalTimestamp(`${millis}-10000-0123456789abcdef`)).toBe(
+      false,
+    );
   });
 });

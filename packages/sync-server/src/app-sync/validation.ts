@@ -1,3 +1,5 @@
+import { Timestamp } from '@actual-app/crdt';
+
 import type { File } from '#app-sync/services/files-service';
 
 // This is a version representing the internal format of sync
@@ -95,4 +97,15 @@ const validateUploadedFile = (
   return null;
 };
 
-export { validateSyncedFile, validateUploadedFile };
+// Messages are stored and ordered by their raw timestamp string, but the
+// merkle trie hashes the parsed timestamp. `Timestamp.parse` accepts
+// spellings `toString()` never produces (short node ids, unpadded or
+// lowercase counters, other ISO date forms), so a non-canonical string
+// could be stored twice for one timestamp, XOR-cancelling it out of the
+// trie, or sort out of order. Only accept strings that round-trip.
+const isCanonicalTimestamp = (timestamp: string): boolean => {
+  const parsed = Timestamp.parse(timestamp);
+  return parsed !== null && parsed.toString() === timestamp;
+};
+
+export { isCanonicalTimestamp, validateSyncedFile, validateUploadedFile };

@@ -22,6 +22,7 @@ import {
   FileUpdate,
 } from './app-sync/services/files-service';
 import {
+  isCanonicalTimestamp,
   validateSyncedFile,
   validateUploadedFile,
 } from './app-sync/validation';
@@ -136,6 +137,15 @@ app.post('/sync', async (req, res): Promise<void> => {
   if (!since) {
     res.status(422).send({
       details: 'since-required',
+      reason: 'unprocessable-entity',
+      status: 'error',
+    });
+    return;
+  }
+
+  if (messages.some(msg => !isCanonicalTimestamp(msg.timestamp))) {
+    res.status(422).send({
+      details: 'invalid-timestamp',
       reason: 'unprocessable-entity',
       status: 'error',
     });
