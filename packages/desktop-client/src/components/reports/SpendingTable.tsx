@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import { Button } from '@actual-app/components/button';
 import { SvgCheveronRight } from '@actual-app/components/icons/v1';
 import type { CSSProperties } from '@actual-app/components/styles';
@@ -7,12 +9,14 @@ import { View } from '@actual-app/components/view';
 
 import { FinancialText } from '#components/FinancialText';
 import { useFormat } from '#hooks/useFormat';
+import { useNavigate } from '#hooks/useNavigate';
 
 import { ColorSwatch } from './ColorSwatch';
 import { Sparkline, SPARKLINE_WIDTH } from './Sparkline';
 import type { SpendingGroup, SpendingItem } from './spending';
 import { SpendingBar } from './SpendingBar';
 import { percent } from './SpendingDonut';
+import type { SpendingLink } from './spendingLinks';
 
 type SpendingTableProps = {
   groupBy: 'category' | 'payee';
@@ -33,6 +37,11 @@ type SpendingTableProps = {
   /** How many more rows showing more would add */
   nextCount: number;
   onShowMore: () => void;
+  /**
+   * Where a row's transactions are: a group's, or one of its children's;
+   * null for a row without a link
+   */
+  linkOf: (groupId: string, childId: string | null) => SpendingLink | null;
 };
 
 const COLUMNS = `minmax(0, 1fr) ${SPARKLINE_WIDTH}px minmax(96px, 0.9fr) 92px`;
@@ -58,8 +67,13 @@ export function SpendingTable({
   more,
   nextCount,
   onShowMore,
+  linkOf,
 }: SpendingTableProps) {
   const format = useFormat();
+  const navigate = useNavigate();
+  // The row whose amount the pointer is over, lit up from end to end so
+  // the amount reads with its name across a wide table
+  const [linkHovered, setLinkHovered] = useState<string | null>(null);
   const largest = Math.max(0, ...groups.map(group => group.amount));
   const childNoun = groupBy === 'payee' ? 'category' : 'payee';
   const childNouns = groupBy === 'payee' ? 'categories' : 'payees';
@@ -74,8 +88,21 @@ export function SpendingTable({
       color,
       isFocused,
       isChild = false,
-    }: { color: string; isFocused: boolean; isChild?: boolean },
+      link = null,
+      rowKey,
+    }: {
+      color: string;
+      isFocused: boolean;
+      isChild?: boolean;
+      link?: SpendingLink | null;
+      rowKey?: string;
+    },
   ) {
+    const amountStyle: CSSProperties = {
+      textAlign: 'right',
+      fontWeight: isChild ? 400 : 500,
+      color: isChild ? theme.pageTextLight : theme.tableText,
+    };
     return (
       <>
         <View role="cell">
@@ -111,16 +138,36 @@ export function SpendingTable({
             </>
           )}
         </View>
-        <FinancialText
-          role="cell"
-          style={{
-            textAlign: 'right',
-            fontWeight: isChild ? 400 : 500,
-            color: isChild ? theme.pageTextLight : theme.tableText,
-          }}
-        >
-          {format(item.amount, 'financial')}
-        </FinancialText>
+        {link ? (
+          <View role="cell" style={{ alignItems: 'flex-end' }}>
+            <Button
+              variant="bare"
+              aria-label={`Show transactions for ${item.name}`}
+              onPress={() =>
+                navigate(link.path, {
+                  state: { filterConditions: link.filterConditions },
+                })
+              }
+              onHoverChange={isHovering =>
+                setLinkHovered(isHovering ? (rowKey ?? null) : null)
+              }
+              style={{
+                ...amountStyle,
+                padding: '2px 4px',
+                marginRight: -4,
+                backgroundColor: 'transparent',
+                textDecoration:
+                  linkHovered === rowKey ? 'underline' : undefined,
+              }}
+            >
+              <FinancialText>{format(item.amount, 'financial')}</FinancialText>
+            </Button>
+          </View>
+        ) : (
+          <FinancialText role="cell" style={amountStyle}>
+            {format(item.amount, 'financial')}
+          </FinancialText>
+        )}
       </>
     );
   }
@@ -179,7 +226,13 @@ export function SpendingTable({
                 transition: 'background-color 120ms',
               }}
             >
-              <View role="row" style={rowStyle}>
+              <View
+                role="row"
+                style={{
+                  ...rowStyle,
+                  ...(linkHovered === group.id && linkHoveredStyle),
+                }}
+              >
                 <View role="rowheader" style={{ minWidth: 0 }}>
                   <Button
                     variant="bare"
@@ -225,7 +278,7 @@ export function SpendingTable({
                         flexShrink: 0,
                         whiteSpace: 'nowrap',
                         fontSize: 12,
-                        color: theme.pageTextSubdued,
+                        color: theme.pageTextLight,
                       }}
                     >
                       {group.children.length}{' '}
@@ -233,7 +286,12 @@ export function SpendingTable({
                     </Text>
                   </Button>
                 </View>
-                {cells(group, { color, isFocused })}
+                {cells(group, {
+                  color,
+                  isFocused,
+                  link: linkOf(group.id, null),
+                  rowKey: group.id,
+                })}
               </View>
 
               {isOpen &&
@@ -241,7 +299,13 @@ export function SpendingTable({
                   <View
                     key={child.id}
                     role="row"
-                    style={{ ...rowStyle, padding: '3px 8px', fontSize: 12 }}
+                    style={{
+                      ...rowStyle,
+                      padding: '3px 8px',
+                      fontSize: 12,
+                      ...(linkHovered === `${group.id}/${child.id}` &&
+                        linkHoveredStyle),
+                    }}
                   >
                     <Text
                       role="rowheader"
@@ -253,7 +317,13 @@ export function SpendingTable({
                     >
                       {child.name}
                     </Text>
-                    {cells(child, { color, isFocused, isChild: true })}
+                    {cells(child, {
+                      color,
+                      isFocused,
+                      isChild: true,
+                      link: linkOf(group.id, child.id),
+                      rowKey: `${group.id}/${child.id}`,
+                    })}
                   </View>
                 ))}
               {isOpen && <View style={{ height: 6 }} />}
@@ -358,6 +428,11 @@ const rowStyle: CSSProperties = {
   columnGap: 16,
   alignItems: 'center',
   padding: '5px 8px',
+};
+
+// A faint tint, enough to tie the amount to its name and no more
+const linkHoveredStyle: CSSProperties = {
+  backgroundColor: `color-mix(in srgb, ${theme.tableRowBackgroundHighlight} 35%, transparent)`,
 };
 
 const ellipsis: CSSProperties = {

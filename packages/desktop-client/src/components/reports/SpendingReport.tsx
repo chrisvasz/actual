@@ -29,6 +29,7 @@ import {
 import { SpendingDonut } from './SpendingDonut';
 import type { DonutSlice } from './SpendingDonut';
 import { PAYCHECK_ID } from './spendingFlows';
+import { spendingLink } from './spendingLinks';
 import { SpendingTable } from './SpendingTable';
 import { useSpendingFlows, useSpendingSettings } from './useSpendingFlows';
 
@@ -67,7 +68,7 @@ type SpendingReportProps = {
 export function SpendingReport({ earliestMonth }: SpendingReportProps) {
   const payees = usePayees();
   const { grouped: categoryGroups } = useCategories();
-  const { givingGroups } = useSpendingSettings();
+  const { givingGroups, taxPayees } = useSpendingSettings();
   const [storedExcluded, setExcluded] = useLocalPref(
     'reports.spending.excluded',
   );
@@ -113,6 +114,27 @@ export function SpendingReport({ earliestMonth }: SpendingReportProps) {
   const lines = flows.spending.filter(
     line => line.category !== PAYCHECK_ID && !excludedIds.has(line.category),
   );
+
+  // What a payee's spending leaves out: the categories that aren't spending
+  const notCounted = [
+    ...categoryGroups
+      .filter(group => group.is_income || givingGroups.has(group.id))
+      .flatMap(group => (group.categories ?? []).map(category => category.id)),
+    ...excludedIds,
+  ];
+
+  function linkOf(groupId: string, childId: string | null) {
+    const [category, payee] =
+      groupBy === 'payee' ? [childId, groupId] : [groupId, childId];
+    return spendingLink({
+      category,
+      payee,
+      firstMonth,
+      lastMonth,
+      notCounted,
+      taxPayees: [...taxPayees],
+    });
+  }
 
   const [shownCount, setShownCount] = useState(FIRST_PAGE);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
@@ -371,6 +393,7 @@ export function SpendingReport({ earliestMonth }: SpendingReportProps) {
               more={more}
               nextCount={Math.min(NEXT_PAGE, hiddenGroups.length)}
               onShowMore={() => setShownCount(shownCount + NEXT_PAGE)}
+              linkOf={linkOf}
             />
             <View
               style={{
