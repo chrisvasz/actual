@@ -20,6 +20,8 @@ type ChecklistItem = {
   note?: ReactNode;
   /** Shown but can't be toggled here, like a choice made elsewhere */
   disabled?: boolean;
+  /** Set in under the item above it, like a category under its group */
+  indent?: boolean;
 };
 
 type ChecklistPickerProps = {
@@ -37,6 +39,11 @@ type ChecklistPickerProps = {
    * with a button to uncheck it, so picks aren't lost far down the list.
    */
   searchLabel?: string;
+  /**
+   * What the picked list above shows, when it's fewer than are checked, like
+   * a group without each of its categories; all that's checked by default
+   */
+  picked?: ReadonlySet<string>;
 };
 
 /** A button opening a list of checkboxes, for picking what a report counts. */
@@ -48,6 +55,7 @@ export function ChecklistPicker({
   checked,
   onToggle,
   searchLabel,
+  picked: pickedIds = checked,
 }: ChecklistPickerProps) {
   const [search, setSearch] = useState('');
   const needle = search.trim().toLowerCase();
@@ -55,7 +63,7 @@ export function ChecklistPicker({
     ? items.filter(item => item.name.toLowerCase().includes(needle))
     : items;
   const picked = searchLabel
-    ? items.filter(item => checked.has(item.id) && !item.disabled)
+    ? items.filter(item => pickedIds.has(item.id) && !item.disabled)
     : [];
 
   return (
@@ -140,6 +148,7 @@ export function ChecklistPicker({
                     alignItems: 'center',
                     gap: 12,
                     fontSize: 13,
+                    paddingLeft: item.indent ? 21 : 0,
                     cursor: item.disabled ? 'default' : 'pointer',
                     color: item.disabled ? theme.pageTextLight : undefined,
                   }}

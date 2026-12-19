@@ -11,10 +11,9 @@ import { useCategories } from '#hooks/useCategories';
 import { useLocalPref } from '#hooks/useLocalPref';
 import { usePayees } from '#hooks/usePayees';
 
-import { countedMonths, previousMonths } from './expenses';
-import { PercentChange } from './PercentChange';
+import { ChecklistPicker } from './ChecklistPicker';
+import { countedMonths } from './expenses';
 import { ReportField } from './ReportField';
-import { ReportLink } from './ReportLink';
 import {
   formatMonthSpan,
   formatReportRange,
@@ -22,11 +21,16 @@ import {
   resolveReportRange,
 } from './reportRange';
 import { ReportRangePicker } from './ReportRangePicker';
-import { computeSpending } from './spending';
+import {
+  computeSpending,
+  excludedCategories,
+  toggleExcluded,
+} from './spending';
 import { SpendingDonut } from './SpendingDonut';
 import type { DonutSlice } from './SpendingDonut';
+import { PAYCHECK_ID } from './spendingFlows';
 import { SpendingTable } from './SpendingTable';
-import { useSpendingFlows } from './useSpendingFlows';
+import { useSpendingFlows, useSpendingSettings } from './useSpendingFlows';
 
 const HUES = [
   theme.chartQual1,
@@ -51,22 +55,45 @@ const REST_ID = 'rest';
 type SpendingReportProps = {
   /** The month of the first on-budget transaction, or null without any */
   earliestMonth: string | null;
-  /** Shows the Income split report, whose settings shape spending */
-  onOpenIncomeSplit: () => void;
 };
 
 /**
  * What the spending was made of over a range of months, by category with
  * each category's payees, or by payee with each payee's categories: a ring
  * of the largest beside a table of all of them. Spending is counted as on
- * every report, so its total is Income split's spending.
+ * every report, but on budget only: without paycheck deductions, and
+ * without the categories and groups left out here.
  */
-export function SpendingReport({
-  earliestMonth,
-  onOpenIncomeSplit,
-}: SpendingReportProps) {
+export function SpendingReport({ earliestMonth }: SpendingReportProps) {
   const payees = usePayees();
   const { grouped: categoryGroups } = useCategories();
+  const { givingGroups } = useSpendingSettings();
+  const [storedExcluded, setExcluded] = useLocalPref(
+    'reports.spending.excluded',
+  );
+  const excluded = new Set(
+    Array.isArray(storedExcluded)
+      ? storedExcluded.filter((id): id is string => typeof id === 'string')
+      : [],
+  );
+  const excludedIds = excludedCategories(categoryGroups, excluded);
+  // Groups that count as spending, each followed by its categories
+  const spendingGroups = categoryGroups.filter(
+    group => !group.is_income && !givingGroups.has(group.id),
+  );
+  const excludeItems = spendingGroups.flatMap(group => [
+    { id: group.id, name: group.name, indent: false },
+    ...(group.categories ?? []).map(category => ({
+      id: category.id,
+      name: category.name,
+      indent: true,
+    })),
+  ]);
+  const shownExcluded = new Set(
+    excludeItems
+      .filter(item => excluded.has(item.id) || excludedIds.has(item.id))
+      .map(item => item.id),
+  );
 
   const [storedGroupBy, setGroupBy] = useLocalPref('reports.spending.groupBy');
   const groupBy = storedGroupBy === 'payee' ? 'payee' : 'category';
@@ -78,11 +105,14 @@ export function SpendingReport({
   const { start, end } = resolveReportRange(range, lastComplete, earliestMonth);
   // Complete months only, as on the other reports
   const months = countedMonths(start, end, currentMonth, earliestMonth);
-  const previous = previousMonths(months, earliestMonth);
   const firstMonth = months[0] ?? lastComplete;
   const lastMonth = months[months.length - 1] ?? lastComplete;
 
-  const flows = useSpendingFlows(previous?.[0] ?? firstMonth, lastMonth);
+  const flows = useSpendingFlows(firstMonth, lastMonth);
+  // On-budget spending only: paycheck deductions happen off budget
+  const lines = flows.spending.filter(
+    line => line.category !== PAYCHECK_ID && !excludedIds.has(line.category),
+  );
 
   const [shownCount, setShownCount] = useState(FIRST_PAGE);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
@@ -91,7 +121,7 @@ export function SpendingReport({
 
   const spending = computeSpending({
     months,
-    lines: flows.spending,
+    lines,
     categoryGroups,
     payeeNames: new Map(payees.map(payee => [payee.id, payee.name])),
   });
@@ -100,16 +130,6 @@ export function SpendingReport({
     history: totalHistory,
     groups,
   } = groupBy === 'payee' ? spending.byPayee : spending.byCategory;
-  const previousMonthSet = new Set(previous ?? []);
-  const previousTotal = previous
-    ? flows.spending
-        .filter(line => previousMonthSet.has(line.month))
-        .reduce((sum, line) => sum + line.amount, 0)
-    : null;
-  const change =
-    previousTotal != null && previousTotal > 0 && total > 0
-      ? (total - previousTotal) / previousTotal
-      : null;
   const shownGroups = groups.slice(0, shownCount);
   const hiddenGroups = groups.slice(shownCount);
   const noun = groupBy === 'payee' ? 'payees' : 'categories';
@@ -161,6 +181,27 @@ export function SpendingReport({
     setHoveredId(null);
   }
 
+  function excludeSummary() {
+    const groupCount = spendingGroups.filter(g => excluded.has(g.id)).length;
+    const categoryCount = excludeItems.filter(
+      item => item.indent && excluded.has(item.id),
+    ).length;
+    if (groupCount + categoryCount === 0) {
+      return 'None';
+    }
+    if (groupCount + categoryCount === 1) {
+      return excludeItems.find(item => excluded.has(item.id))?.name ?? 'None';
+    }
+    return [
+      groupCount > 0 &&
+        `${groupCount} ${groupCount === 1 ? 'group' : 'groups'}`,
+      categoryCount > 0 &&
+        `${categoryCount} ${categoryCount === 1 ? 'category' : 'categories'}`,
+    ]
+      .filter(Boolean)
+      .join(', ');
+  }
+
   function toggleGroup(id: string) {
     const next = new Set(expanded);
     if (next.delete(id)) {
@@ -193,11 +234,11 @@ export function SpendingReport({
           flexDirection: 'row',
           flexWrap: 'wrap',
           justifyContent: 'space-between',
-          alignItems: 'flex-end',
+          alignItems: 'flex-start',
           gap: 16,
         }}
       >
-        <View style={{ gap: 4 }}>
+        <View style={{ flex: '1 1 260px', minWidth: 0, gap: 8 }}>
           <Text
             style={{
               fontSize: 13,
@@ -205,18 +246,7 @@ export function SpendingReport({
               color: theme.tableHeaderText,
             }}
           >
-            Spending
-          </Text>
-          <Text style={{ fontSize: 12, color: theme.pageTextLight }}>
-            {change != null && previous && (
-              <>
-                <PercentChange change={change} isGood={change < 0} /> vs. prev{' '}
-                {previous.length === 1 ? 'month' : `${previous.length} months`}{' '}
-                ·{' '}
-              </>
-            )}
-            Leaves out taxes, giving and saving, as set on{' '}
-            <ReportLink onPress={onOpenIncomeSplit}>Income split</ReportLink>
+            Budget spending
           </Text>
           <View
             role="group"
@@ -251,10 +281,25 @@ export function SpendingReport({
           style={{
             flexDirection: 'row',
             flexWrap: 'wrap',
-            alignItems: 'flex-end',
+            alignItems: 'flex-start',
             gap: 12,
+            flexShrink: 0,
           }}
         >
+          <ReportField label="Leave out" htmlFor="spending-excluded">
+            <ChecklistPicker
+              id="spending-excluded"
+              summary={excludeSummary()}
+              description="Groups and categories to leave out of this report. Leaving out a group leaves out all its categories."
+              items={excludeItems}
+              checked={shownExcluded}
+              picked={excluded}
+              onToggle={id =>
+                setExcluded(toggleExcluded(categoryGroups, excluded, id))
+              }
+              searchLabel="Search categories"
+            />
+          </ReportField>
           <ReportField label="Range" htmlFor="spending-range">
             <ReportRangePicker
               label={formatReportRange(range, start, end)}

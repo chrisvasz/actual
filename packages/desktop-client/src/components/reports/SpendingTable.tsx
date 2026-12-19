@@ -162,7 +162,15 @@ export function SpendingTable({
               key={group.id}
               role="rowgroup"
               onMouseEnter={() => onHover(group.id)}
+              // The whole highlighted block opens and closes it; the button
+              // in it is for the keyboard and screen readers
+              onClick={event => {
+                if (!isOnButton(event.target)) {
+                  onToggle(group.id);
+                }
+              }}
               style={{
+                cursor: 'pointer',
                 borderBottom: `1px solid ${theme.tableBorder}`,
                 backgroundColor:
                   isFocused || isOpen
@@ -258,7 +266,13 @@ export function SpendingTable({
             role="row"
             data-testid="spending-more"
             onMouseEnter={() => onHover(more.id)}
+            onClick={event => {
+              if (!isOnButton(event.target)) {
+                onShowMore();
+              }
+            }}
             style={{
+              cursor: 'pointer',
               ...rowStyle,
               borderBottom: `1px solid ${theme.tableBorder}`,
               backgroundColor:
@@ -331,6 +345,11 @@ export function SpendingTable({
       </View>
     </View>
   );
+}
+
+/** Whether a click landed on a button, which handles it itself */
+function isOnButton(target: EventTarget) {
+  return target instanceof Element && target.closest('button') != null;
 }
 
 const rowStyle: CSSProperties = {

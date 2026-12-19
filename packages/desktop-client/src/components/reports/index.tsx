@@ -80,12 +80,7 @@ export function Reports() {
         onOpenIncomeSplit={() => scrollToReport('income-split')}
       />
     ),
-    spending: (
-      <SpendingReport
-        earliestMonth={earliestBudgetMonth}
-        onOpenIncomeSplit={() => scrollToReport('income-split')}
-      />
-    ),
+    spending: <SpendingReport earliestMonth={earliestBudgetMonth} />,
     'income-split': <IncomeSplitReport earliestMonth={earliestBudgetMonth} />,
   };
 
@@ -280,6 +275,6 @@ function orderSections(stored: string | undefined) {
 const REPORT_SECTIONS = [
   { id: 'net-worth', label: 'Net worth' },
   { id: 'expenses', label: 'Runway' },
-  { id: 'spending', label: 'Spending' },
+  { id: 'spending', label: 'Budget spending' },
   { id: 'income-split', label: 'Income split' },
 ] as const;
