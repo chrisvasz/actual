@@ -102,6 +102,11 @@ export type LocalPrefs = Partial<{
   'reports.spending.range': { preset: string } | { start: string; end: string };
   /** Whether the spending report breaks spending down by category or payee */
   'reports.spending.groupBy': 'category' | 'payee';
+  /**
+   * Category groups and categories the spending report leaves out; a group
+   * leaves out all its categories, even ones added later
+   */
+  'reports.spending.excluded': string[];
   /** The months the income split report covers, like `reports.range` */
   'reports.split.range': { preset: string } | { start: string; end: string };
   /** Expense groups every spending report counts as giving, not spending */

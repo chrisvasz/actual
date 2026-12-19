@@ -166,3 +166,60 @@ function sortItems<T extends SpendingItem>(items: T[]): T[] {
 function sumOf(values: readonly number[]) {
   return values.reduce((total, value) => total + value, 0);
 }
+
+/**
+ * The categories `excluded` leaves out: those picked one by one, and every
+ * category of a picked group.
+ */
+export function excludedCategories(
+  categoryGroups: readonly CategoryGroupEntity[],
+  excluded: ReadonlySet<string>,
+): Set<string> {
+  const categories = new Set<string>();
+  for (const group of categoryGroups) {
+    for (const category of group.categories ?? []) {
+      if (excluded.has(group.id) || excluded.has(category.id)) {
+        categories.add(category.id);
+      }
+    }
+  }
+  return categories;
+}
+
+/**
+ * `excluded` with a group or category id toggled. Picking a group takes the
+ * place of picking its categories; unpicking one category of a picked group
+ * leaves out the group's other categories one by one instead.
+ */
+export function toggleExcluded(
+  categoryGroups: readonly CategoryGroupEntity[],
+  excluded: ReadonlySet<string>,
+  id: string,
+): string[] {
+  const next = new Set(excluded);
+  const group = categoryGroups.find(g => g.id === id);
+  if (group) {
+    const ids = (group.categories ?? []).map(category => category.id);
+    if (!next.delete(id)) {
+      next.add(id);
+    }
+    for (const categoryId of ids) {
+      next.delete(categoryId);
+    }
+    return [...next];
+  }
+  const parent = categoryGroups.find(g =>
+    (g.categories ?? []).some(category => category.id === id),
+  );
+  if (parent && next.has(parent.id)) {
+    next.delete(parent.id);
+    for (const category of parent.categories ?? []) {
+      if (category.id !== id) {
+        next.add(category.id);
+      }
+    }
+  } else if (!next.delete(id)) {
+    next.add(id);
+  }
+  return [...next];
+}

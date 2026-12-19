@@ -1,6 +1,10 @@
 import type { CategoryGroupEntity } from '@actual-app/core/types/models';
 
-import { computeSpending } from './spending';
+import {
+  computeSpending,
+  excludedCategories,
+  toggleExcluded,
+} from './spending';
 import { NO_PAYEE_ID, PAYCHECK_ID, UNCATEGORIZED_ID } from './spendingFlows';
 import type { FlowLine } from './spendingFlows';
 
@@ -228,5 +232,40 @@ describe('computeSpending', () => {
       payeeNames,
     });
     expect(data.byCategory).toEqual({ total: 0, history: [0, 0], groups: [] });
+  });
+});
+
+describe('excludedCategories', () => {
+  it('leaves out picked categories and every category of a picked group', () => {
+    expect(
+      excludedCategories(categoryGroups, new Set(['bills', 'invest'])),
+    ).toEqual(new Set(['rent', 'food', 'invest']));
+  });
+});
+
+describe('toggleExcluded', () => {
+  it('picks a group in place of its categories', () => {
+    expect(toggleExcluded(categoryGroups, new Set(['rent']), 'bills')).toEqual([
+      'bills',
+    ]);
+  });
+
+  it('unpicks a group', () => {
+    expect(toggleExcluded(categoryGroups, new Set(['bills']), 'bills')).toEqual(
+      [],
+    );
+  });
+
+  it('toggles a category on its own', () => {
+    expect(toggleExcluded(categoryGroups, new Set(), 'rent')).toEqual(['rent']);
+    expect(toggleExcluded(categoryGroups, new Set(['rent']), 'rent')).toEqual(
+      [],
+    );
+  });
+
+  it("keeps a picked group's other categories when one is unpicked", () => {
+    expect(toggleExcluded(categoryGroups, new Set(['bills']), 'rent')).toEqual([
+      'food',
+    ]);
   });
 });
