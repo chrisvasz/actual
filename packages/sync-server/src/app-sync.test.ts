@@ -3,7 +3,14 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import fsPromises from 'node:fs/promises';
 
-import { create, SyncRequestSchema, toBinary } from '@actual-app/crdt';
+import {
+  create,
+  fromBinary,
+  MessageEnvelopeSchema,
+  SyncRequestSchema,
+  SyncResponseSchema,
+  toBinary,
+} from '@actual-app/crdt';
 import request from 'supertest';
 
 import { getAccountDb } from './account-db';
@@ -927,6 +934,48 @@ describe('/sync', () => {
     });
   });
 
+  it('stores messages with canonical timestamps', async () => {
+    const fileId = crypto.randomBytes(16).toString('hex');
+    const groupId = `group-${crypto.randomBytes(8).toString('hex')}`;
+    const keyId = 'key-id';
+    addMockFile(fileId, groupId, keyId, JSON.stringify({ keyId }), 2);
+
+    const timestamp = '2026-12-18T10:00:00.000Z-0000-0123456789abcdef';
+    const syncRequest = createMinimalSyncRequest(fileId, groupId, keyId);
+    syncRequest.messages = [createMessage(timestamp)];
+    const res = await sendSyncRequest(syncRequest);
+    expect(res.statusCode).toEqual(200);
+
+    // A second client asking for everything gets the message back
+    const response = await fetchAllMessages(fileId, groupId, keyId);
+    expect(response.messages.map(msg => msg.timestamp)).toEqual([timestamp]);
+  });
+
+  it('returns 422 and stores nothing if a timestamp is not canonical', async () => {
+    const fileId = crypto.randomBytes(16).toString('hex');
+    const groupId = `group-${crypto.randomBytes(8).toString('hex')}`;
+    const keyId = 'key-id';
+    addMockFile(fileId, groupId, keyId, JSON.stringify({ keyId }), 2);
+
+    // Parses to the same timestamp as `…-0000-0000000000000abc`
+    const syncRequest = createMinimalSyncRequest(fileId, groupId, keyId);
+    syncRequest.messages = [
+      createMessage('2026-12-18T10:00:00.000Z-0000-0123456789abcdef'),
+      createMessage('2026-12-18T10:00:00.000Z-0000-abc'),
+    ];
+    const res = await sendSyncRequest(syncRequest);
+
+    expect(res.statusCode).toEqual(422);
+    expect(res.body).toEqual({
+      status: 'error',
+      reason: 'unprocessable-entity',
+      details: 'invalid-timestamp',
+    });
+
+    const response = await fetchAllMessages(fileId, groupId, keyId);
+    expect(response.messages).toEqual([]);
+  });
+
   it('returns 400 if the file does not exist in the database', async () => {
     const syncRequest = createMinimalSyncRequest(
       'non-existant-file-id',
@@ -1011,6 +1060,32 @@ function addMockFile(
     'INSERT INTO files (id, group_id, encrypt_keyid, encrypt_meta, sync_version) VALUES (?, ?, ?,?, ?)',
     [fileId, groupId, keyId, encryptMeta, syncVersion],
   );
+}
+
+// Syncs with nothing to send and decodes the binary response
+async function fetchAllMessages(fileId, groupId, keyId) {
+  const syncRequest = createMinimalSyncRequest(fileId, groupId, keyId);
+  const res = await request(app)
+    .post('/sync')
+    .set('x-actual-token', 'valid-token')
+    .set('Content-Type', 'application/actual-sync')
+    .send(Buffer.from(toBinary(SyncRequestSchema, syncRequest)))
+    .buffer(true)
+    .parse((response, callback) => {
+      const chunks: Buffer[] = [];
+      response.on('data', chunk => chunks.push(chunk));
+      response.on('end', () => callback(null, Buffer.concat(chunks)));
+    });
+  expect(res.statusCode).toEqual(200);
+  return fromBinary(SyncResponseSchema, new Uint8Array(res.body));
+}
+
+function createMessage(timestamp: string) {
+  return create(MessageEnvelopeSchema, {
+    timestamp,
+    isEncrypted: false,
+    content: new Uint8Array([1, 2, 3]),
+  });
 }
 
 function createMinimalSyncRequest(fileId, groupId, keyId) {
