@@ -15,6 +15,8 @@ import { useRegisterScroll } from './useRegisterScroll';
 type PanelChipProps = {
   /** Shown in small caps above the value */
   label: string;
+  /** The label's color, like a balance's sign; muted by default */
+  labelColor?: string;
   /** Read out for the button, like "Payoff Mar 2031" */
   ariaLabel: string;
   isOpen: boolean;
@@ -31,6 +33,7 @@ type PanelChipProps = {
  */
 export function PanelChip({
   label,
+  labelColor = theme.pageTextLight,
   ariaLabel,
   isOpen,
   onToggle,
@@ -83,7 +86,7 @@ export function PanelChip({
             fontVariantCaps: 'all-small-caps',
             letterSpacing: '0.06em',
             lineHeight: 1,
-            color: theme.pageTextLight,
+            color: labelColor,
           }}
         >
           {label}
