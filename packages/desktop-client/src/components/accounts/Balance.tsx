@@ -120,6 +120,7 @@ function FilteredBalance({
   return (
     <PanelChip
       label="Filtered"
+      labelColor={balanceColor(value)}
       ariaLabel={`Filtered ${format(value, 'financial')}`}
       isOpen={isBreakdownOpen}
       onToggle={onToggleBreakdown}
