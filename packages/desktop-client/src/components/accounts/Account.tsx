@@ -2063,6 +2063,7 @@ class AccountInternal extends PureComponent<
                 balanceQuery={balanceQuery}
                 filteredAmount={filteredAmount}
                 isFiltered={transactionsFiltered ?? false}
+                rowsQuery={this.rowsQuery ?? null}
                 isSorted={this.state.sort !== null}
                 isReconciling={isReconciling}
                 search={this.state.search}

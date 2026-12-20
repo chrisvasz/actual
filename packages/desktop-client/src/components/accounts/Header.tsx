@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { ComponentProps } from 'react';
 import { Dialog, DialogTrigger } from 'react-aria-components';
 
@@ -23,6 +23,7 @@ import { styles } from '@actual-app/components/styles';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
+import type { Query } from '@actual-app/core/shared/query';
 import type {
   AccountEntity,
   RuleConditionEntity,
@@ -58,8 +59,11 @@ import {
 import { AccountLoanPayoff } from './AccountLoanPayoff';
 import { AccountProjection } from './AccountProjection';
 import { Balances } from './Balance';
+import type { BreakdownGrouping } from './breakdownQuery';
+import { FilterBreakdown } from './FilterBreakdown';
 import { ReconcilingMessage } from './Reconcile';
 import { UnclearedBeforeReconciliationChip } from './UnclearedBeforeReconciliationChip';
+import { useOpenPanel } from './useOpenPanel';
 
 type AccountHeaderProps = {
   tableRef: TableRef;
@@ -76,6 +80,8 @@ type AccountHeaderProps = {
   isReconciling: boolean;
   isFiltered: boolean;
   filteredAmount?: number | null;
+  /** The register's rows, which the filtered total's breakdown sums */
+  rowsQuery: Query | null;
   isSorted: boolean;
   search: string;
   filterConditions: RuleConditionEntity[];
@@ -142,6 +148,7 @@ export function AccountHeader({
   isReconciling,
   isFiltered,
   filteredAmount,
+  rowsQuery,
   isSorted,
   search,
   filterConditions,
@@ -193,6 +200,35 @@ export function AccountHeader({
     }
     wasReconciling.current = isReconciling;
   }, [isReconciling]);
+  // The filtered total's breakdown starts closed every visit and closes
+  // once the filters are gone. Like the other panels under the balances, at
+  // most one shows: opening it closes theirs, and opening one of theirs
+  // closes it.
+  const [openPanel, setOpenPanel] = useOpenPanel(account?.id ?? '');
+  const [isBreakdownOpen, setIsBreakdownOpen] = useState(false);
+  const [breakdownGrouping, setBreakdownGrouping] =
+    useState<BreakdownGrouping>('payee');
+  const [prevOpenPanel, setPrevOpenPanel] = useState(openPanel);
+  if (openPanel !== prevOpenPanel) {
+    setPrevOpenPanel(openPanel);
+    if (openPanel != null) {
+      setIsBreakdownOpen(false);
+    }
+  }
+  // Not `isFiltered`, which is briefly false while the register refetches
+  // after one of several filters is removed
+  const hasFilters = filterConditions.length > 0 || search !== '';
+  if (isBreakdownOpen && !hasFilters) {
+    setIsBreakdownOpen(false);
+  }
+
+  function onToggleBreakdown() {
+    if (!isBreakdownOpen && openPanel != null) {
+      setOpenPanel(null);
+    }
+    setIsBreakdownOpen(!isBreakdownOpen);
+  }
+
   const splitsExpanded = useSplitsExpanded();
   const [_, setExpandSplitsPref] = useLocalPref('expand-splits');
 
@@ -272,12 +308,22 @@ export function AccountHeader({
               account={account}
               isFiltered={isFiltered}
               filteredAmount={filteredAmount}
+              isBreakdownOpen={isBreakdownOpen}
+              onToggleBreakdown={onToggleBreakdown}
             />
           </View>
           <View style={{ flexShrink: 0 }}>
             <UncategorizedChip />
           </View>
         </View>
+        {isBreakdownOpen && isFiltered && rowsQuery && (
+          <FilterBreakdown
+            rowsQuery={rowsQuery}
+            grouping={breakdownGrouping}
+            onGroupingChange={setBreakdownGrouping}
+            onApplyFilter={onApplyFilter}
+          />
+        )}
         {hasLoanTerms(account?.kind) && account && (
           <AccountLoanPayoff account={account} />
         )}

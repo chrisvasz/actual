@@ -21,6 +21,7 @@ import {
   hasProjection,
 } from './accountKinds';
 import { ContributionsStat } from './ContributionsStat';
+import { PanelChip } from './PanelChip';
 import { PayoffStat } from './PayoffStat';
 import { ProjectionStat } from './ProjectionStat';
 
@@ -101,15 +102,33 @@ export function SelectedBalance({
 
 type FilteredBalanceProps = {
   filteredAmount?: number | null;
+  isBreakdownOpen: boolean;
+  onToggleBreakdown: () => void;
 };
 
-function FilteredBalance({ filteredAmount }: FilteredBalanceProps) {
+/**
+ * What the filtered transactions add up to. Clicking it opens or closes the
+ * breakdown of that total by payee, category or month below.
+ */
+function FilteredBalance({
+  filteredAmount,
+  isBreakdownOpen,
+  onToggleBreakdown,
+}: FilteredBalanceProps) {
+  const format = useFormat();
+  const value = filteredAmount ?? 0;
   return (
-    <BalanceStat
+    <PanelChip
       label="Filtered"
-      value={filteredAmount ?? 0}
+      ariaLabel={`Filtered ${format(value, 'financial')}`}
+      isOpen={isBreakdownOpen}
+      onToggle={onToggleBreakdown}
       testId="account-filtered-balance"
-    />
+    >
+      <FinancialText style={{ fontWeight: 400, color: balanceColor(value) }}>
+        {format(value, 'financial')}
+      </FinancialText>
+    </PanelChip>
   );
 }
 
@@ -193,6 +212,8 @@ type BalancesProps = {
   account?: AccountEntity;
   isFiltered: boolean;
   filteredAmount?: number | null;
+  isBreakdownOpen: boolean;
+  onToggleBreakdown: () => void;
 };
 
 export function Balances({
@@ -200,6 +221,8 @@ export function Balances({
   account,
   isFiltered,
   filteredAmount,
+  isBreakdownOpen,
+  onToggleBreakdown,
 }: BalancesProps) {
   const selectedItems = useSelectedItems();
   // A mortgage keeps its payments cleared and the home's value uncleared, so
@@ -249,7 +272,13 @@ export function Balances({
       {selectedItems.size > 0 && (
         <SelectedBalance selectedItems={selectedItems} account={account} />
       )}
-      {isFiltered && <FilteredBalance filteredAmount={filteredAmount} />}
+      {isFiltered && (
+        <FilteredBalance
+          filteredAmount={filteredAmount}
+          isBreakdownOpen={isBreakdownOpen}
+          onToggleBreakdown={onToggleBreakdown}
+        />
+      )}
 
       {/* Last, after what the register's selection and filters add up to */}
       {hasLoanTerms(account?.kind) && account && (
