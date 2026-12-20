@@ -8,6 +8,8 @@ import React, {
 } from 'react';
 import type { ReactElement, RefObject } from 'react';
 
+import { useSelector } from '#redux';
+
 function getFocusedKey(el: HTMLElement): string | null {
   let node: HTMLElement | ParentNode = el;
   // Search up to 10 parent nodes
@@ -20,6 +22,13 @@ function getFocusedKey(el: HTMLElement): string | null {
   }
 
   return null;
+}
+
+function findFocusTarget(view: HTMLElement): HTMLElement | null {
+  const selector = 'input,button,div[tabindex]';
+  return view.matches(selector)
+    ? view
+    : view.querySelector<HTMLElement>(selector);
 }
 
 function focusElement(
@@ -79,22 +88,47 @@ export function useProperFocus(
 ): void {
   const context = useContext(AvoidRefocusScrollContext);
   const prevShouldFocus = useRef(null);
+  const modalCount = useSelector(state => state.modals.modalStack.length);
+  const prevModalCount = useRef(modalCount);
 
   useLayoutEffect(() => {
     const prev = prevShouldFocus.current;
     const view = ref.current;
 
     if (view && shouldFocus && (prev === null || prev === false)) {
-      const selector = 'input,button,div[tabindex]';
-      const focusEl = view.matches(selector)
-        ? view
-        : view.querySelector<HTMLElement>(selector);
-
-      if (shouldFocus && focusEl) {
+      const focusEl = findFocusTarget(view);
+      if (focusEl) {
         focusElement(focusEl, context);
       }
     }
 
     prevShouldFocus.current = shouldFocus;
   }, [context, ref, shouldFocus]);
+
+  // A modal opened in the same render that moved focus here (e.g. the
+  // reconciled-edit warning after Enter) records the previous, now-blurred
+  // element as the one to restore, so focus lands on <body> when it closes.
+  // Take focus back once the last modal is gone and nothing else has it.
+  useLayoutEffect(() => {
+    const prev = prevModalCount.current;
+    prevModalCount.current = modalCount;
+
+    if (!shouldFocus || modalCount !== 0 || prev === 0) {
+      return;
+    }
+
+    // The dialog's DOM is removed after the modal leaves the stack, so
+    // wait a frame for focus to settle before checking where it went.
+    const frame = requestAnimationFrame(() => {
+      const view = ref.current;
+      const active = document.activeElement;
+      if (view && (active == null || active === document.body)) {
+        const focusEl = findFocusTarget(view);
+        if (focusEl) {
+          focusElement(focusEl, context);
+        }
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [context, ref, shouldFocus, modalCount]);
 }
