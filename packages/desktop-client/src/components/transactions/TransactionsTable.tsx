@@ -1376,11 +1376,7 @@ const Transaction = memo(function Transaction({
     !isPreview && isUnclearedBeforeReconciliation(transaction, account);
 
   const isChild = transaction.is_child;
-  const transferAcct =
-    isTemporaryId(id) && payee?.transfer_acct
-      ? accountsById.get(payee.transfer_acct)
-      : transferAccount;
-  const isBudgetTransfer = transferAcct && transferAcct.offbudget === 0;
+  const isBudgetTransfer = transferAccount && transferAccount.offbudget === 0;
   const isOffBudget = account && account.offbudget === 1;
 
   const valueStyle = added
@@ -1392,29 +1388,26 @@ const Transaction = memo(function Transaction({
   const runningBalance =
     balance == null || !isTemporaryId(id) ? balance : balance + amount;
 
-  // Ok this entire logic is a dirty, dirty hack.. but let me explain.
-  // Problem: the split-error Popover (which has the buttons to distribute/add split)
-  // renders before schedules are added to the table. After schedules finally load
-  // the entire table gets pushed down. But the Popover does not re-calculate
-  // its positioning. This is because there is nothing in react-aria that would be
-  // watching for the position of the trigger element.
-  // Solution: when transactions (this includes schedules) change - we increment
-  // a variable (with a small delay in order for the next render cycle to pick up
-  // the change instead of the current). We pass the integer to the Popover which
-  // causes it to re-calculate the positioning. Thus fixing the problem.
-  // `splitError` is a new element every time the table renders its rows, so
-  // this re-runs on every table update, including transactions changing.
+  // The split-error Popover (with the buttons to distribute/add split) is
+  // positioned once, and nothing in react-aria watches its trigger row move.
+  // Rows move when others are added or removed above them (schedules loading,
+  // a transaction being added), and they slide to their new place with a CSS
+  // transition, so a resize event (which makes the Popover reposition) is sent
+  // when the row's index changes and again when a row's slide ends.
   useEffect(() => {
-    // The hack applies to only transactions with split errors
-    if (!splitError) {
+    const container = listContainerRef?.current;
+    if (!splitError || !container) {
       return;
     }
 
-    const id = setTimeout(() => {
-      window.dispatchEvent(new Event('resize')); // Force popover to recalculate position
-    }, 1);
-    return () => clearTimeout(id);
-  }, [splitError]);
+    const reposition = () => window.dispatchEvent(new Event('resize'));
+    const id = setTimeout(reposition, 1);
+    container.addEventListener('transitionend', reposition);
+    return () => {
+      clearTimeout(id);
+      container.removeEventListener('transitionend', reposition);
+    };
+  }, [splitError, index, listContainerRef]);
 
   // Drag and drop support
   const isChildTransaction = transaction.is_child;
@@ -3607,8 +3600,10 @@ export const TransactionTable = forwardRef(
       const { accountsById: accounts } = lookups;
       const payees = payeesById;
 
+      // The rows being added need theirs too, so a transfer shows its
+      // arrow before the transaction is saved.
       return Object.fromEntries(
-        props.transactions.map(t => {
+        [...props.transactions, ...(newTransactions ?? [])].map(t => {
           if (!props.accounts) {
             return [t.id, null];
           }
@@ -3619,7 +3614,13 @@ export const TransactionTable = forwardRef(
           return [t.id, transferAccount || null];
         }),
       );
-    }, [props.transactions, props.accounts, lookups, payeesById]);
+    }, [
+      props.transactions,
+      newTransactions,
+      props.accounts,
+      lookups,
+      payeesById,
+    ]);
 
     const hasPrevSplitsExpanded = prevSplitsExpanded.current;
 
