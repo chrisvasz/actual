@@ -1347,7 +1347,7 @@ class AccountInternal extends PureComponent<
           button:
             imported.length > 0
               ? {
-                  title: 'Show imported',
+                  title: 'Show transactions',
                   action: () =>
                     void this.onApplyFilter({
                       customName: 'Imported transactions',

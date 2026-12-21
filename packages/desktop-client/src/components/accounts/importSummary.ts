@@ -1,4 +1,4 @@
-/** What an import did, e.g. "12 transactions added, 3 matched" */
+/** What an import did, e.g. "12 transactions imported, 3 matched" */
 export function importSummary(added: number, matched: number): string {
   if (added === 0 && matched === 0) {
     return 'Nothing new to import';
@@ -6,7 +6,7 @@ export function importSummary(added: number, matched: number): string {
   const parts = [];
   if (added > 0) {
     parts.push(
-      `${added} ${added === 1 ? 'transaction' : 'transactions'} added`,
+      `${added} ${added === 1 ? 'transaction' : 'transactions'} imported`,
     );
   }
   if (matched > 0) {

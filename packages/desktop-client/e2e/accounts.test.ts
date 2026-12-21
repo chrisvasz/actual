@@ -536,9 +536,9 @@ test.describe('Accounts', () => {
       await importCsv(true);
 
       await expect(
-        page.getByRole('button', { name: 'Show imported' }),
+        page.getByRole('button', { name: 'Show transactions' }),
       ).toBeVisible();
-      await expect(page.getByText(/\d+ transactions added/)).toBeVisible();
+      await expect(page.getByText(/\d+ transactions imported/)).toBeVisible();
     });
 
     test('preserves QIF categories in preview and imported transactions', async () => {
