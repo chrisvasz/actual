@@ -44,7 +44,9 @@ test.describe('Transactions', () => {
       await filterTooltip.applyButton.click();
 
       // Assert that there are no transactions
-      await expect(accountPage.transactionTable).toHaveText('No transactions');
+      await expect(accountPage.transactionTable).toHaveText(
+        /^No transactions match\s*Clear filters$/,
+      );
       await expect(page).toMatchThemeScreenshots();
     });
 
@@ -59,7 +61,9 @@ test.describe('Transactions', () => {
           name: 'date is between 01/01/2000 and 01/02/2000',
         }),
       ).toBeVisible();
-      await expect(accountPage.transactionTable).toHaveText('No transactions');
+      await expect(accountPage.transactionTable).toHaveText(
+        /^No transactions match\s*Clear filters$/,
+      );
     });
 
     test('by amount range', async () => {
@@ -73,7 +77,9 @@ test.describe('Transactions', () => {
           name: 'amount is between 1,000,000.00 and 1,000,001.00',
         }),
       ).toBeVisible();
-      await expect(accountPage.transactionTable).toHaveText('No transactions');
+      await expect(accountPage.transactionTable).toHaveText(
+        /^No transactions match\s*Clear filters$/,
+      );
     });
 
     test('by category', async () => {
