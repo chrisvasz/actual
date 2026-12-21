@@ -83,9 +83,15 @@ export function Budget() {
     setSummaryCollapsedPref(!summaryCollapsed);
   };
 
-  const onShowActivity = (categoryId, month) => {
+  // A group's Spent shows the transactions of all its categories
+  const onShowActivity = (
+    categoryId: CategoryEntity['id'] | CategoryEntity['id'][],
+    month: string,
+  ) => {
     const filterConditions = [
-      { field: 'category', op: 'is', value: categoryId, type: 'id' },
+      Array.isArray(categoryId)
+        ? { field: 'category', op: 'oneOf', value: categoryId, type: 'id' }
+        : { field: 'category', op: 'is', value: categoryId, type: 'id' },
       {
         field: 'date',
         op: 'is',
@@ -97,7 +103,7 @@ export function Budget() {
     void navigate('/accounts', {
       state: {
         filterConditions,
-        categoryId,
+        categoryId: Array.isArray(categoryId) ? undefined : categoryId,
       },
     });
   };
@@ -197,6 +203,7 @@ export type CategoryMonthProps = {
 export type CategoryGroupMonthProps = {
   month: string;
   group: CategoryGroupEntity;
+  onShowActivity?: (ids: CategoryEntity['id'][], month: string) => void;
 };
 
 export type BudgetComponents = {

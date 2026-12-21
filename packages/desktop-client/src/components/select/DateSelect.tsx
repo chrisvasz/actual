@@ -412,6 +412,16 @@ export function DateSelect({
       open
     ) {
       picker.current?.handleInputKeyDown(e);
+    } else if (
+      (e.key === 't' || e.key === 'T') &&
+      !e.metaKey &&
+      !e.ctrlKey &&
+      !e.altKey
+    ) {
+      // Dates are typed as digits, so T is free to mean today
+      e.preventDefault();
+      setValue(format(new Date(), dateFormat));
+      setOpen(true);
     } else if (e.key === 'Escape') {
       setValue(parsedDefaultValue);
       setSelectedValue(parsedDefaultValue);

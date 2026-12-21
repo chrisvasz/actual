@@ -4,6 +4,7 @@ import type { KeyboardEvent } from 'react';
 import { SvgArrowThinRight } from '@actual-app/components/icons/v1';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
+import * as monthUtils from '@actual-app/core/shared/months';
 import type { TagEntity } from '@actual-app/core/types/models';
 
 import {
@@ -14,6 +15,7 @@ import {
   SelectCell,
 } from '#components/table';
 import { useContextMenu } from '#hooks/useContextMenu';
+import { useDateFormat } from '#hooks/useDateFormat';
 import { useNavigate } from '#hooks/useNavigate';
 import { useProperFocus } from '#hooks/useProperFocus';
 import { useSelectedDispatch, useSelectedItems } from '#hooks/useSelected';
@@ -27,8 +29,12 @@ import {
 
 import { TagEditor } from './TagEditor';
 
+export const LAST_USED_WIDTH = 110;
+
 type TagRowProps = {
   tag: TagEntity;
+  // The date of the tag's latest transaction, if it has any
+  lastUsed: string | undefined;
   hovered?: boolean;
   onHover: (id?: string) => void;
   focusedField: string | null;
@@ -36,7 +42,8 @@ type TagRowProps = {
 };
 
 export const TagRow = memo(
-  ({ tag, hovered, onHover, focusedField, onEdit }: TagRowProps) => {
+  ({ tag, lastUsed, hovered, onHover, focusedField, onEdit }: TagRowProps) => {
+    const dateFormat = useDateFormat() || 'MM/dd/yyyy';
     const dispatchSelected = useSelectedDispatch();
     const selectedIds = useSelectedItems();
     const selected = selectedIds.has(tag.id);
@@ -212,6 +219,15 @@ export const TagRow = memo(
             <SvgArrowThinRight style={{ width: 8, height: 8 }} />
           </CellButton>
         </Cell>
+        <Cell
+          name="last-used"
+          width={LAST_USED_WIDTH}
+          value={lastUsed ? monthUtils.format(lastUsed, dateFormat) : ''}
+          style={{
+            color: selected ? theme.tableTextSelected : theme.pageTextSubdued,
+            opacity: tag.hidden ? 0.5 : undefined,
+          }}
+        />
       </Row>
     );
   },

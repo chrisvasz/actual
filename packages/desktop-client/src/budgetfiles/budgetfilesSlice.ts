@@ -14,6 +14,8 @@ import { createAppAsyncThunk } from '#redux';
 import { signOut } from '#users/usersSlice';
 import { getDownloadError, getSyncError, getUnsafeZipError } from '#util/error';
 
+import { forgetTabBudget } from './tabBudget';
+
 const sliceName = 'budgetfiles';
 
 const loadBudgets = createAppAsyncThunk(
@@ -100,6 +102,7 @@ export const closeBudget = createAppAsyncThunk(
     if (prefs && prefs.id) {
       dispatch(resetApp());
       dispatch(setAppState({ loadingText: 'Closing...' }));
+      forgetTabBudget();
       await send('close-budget');
       dispatch(setAppState({ loadingText: null }));
     }

@@ -10,6 +10,7 @@ import { ErrorBoundary } from 'react-error-boundary';
 import { Navigate, useLocation, useParams } from 'react-router';
 
 import { styles } from '@actual-app/components/styles';
+import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import { listen, send } from '@actual-app/core/platform/client/connection';
@@ -43,8 +44,10 @@ import { debounce, isEqual } from 'es-toolkit/compat';
 import { v4 as uuidv4 } from 'uuid';
 
 import { useReopenAccount, useUpdateAccount } from '#accounts';
+import type { ImportResult } from '#accounts';
 import { markAccountRead } from '#accounts/accountsSlice';
 import * as reconciliation from '#accounts/reconciliation';
+import { Link } from '#components/common/Link';
 import { FeatureErrorFallback } from '#components/FeatureErrorFallback';
 import type { SavedFilter } from '#components/filters/SavedFilterMenuButton';
 import type {
@@ -60,6 +63,7 @@ import { useCategories } from '#hooks/useCategories';
 import { useDateFormat } from '#hooks/useDateFormat';
 import { useFormat } from '#hooks/useFormat';
 import { useLocalPref } from '#hooks/useLocalPref';
+import { useMetadataPref } from '#hooks/useMetadataPref';
 import { useNavigate } from '#hooks/useNavigate';
 import { usePayees } from '#hooks/usePayees';
 import { getSchedulesQuery } from '#hooks/useSchedules';
@@ -105,9 +109,14 @@ import {
 } from './accountGroupView';
 import type { AccountGroupSide } from './accountGroupView';
 import { AccountHeader } from './Header';
+import { importSummary } from './importSummary';
+import {
+  forgetReconcileDraft,
+  recallRegisterView,
+  rememberRegisterView,
+} from './registerMemory';
+import type { ConditionEntity, RegisterView } from './registerMemory';
 import { RegisterScroll } from './RegisterScroll';
-
-type ConditionEntity = Partial<RuleConditionEntity> | TransactionFilterEntity;
 
 const TRANSACTIONS_PAGE_COUNT = 150;
 
@@ -302,7 +311,11 @@ type AccountInternalProps = {
     | 'offbudget'
     | 'uncategorized'
     | undefined;
-  filterConditions: RuleConditionEntity[];
+  filterConditions: ConditionEntity[];
+  /** How this register was left earlier in the session, to put back */
+  rememberedView?: RegisterView;
+  /** Keeps how the register is left, for the next time it's opened */
+  onRememberView: (view: RegisterView) => void;
   /** Set on `/accounts/group/:groupId/:side`, a group's register */
   accountGroupView?: { id: string; side: AccountGroupSide; name?: string };
   /** Leaves a group's register once its filters are removed */
@@ -341,7 +354,7 @@ type AccountInternalProps = {
   onCreatePayee: (
     name: PayeeEntity['name'],
   ) => Promise<PayeeEntity['id'] | null>;
-  preload: AccountPreload;
+  preload: AccountPreload | null;
 };
 
 type AccountInternalState = {
@@ -409,16 +422,17 @@ class AccountInternal extends PureComponent<
     super(props);
     this.table = createRef();
 
+    const remembered = props.rememberedView;
     this.state = {
-      search: '',
+      search: remembered?.search ?? '',
       filterConditions: props.filterConditions || [],
-      filterId: undefined,
-      filterConditionsOp: 'and',
+      filterId: remembered?.filterId,
+      filterConditionsOp: remembered?.filterConditionsOp ?? 'and',
       // With a preload the screen mounts with its first page already in
       // hand; the rows query below still runs to take over live updates.
       loading: props.preload == null,
       workingHard: false,
-      isReconciling: false,
+      isReconciling: remembered?.isReconciling ?? false,
       transactions: props.preload?.transactions ?? [],
       // Set up front so scheduled transactions aren't prepended to a
       // preloaded filtered list until the rows query catches up.
@@ -426,10 +440,12 @@ class AccountInternal extends PureComponent<
         props.preload != null && (props.filterConditions?.length ?? 0) > 0,
       showBalances: props.showBalances,
       balances: props.preload?.balances ?? null,
-      showCleared: props.showCleared,
+      // Reconciling shows the cleared column, and puts it back after
+      showCleared: remembered?.isReconciling ? true : props.showCleared,
+      prevShowCleared: props.showCleared,
       showReconciled: props.showReconciled,
       isAdding: false,
-      sort: null,
+      sort: remembered?.sort ?? null,
       filteredAmount: props.preload?.filteredAmount ?? null,
       focusedTransactionId: null,
     };
@@ -495,10 +511,18 @@ class AccountInternal extends PureComponent<
     // render before the query is issued. On mount that render has nothing to
     // do - there are no transactions to clear and no sort to reapply - so go
     // straight to the query when the screen opens unfiltered.
-    const { filterConditions } = this.state;
+    const { filterConditions, sort, search } = this.state;
     this.fetchTransactions(
       filterConditions.length > 0 ? filterConditions : undefined,
     );
+    // A remembered sort and search go on top. Filtering sorts as it goes;
+    // the search waits for the filtered query, which is set in a callback
+    if (sort !== null && filterConditions.length === 0) {
+      this.applySort();
+    }
+    if (search !== '') {
+      this.setState(null, () => this.applySearch());
+    }
     // A link to the account can ask to bring a transaction into view, e.g.
     // the other side of a transfer
     const focusTransactionId: unknown =
@@ -556,6 +580,18 @@ class AccountInternal extends PureComponent<
       this.unlisten();
     }
     this.stopRows?.();
+    this.onSearchDone.cancel();
+
+    const { search, filterConditions, filterConditionsOp, filterId, sort } =
+      this.state;
+    this.props.onRememberView({
+      search,
+      filterConditions,
+      filterConditionsOp,
+      filterId,
+      sort,
+      isReconciling: this.state.isReconciling,
+    });
   }
 
   fetchAllIds = async () => {
@@ -860,10 +896,11 @@ class AccountInternal extends PureComponent<
                 options: {
                   accountId,
                   filename: res[0],
-                  onImported: (didChange: boolean) => {
-                    if (didChange) {
+                  onImported: (result: ImportResult) => {
+                    if (result.added.length > 0 || result.matched.length > 0) {
                       this.fetchTransactions();
                     }
+                    this.notifyImported(result);
                   },
                 },
               },
@@ -1261,6 +1298,7 @@ class AccountInternal extends PureComponent<
       last_reconciled: lastReconciled,
     });
 
+    forgetReconcileDraft(account.id);
     this.setState(state => ({
       isReconciling: false,
       showCleared: state.prevShowCleared,
@@ -1268,6 +1306,9 @@ class AccountInternal extends PureComponent<
   };
 
   onCancelReconciling = () => {
+    if (this.props.accountId) {
+      forgetReconcileDraft(this.props.accountId);
+    }
     this.setState(state => ({
       isReconciling: false,
       showCleared: state.prevShowCleared,
@@ -1291,6 +1332,30 @@ class AccountInternal extends PureComponent<
         })),
     );
     await this.refetchTransactions();
+  };
+
+  // Says what an import did, with a way to see just those transactions
+  notifyImported = ({ added, matched }: ImportResult) => {
+    const imported = [...added, ...matched];
+    this.props.dispatch(
+      addNotification({
+        notification: {
+          type: 'message',
+          message: importSummary(added.length, matched.length),
+          button:
+            imported.length > 0
+              ? {
+                  title: 'Show transactions',
+                  action: () =>
+                    void this.onApplyFilter({
+                      customName: 'Imported transactions',
+                      queryFilter: { id: { $oneof: imported } },
+                    }),
+                }
+              : undefined,
+        },
+      }),
+    );
   };
 
   onShowTransactions = async (ids: string[]) => {
@@ -1614,6 +1679,27 @@ class AccountInternal extends PureComponent<
     this.applyFilters([]);
     if (this.state.search !== '') {
       this.onSearch(this.state.search);
+    }
+  };
+
+  // The filters the user added: a group's register keeps its own two
+  userFilterConditions() {
+    const groupConditions = groupViewConditions(this.props.accountGroupView);
+    return this.state.filterConditions.filter(
+      condition => !groupConditions.some(group => isEqual(group, condition)),
+    );
+  }
+
+  onClearSearchAndFilters = () => {
+    if (this.state.search !== '') {
+      this.onSearch('');
+    }
+    if (this.userFilterConditions().length > 0) {
+      this.setState({ filterConditionsOp: 'and', filterId: undefined });
+      this.applyFilters(
+        groupViewConditions(this.props.accountGroupView),
+        'and',
+      );
     }
   };
 
@@ -2127,16 +2213,11 @@ class AccountInternal extends PureComponent<
                         }
                       />
                     ) : !loading ? (
-                      <View
-                        style={{
-                          color: theme.tableText,
-                          marginTop: 20,
-                          textAlign: 'center',
-                          fontStyle: 'italic',
-                        }}
-                      >
-                        No transactions
-                      </View>
+                      <NoMatchingTransactions
+                        hasSearch={this.state.search !== ''}
+                        hasFilters={this.userFilterConditions().length > 0}
+                        onClear={this.onClearSearchAndFilters}
+                      />
                     ) : null
                   }
                   onSort={this.onSort}
@@ -2311,11 +2392,23 @@ export function Account() {
           name: accountGroups.find(group => group.id === params.groupId)?.name,
         }
       : undefined;
-  const filterConditions: RuleConditionEntity[] =
+  // A register opened plainly (from the sidebar, say) comes back as it was
+  // left this session. A link that asks for filters or a transaction gets
+  // a fresh register instead.
+  const [budgetId] = useMetadataPref('id');
+  const viewKey = `${budgetId}:${location.pathname}`;
+  // Every in-app navigation records `previousLocation`, so only the other
+  // keys say what the link asked for
+  const isPlainVisit = Object.keys(location.state ?? {}).every(
+    key => key === 'previousLocation',
+  );
+  const [rememberedView] = useState(() =>
+    isPlainVisit ? recallRegisterView(viewKey) : undefined,
+  );
+  const filterConditions: ConditionEntity[] =
     location?.state?.filterConditions ||
-    (accountGroupView
-      ? accountGroupConditions(accountGroupView.id, accountGroupView.side)
-      : []);
+    rememberedView?.filterConditions ||
+    groupViewConditions(accountGroupView);
 
   const savedFiters = useTransactionFilters();
 
@@ -2341,14 +2434,21 @@ export function Account() {
   const showReconciled = String(hideReconciled) !== 'true';
   // Only the screen's first render reads it: `AccountInternal` takes it
   // when it mounts and runs its own live queries from then on.
+  // A remembered search, sort or "or" filter changes the first query, so
+  // the screen loads it rather than preload rows it would replace
   const [preload] = useState(() =>
-    loadAccountPreload({
-      accounts,
-      accountId: params.id,
-      filterConditions,
-      showBalances,
-      showReconciled,
-    }),
+    rememberedView &&
+    (rememberedView.search !== '' ||
+      rememberedView.sort !== null ||
+      rememberedView.filterConditionsOp === 'or')
+      ? null
+      : loadAccountPreload({
+          accounts,
+          accountId: params.id,
+          filterConditions,
+          showBalances,
+          showReconciled,
+        }),
   );
 
   return (
@@ -2382,6 +2482,8 @@ export function Account() {
             payees={payees}
             modalShowing={modalShowing}
             filterConditions={filterConditions}
+            rememberedView={rememberedView}
+            onRememberView={view => rememberRegisterView(viewKey, view)}
             accountGroupView={accountGroupView}
             onLeaveAccountGroup={conditions =>
               void navigate('/accounts', {
@@ -2402,5 +2504,55 @@ export function Account() {
         </SplitsExpandedProvider>
       </SchedulesProvider>
     </ErrorBoundary>
+  );
+}
+
+/** The conditions a group's register always has; none for other registers */
+function groupViewConditions(
+  view: { id: string; side: AccountGroupSide } | undefined,
+): RuleConditionEntity[] {
+  return view ? accountGroupConditions(view.id, view.side) : [];
+}
+
+type NoMatchingTransactionsProps = {
+  hasSearch: boolean;
+  hasFilters: boolean;
+  onClear: () => void;
+};
+
+function NoMatchingTransactions({
+  hasSearch,
+  hasFilters,
+  onClear,
+}: NoMatchingTransactionsProps) {
+  const clearText =
+    hasSearch && hasFilters
+      ? 'Clear search and filters'
+      : hasSearch
+        ? 'Clear search'
+        : 'Clear filters';
+  return (
+    <View
+      style={{
+        color: theme.tableText,
+        marginTop: 20,
+        textAlign: 'center',
+        alignItems: 'center',
+        gap: 6,
+      }}
+    >
+      <Text style={{ fontStyle: 'italic' }}>
+        {hasSearch || hasFilters ? 'No transactions match' : 'No transactions'}
+      </Text>
+      {(hasSearch || hasFilters) && (
+        <Link
+          variant="text"
+          onClick={onClear}
+          style={{ color: theme.pageTextLink }}
+        >
+          {clearText}
+        </Link>
+      )}
+    </View>
   );
 }

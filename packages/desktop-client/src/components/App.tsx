@@ -12,6 +12,7 @@ import {
 
 import { setAppState, sync } from '#app/appSlice';
 import { closeBudget, loadBudget } from '#budgetfiles/budgetfilesSlice';
+import { pickStartupBudget, recallTabBudget } from '#budgetfiles/tabBudget';
 import { handleGlobalEvents } from '#global-events';
 import { useIsTestEnv } from '#hooks/useIsTestEnv';
 import { useMetadataPref } from '#hooks/useMetadataPref';
@@ -75,10 +76,15 @@ function AppInner() {
           loadingText: 'Opening last budget...',
         }),
       );
-      const [, budgetId] = await Promise.all([
+      // A reloaded tab reopens its own budget, not the last one opened in
+      // any tab
+      const tabBudgetId = recallTabBudget();
+      const [, lastBudgetId, budgets] = await Promise.all([
         dispatch(loadGlobalPrefs()),
         send('get-last-opened-backup'),
+        tabBudgetId ? send('get-budgets') : [],
       ]);
+      const budgetId = pickStartupBudget(tabBudgetId, lastBudgetId, budgets);
       if (budgetId) {
         await dispatch(loadBudget({ id: budgetId }));
 

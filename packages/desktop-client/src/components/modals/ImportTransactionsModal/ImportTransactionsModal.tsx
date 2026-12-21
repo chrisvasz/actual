@@ -25,6 +25,7 @@ import type { ParseFileOptions } from '@actual-app/core/server/transactions/impo
 import { amountToInteger } from '@actual-app/core/shared/util';
 
 import { useImportPreviewTransactions, useImportTransactions } from '#accounts';
+import type { ImportResult } from '#accounts';
 import { Modal, ModalCloseButton } from '#components/common/Modal';
 import { LabeledCheckbox } from '#components/forms/LabeledCheckbox';
 import { TableHeader, TableWithNavigator } from '#components/table';
@@ -202,7 +203,7 @@ function shouldPreserveImportSettingsForParse(
 type ImportTransactionsModalProps = {
   accountId: string;
   filename: string;
-  onImported: (didChange: boolean) => void;
+  onImported: (result: ImportResult) => void;
 };
 
 export function ImportTransactionsModal({
@@ -803,19 +804,19 @@ export function ImportTransactionsModal({
 
     savePrefs({ [`import-merge-${accountId}`]: String(reconcile) });
 
-    const didChange = await importTransactions({
+    const result = await importTransactions({
       accountId,
       transactions: finalTransactions,
       reconcile,
       reimportDeleted,
     });
     // A failed import was reported as a notification
-    if (didChange === undefined) {
+    if (result === undefined) {
       return;
     }
 
     if (onImported) {
-      onImported(didChange);
+      onImported(result);
     }
 
     close();

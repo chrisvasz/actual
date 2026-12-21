@@ -54,7 +54,10 @@ type BudgetTableProps = {
     id: CategoryGroupEntity['id'];
     targetId: CategoryEntity['id'] | null;
   }) => void;
-  onShowActivity: (id: CategoryEntity['id'], month?: string) => void;
+  onShowActivity: (
+    id: CategoryEntity['id'] | CategoryEntity['id'][],
+    month?: string,
+  ) => void;
   onBudgetAction: (month: string, type: string, args: unknown) => void;
 };
 

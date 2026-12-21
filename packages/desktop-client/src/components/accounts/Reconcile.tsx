@@ -1,4 +1,4 @@
-import React, { useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import type { Ref } from 'react';
 import { Dialog, DialogTrigger } from 'react-aria-components';
 import { flushSync } from 'react-dom';
@@ -24,7 +24,11 @@ import { useDateFormat } from '#hooks/useDateFormat';
 import { useFormat } from '#hooks/useFormat';
 import { useSheetValue } from '#hooks/useSheetValue';
 
+import { recallReconcileDraft, rememberReconcileDraft } from './registerMemory';
+
 type ReconcilingMessageProps = {
+  /** The account being reconciled, whose typed-in date and balance are kept */
+  accountId: string;
   balanceQuery: { name: `balance-query-${string}`; query: Query };
   onDone: (targetBalance: number, date: string) => void | Promise<void>;
   onCancel: () => void;
@@ -53,6 +57,7 @@ function useClearedBalance(balanceQuery: BalanceQuery, date: string) {
 }
 
 export function ReconcilingMessage({
+  accountId,
   balanceQuery,
   onDone,
   onCancel,
@@ -63,9 +68,14 @@ export function ReconcilingMessage({
   const dateInputId = useId();
   const targetInputId = useId();
 
-  const [date, setDate] = useState(currentDay);
+  // Leaving the account and coming back finds the panel as it was left
+  const [draft] = useState(() => recallReconcileDraft(accountId));
+  const [date, setDate] = useState(() => draft?.date ?? currentDay());
   const cleared = useClearedBalance(balanceQuery, date);
-  const [inputValue, setInputValue] = useState('');
+  const [inputValue, setInputValue] = useState(() => draft?.balance ?? '');
+  useEffect(() => {
+    rememberReconcileDraft(accountId, { date, balance: inputValue });
+  }, [accountId, date, inputValue]);
   const targetBalance =
     inputValue.trim() !== '' ? format.fromEdit(inputValue) : null;
   const targetDiff =
@@ -108,6 +118,16 @@ export function ReconcilingMessage({
       ? (targetDiff > 0 ? '+' : '') + format(targetDiff, 'financial')
       : '—';
 
+  const dateSelect = (
+    <DateSelect
+      id={dateInputId}
+      value={date}
+      dateFormat={dateFormat}
+      onSelect={setDate}
+      inputProps={{ style: dateInputStyle }}
+    />
+  );
+
   return (
     <View
       style={{
@@ -125,15 +145,9 @@ export function ReconcilingMessage({
     >
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
         <View style={{ alignItems: 'center' }}>
-          <InitialFocus>
-            <DateSelect
-              id={dateInputId}
-              value={date}
-              dateFormat={dateFormat}
-              onSelect={setDate}
-              inputProps={{ style: dateInputStyle }}
-            />
-          </InitialFocus>
+          {/* A panel being returned to keeps the focus off its date, whose
+              picker would open over the register */}
+          {draft ? dateSelect : <InitialFocus>{dateSelect}</InitialFocus>}
           <label htmlFor={dateInputId} style={formulaLabelStyle}>
             Date
           </label>

@@ -30,6 +30,9 @@ app.method('tags-update', mutator(undoable(updateTag)));
 app.method('tags-rename', mutator(undoable(renameTag)));
 app.method('tags-discover', mutator(discoverTags));
 
+// A tag in notes: `#name`, where `##` escapes a literal `#`
+const TAG_PATTERN = /(?<!#)#([^#\s]+)/g;
+
 const collator = new Intl.Collator(undefined, {
   numeric: true,
   sensitivity: 'base',
@@ -41,7 +44,31 @@ export const tagLiveReads = registerLiveReads({
     empty: () => [],
     read: readTags,
   }),
+  'tags-get-last-used': liveRead({
+    // Read through `v_transactions_internal_alive`
+    tables: ['transactions', 'payee_mapping', 'category_mapping'],
+    empty: (): Record<TagEntity['tag'], string> => ({}),
+    read: readTagLastUsed,
+  }),
 });
+
+// The date of each tag's latest transaction, as YYYY-MM-DD, by tag name
+function readTagLastUsed(): Record<TagEntity['tag'], string> {
+  const latest = new Map<string, number>();
+  for (const { notes, date } of db.findTaggedNotesWithDates()) {
+    if (date == null) {
+      continue;
+    }
+    for (const [, tag] of notes.matchAll(TAG_PATTERN)) {
+      if ((latest.get(tag) ?? 0) < date) {
+        latest.set(tag, date);
+      }
+    }
+  }
+  return Object.fromEntries(
+    [...latest].map(([tag, date]) => [tag, db.fromDateRepr(date)]),
+  );
+}
 
 function readTags(): TagEntity[] {
   const tags = db.getTags();
@@ -168,7 +195,7 @@ async function discoverTags(): Promise<TagEntity[]> {
 
   const tags = await getTags();
   for (const { notes } of taggedNotes) {
-    for (const [_, tag] of notes.matchAll(/(?<!#)#([^#\s]+)/g)) {
+    for (const [_, tag] of notes.matchAll(TAG_PATTERN)) {
       if (!tags.find(t => t.tag === tag)) {
         tags.push(await createTag({ tag }));
       }

@@ -38,6 +38,8 @@ type ExpenseGroupProps = {
   onReorderCategory: OnDropCallback;
   onToggleCollapse?: ComponentProps<typeof SidebarGroup>['onToggleCollapse'];
   onShowNewCategory?: ComponentProps<typeof SidebarGroup>['onShowNewCategory'];
+  /** Opens the transactions behind a month's Spent */
+  onShowActivity?: (ids: CategoryEntity['id'][], month: string) => void;
 };
 
 export function ExpenseGroup({
@@ -54,6 +56,7 @@ export function ExpenseGroup({
   onReorderCategory,
   onToggleCollapse,
   onShowNewCategory,
+  onShowActivity,
 }: ExpenseGroupProps) {
   const dragging = dragState && dragState.item === group;
 
@@ -146,7 +149,13 @@ export function ExpenseGroup({
           hasRowLines
           trackStyle={group.hidden ? { opacity: 0.33 } : undefined}
         >
-          {({ month }) => <MonthComponent month={month} group={group} />}
+          {({ month }) => (
+            <MonthComponent
+              month={month}
+              group={group}
+              onShowActivity={onShowActivity}
+            />
+          )}
         </RenderMonths>
       </View>
     </Row>

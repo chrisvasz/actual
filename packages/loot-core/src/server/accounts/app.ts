@@ -21,7 +21,11 @@ import type {
 } from '#types/models';
 
 import { getStartingBalancePayee } from './payees';
-import { PAYEE_NAME_NORMALIZATIONS, reconcileTransactions } from './sync';
+import {
+  addTransactions,
+  PAYEE_NAME_NORMALIZATIONS,
+  reconcileTransactions,
+} from './sync';
 import type { ReconcileTransactionsResult } from './sync';
 
 export type AccountHandlers = {
@@ -34,6 +38,7 @@ export type AccountHandlers = {
   'account-reopen': typeof reopenAccount;
   'account-move': typeof moveAccount;
   'transactions-import': typeof importTransactions;
+  'transactions-add-imported': typeof addImportedTransactions;
 };
 
 async function updateAccount({
@@ -434,6 +439,25 @@ async function importTransactions({
   }
 }
 
+// An import that skips matching adds every row as it is. Unlike
+// `api/transactions-add` it says which transactions it made, so the screen
+// can show them, and it can be undone like a matched import.
+async function addImportedTransactions({
+  accountId,
+  transactions,
+}: {
+  accountId: AccountEntity['id'];
+  transactions: ImportTransactionEntity[];
+}): Promise<{ added: string[] }> {
+  if (typeof accountId !== 'string') {
+    throw APIError('transactions-add-imported: accountId must be an id');
+  }
+  const added = await addTransactions(accountId, transactions, {
+    runTransfers: false,
+  });
+  return { added: added ?? [] };
+}
+
 export const app = createApp<AccountHandlers>();
 
 app.method('account-update', mutator(undoable(updateAccount)));
@@ -445,6 +469,10 @@ app.method('account-close', mutator(closeAccount));
 app.method('account-reopen', mutator(undoable(reopenAccount)));
 app.method('account-move', mutator(undoable(moveAccount)));
 app.method('transactions-import', mutator(undoable(importTransactions)));
+app.method(
+  'transactions-add-imported',
+  mutator(undoable(addImportedTransactions)),
+);
 
 /** A stored kind this version knows, or none for anything else */
 function toAccountKind(kind: string | null | undefined): AccountKind | null {

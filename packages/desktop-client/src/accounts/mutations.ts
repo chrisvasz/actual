@@ -152,6 +152,12 @@ type ImportTransactionsPayload = {
   reimportDeleted?: boolean;
 };
 
+/** The transactions an import added, and the existing ones it matched */
+export type ImportResult = {
+  added: Array<TransactionEntity['id']>;
+  matched: Array<TransactionEntity['id']>;
+};
+
 export function useImportTransactions() {
   const dispatch = useDispatch();
 
@@ -162,52 +168,52 @@ export function useImportTransactions() {
       transactions,
       reconcile,
       reimportDeleted,
-    }: ImportTransactionsPayload) => {
-      if (!reconcile) {
-        await send('api/transactions-add', {
+    }: ImportTransactionsPayload): Promise<ImportResult> => {
+      let result: ImportResult;
+      if (reconcile) {
+        const {
+          errors = [],
+          added,
+          updated,
+        } = await send('transactions-import', {
+          accountId,
+          transactions,
+          isPreview: false,
+          opts: reimportDeleted !== undefined ? { reimportDeleted } : undefined,
+        });
+
+        errors.forEach(error => {
+          dispatch(
+            addNotification({
+              notification: {
+                type: 'error',
+                message: error.message,
+              },
+            }),
+          );
+        });
+        result = { added, matched: updated };
+      } else {
+        const { added } = await send('transactions-add-imported', {
           accountId,
           transactions,
         });
-
-        return true;
+        result = { added, matched: [] };
       }
-
-      const {
-        errors = [],
-        added,
-        updated,
-      } = await send('transactions-import', {
-        accountId,
-        transactions,
-        isPreview: false,
-        opts: reimportDeleted !== undefined ? { reimportDeleted } : undefined,
-      });
-
-      errors.forEach(error => {
-        dispatch(
-          addNotification({
-            notification: {
-              type: 'error',
-              message: error.message,
-            },
-          }),
-        );
-      });
 
       dispatch(
         setNewTransactions({
-          newTransactions: added,
-          matchedTransactions: updated,
+          newTransactions: result.added,
+          matchedTransactions: result.matched,
         }),
       );
-
       dispatch(
         markUpdatedAccounts({
-          ids: added.length > 0 ? [accountId] : [],
+          ids: result.added.length > 0 ? [accountId] : [],
         }),
       );
 
-      return added.length > 0 || updated.length > 0;
+      return result;
     },
   );
 }

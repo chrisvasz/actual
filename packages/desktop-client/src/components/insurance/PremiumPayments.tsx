@@ -7,16 +7,27 @@ import type {
   PolicyEntity,
   TransactionEntity,
 } from '@actual-app/core/types/models';
+import { css } from '@emotion/css';
 
+import { Link } from '#components/common/Link';
 import { FinancialText } from '#components/FinancialText';
 import { useAccounts } from '#hooks/useAccounts';
 import { useDateFormat } from '#hooks/useDateFormat';
 import { useFormat } from '#hooks/useFormat';
 import { useLiveQuery } from '#hooks/useLiveQuery';
+import { useNavigate } from '#hooks/useNavigate';
 
 import { yearlyPremium } from './policies';
 
 type PaymentRow = Pick<TransactionEntity, 'id' | 'date' | 'amount' | 'account'>;
+
+const SHOWN_PAYMENTS = 12;
+
+// A payment opens its transaction in its account
+const paymentRowClass = css({
+  cursor: 'pointer',
+  ':hover': { backgroundColor: theme.tableRowBackgroundHover },
+});
 
 /**
  * This year's premium payments: the transactions to the policy's payee,
@@ -26,6 +37,7 @@ export function PremiumPayments({ policy }: { policy: PolicyEntity }) {
   const format = useFormat();
   const dateFormat = useDateFormat() || 'MM/dd/yyyy';
   const accounts = useAccounts();
+  const navigate = useNavigate();
   const yearStart = `${monthUtils.currentMonth().slice(0, 4)}-01-01`;
   const { payee } = policy;
 
@@ -41,6 +53,23 @@ export function PremiumPayments({ policy }: { policy: PolicyEntity }) {
   );
 
   const paid = -(payments ?? []).reduce((sum, row) => sum + row.amount, 0);
+
+  function openPayment(row: PaymentRow) {
+    void navigate(`/accounts/${row.account}`, {
+      state: { focusTransactionId: row.id },
+    });
+  }
+
+  function viewAllPayments() {
+    void navigate('/accounts', {
+      state: {
+        filterConditions: [
+          { field: 'payee', op: 'is', value: payee, type: 'id' },
+          { field: 'date', op: 'gte', value: yearStart, type: 'date' },
+        ],
+      },
+    });
+  }
   const expected = yearlyPremium(policy);
 
   return (
@@ -79,10 +108,12 @@ export function PremiumPayments({ policy }: { policy: PolicyEntity }) {
                 Amount
               </Text>
             </View>
-            {payments.slice(0, 12).map(row => (
+            {payments.slice(0, SHOWN_PAYMENTS).map(row => (
               <View
                 role="row"
                 key={row.id}
+                className={paymentRowClass}
+                onClick={() => openPayment(row)}
                 style={{
                   flexDirection: 'row',
                   padding: '7px 0',
@@ -109,9 +140,18 @@ export function PremiumPayments({ policy }: { policy: PolicyEntity }) {
             {expected > 0
               ? ` · premiums come to ${format(expected, 'financial')} a year`
               : ''}
-            {payments.length > 12
-              ? ` · latest 12 of ${payments.length} shown`
-              : ''}
+            {payments.length > SHOWN_PAYMENTS && (
+              <>
+                {` · latest ${SHOWN_PAYMENTS} of ${payments.length} shown · `}
+                <Link
+                  variant="text"
+                  onClick={viewAllPayments}
+                  style={{ color: theme.pageTextLink }}
+                >
+                  View all
+                </Link>
+              </>
+            )}
           </FinancialText>
         </>
       ) : (

@@ -101,6 +101,29 @@ describe('Account sync', () => {
     expect(transactions[0].imported_payee).toBe('Nintendo Store New York Ny');
   });
 
+  test('transactions-add-imported adds every row and returns their ids', async () => {
+    const { id } = await prepareDatabase();
+    const row = {
+      account: id,
+      date: '2020-01-02',
+      payee_name: 'Kroger',
+      amount: -4133,
+    };
+
+    // The same row twice: nothing is matched, so both are added
+    const { added } = await accountsApp.handlers['transactions-add-imported']({
+      accountId: id,
+      transactions: [row, row],
+    });
+
+    expect(added).toHaveLength(2);
+    expect(
+      getAllTransactions()
+        .map(t => t.id)
+        .sort(),
+    ).toEqual([...added].sort());
+  });
+
   test('transactions-import title-cases the payee name by default', async () => {
     const { id } = await prepareDatabase();
 
