@@ -11,6 +11,7 @@ import {
   loadRules,
   resetState,
 } from '#server/transactions/transaction-rules';
+import * as monthUtils from '#shared/months';
 
 beforeEach(async () => {
   await global.emptyDatabase()();
@@ -116,6 +117,71 @@ describe('payees app', () => {
       expect(lastUsed[shopId]).toBe('2020-06-01');
       expect(lastUsed[unusedId]).toBeUndefined();
       expect(lastUsed[mergedId]).toBeUndefined();
+    });
+  });
+
+  describe('payees-get-usage', () => {
+    it("counts each payee's live transactions from the past year", async () => {
+      db.insertAccount({ id: 'acct', name: 'Account' });
+      const shopId = db.insertPayee({ name: 'Shop' });
+      const oldId = db.insertPayee({ name: 'Old' });
+      const mergedId = db.insertPayee({ name: 'Merged' });
+      const today = monthUtils.currentDay();
+      const lastMonth = monthUtils.subDays(today, 30);
+
+      db.insertTransaction({
+        account: 'acct',
+        date: today,
+        amount: -100,
+        payee: shopId,
+      });
+      // Transactions older than a year don't count
+      db.insertTransaction({
+        account: 'acct',
+        date: monthUtils.subDays(today, 400),
+        amount: -100,
+        payee: oldId,
+      });
+      // Deleted transactions don't count
+      const deletedId = db.insertTransaction({
+        account: 'acct',
+        date: today,
+        amount: -100,
+        payee: shopId,
+      });
+      db.deleteTransaction({ id: deletedId });
+      // A split counts once, not once per line
+      const parentId = db.insertTransaction({
+        account: 'acct',
+        date: lastMonth,
+        amount: -200,
+        payee: shopId,
+        is_parent: true,
+      });
+      for (const amount of [-50, -150]) {
+        db.insertTransaction({
+          account: 'acct',
+          date: lastMonth,
+          amount,
+          payee: shopId,
+          is_child: true,
+          parent_id: parentId,
+        });
+      }
+      // A merged payee's transactions count for its target
+      db.insertTransaction({
+        account: 'acct',
+        date: lastMonth,
+        amount: -100,
+        payee: mergedId,
+      });
+      db.mergePayees(shopId, [mergedId]);
+
+      const usage = payeeLiveReads['payees-get-usage'].read(undefined);
+
+      expect(usage[shopId]).toBe(3);
+      expect(usage[oldId]).toBeUndefined();
+      expect(usage[mergedId]).toBeUndefined();
     });
   });
 
