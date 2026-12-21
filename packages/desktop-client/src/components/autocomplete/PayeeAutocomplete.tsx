@@ -19,16 +19,17 @@ import { View } from '@actual-app/components/view';
 import { getNormalisedString } from '@actual-app/core/shared/normalisation';
 import type { AccountEntity, PayeeEntity } from '@actual-app/core/types/models';
 import { css, cx } from '@emotion/css';
-import { byLengthAsc, byStartAsc, Fzf } from 'fzf';
 
 import { useAccounts } from '#hooks/useAccounts';
 import { usePayees } from '#hooks/usePayees';
+import { usePayeeUsage } from '#hooks/usePayeeUsage';
 import { pushModal } from '#modals/modalsSlice';
 import { getActivePayees, useCreatePayee } from '#payees';
 import { useDispatch } from '#redux';
 
 import { Autocomplete, AutocompleteFooter } from './Autocomplete';
 import { ItemHeader } from './ItemHeader';
+import { rankPayeeMatches, sortPayeesByUsage } from './rankPayeeMatches';
 
 type PayeeAutocompleteItem = PayeeEntity & PayeeItemType;
 
@@ -370,6 +371,9 @@ export function PayeeAutocomplete({
   }
 
   const [payeeFieldFocused, setPayeeFieldFocused] = useState(false);
+  // Rank by recent use only while the field is being edited; an embedded
+  // list is shown only while picking a payee
+  const usage = usePayeeUsage(embedded || payeeFieldFocused);
 
   const filterSuggestions = (
     suggestions: PayeeAutocompleteItem[],
@@ -381,18 +385,9 @@ export function PayeeAutocomplete({
 
     let filtered: PayeeAutocompleteItem[];
     if (!value) {
-      filtered = realSuggestions.slice(0, 100);
+      filtered = sortPayeesByUsage(realSuggestions, usage).slice(0, 100);
     } else {
-      filtered = new Fzf(realSuggestions, {
-        selector: item => item.name ?? '',
-        limit: 100,
-        casing: 'case-insensitive',
-        // Prefer exact/shorter matches over longer ones that merely contain
-        // the query as a substring when fzf scores them equally.
-        tiebreakers: [byLengthAsc, byStartAsc],
-      })
-        .find(value)
-        .map(result => result.item);
+      filtered = rankPayeeMatches(realSuggestions, value, usage);
     }
 
     // Re-prepend 'new' when the user has typed something

@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 
 import { TestProviders } from '#mocks';
+import { initLiveReads } from '#mocks/live-reads';
 
 import { PayeeAutocomplete } from './PayeeAutocomplete';
 import type { PayeeAutocompleteProps } from './PayeeAutocomplete';
@@ -175,6 +176,44 @@ describe('PayeeAutocomplete.getPayeeSuggestions', () => {
         .map(e => e.getAttribute('data-testid'))
         .flatMap(firstOrIncorrect),
     ).toStrictEqual(['Payees']);
+  });
+
+  function useCounts(counts: Record<string, number>) {
+    initLiveReads(null, name => ({
+      data: name === 'payees-get-usage' ? counts : [],
+      dependencies: [],
+    }));
+  }
+
+  function drawnPayees() {
+    return [
+      ...screen
+        .getByTestId('autocomplete')
+        .querySelectorAll(ALL_PAYEE_ITEMS_SELECTOR),
+    ]
+      .map(e => e.getAttribute('data-testid'))
+      .flatMap(firstOrIncorrect);
+  }
+
+  test('ranks equally good matches by recent use', async () => {
+    useCounts({ 'ameren-id': 12 });
+    const payees = [makePayee('Amazon'), makePayee('Ameren')];
+    const autocomplete = renderPayeeAutocomplete({ payees });
+    await clickAutocomplete(autocomplete);
+
+    await userEvent.type(autocomplete.querySelector('input')!, 'am');
+    await waitForAutocomplete();
+
+    expect(drawnPayees()).toStrictEqual(['Ameren', 'Amazon']);
+  });
+
+  test('lists the most used payees first with nothing typed', async () => {
+    useCounts({ 'zed-id': 5, 'mia-id': 2 });
+    const payees = [makePayee('Abe'), makePayee('Mia'), makePayee('Zed')];
+    const autocomplete = renderPayeeAutocomplete({ payees });
+    await clickAutocomplete(autocomplete);
+
+    expect(drawnPayees()).toStrictEqual(['Zed', 'Mia', 'Abe']);
   });
 
   test('ranks an exact payee match above a longer tied substring match', async () => {

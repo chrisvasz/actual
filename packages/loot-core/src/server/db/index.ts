@@ -735,6 +735,25 @@ export function getCommonPayees() {
   `);
 }
 
+/**
+ * How many live transactions each payee has had in the past year. A split
+ * counts once for each payee its lines use, however many lines that is.
+ */
+export function getPayeeUsageCounts() {
+  const aYearAgo = toDateRepr(
+    monthUtils.subWeeks(monthUtils.currentDate(), 52),
+  );
+  return all<{ payee: DbPayee['id']; count: number }>(
+    `
+    SELECT payee, COUNT(DISTINCT IFNULL(parent_id, id)) AS count
+    FROM v_transactions_internal_alive
+    WHERE payee IS NOT NULL AND date > ?
+    GROUP BY payee
+  `,
+    [aYearAgo],
+  );
+}
+
 export function getPayeeLastUsedDates() {
   return all<{ payee: DbPayee['id']; date: number | null }>(`
     SELECT payee, MAX(date) AS date

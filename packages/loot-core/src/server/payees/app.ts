@@ -80,6 +80,13 @@ export const payeeLiveReads = registerLiveReads({
     empty: (): Record<PayeeEntity['id'], string> => ({}),
     read: readPayeeLastUsed,
   }),
+  'payees-get-usage': liveRead({
+    // Read through `v_transactions_internal_alive`, like
+    // `payees-get-last-used`
+    tables: ['transactions', 'payee_mapping', 'category_mapping'],
+    empty: (): Record<PayeeEntity['id'], number> => ({}),
+    read: readPayeeUsage,
+  }),
   'payees-get-rules': liveRead<RuleEntity[], { id: PayeeEntity['id'] }>({
     tables: rules.RULES_TABLES,
     empty: () => [],
@@ -109,6 +116,13 @@ function readPayeeLastUsed(): Record<PayeeEntity['id'], string> {
     }
   }
   return lastUsed;
+}
+
+// How many transactions each payee had in the past year
+function readPayeeUsage(): Record<PayeeEntity['id'], number> {
+  return Object.fromEntries(
+    db.getPayeeUsageCounts().map(({ payee, count }) => [payee, count]),
+  );
 }
 
 function readPayeeRuleCounts(): Record<PayeeEntity['id'], number> {
