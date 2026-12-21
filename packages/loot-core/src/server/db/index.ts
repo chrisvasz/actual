@@ -1172,6 +1172,18 @@ export function updateTag(tag: Partial<DbTag> & Pick<DbTag, 'id'>) {
   return update('tags', tag);
 }
 
+// The notes and date of each live transaction whose notes may hold a tag
+export function findTaggedNotesWithDates() {
+  return all<{ notes: string; date: number | null }>(
+    `
+      SELECT notes, date
+      FROM v_transactions_internal_alive
+      WHERE notes LIKE ?
+    `,
+    ['%#%'],
+  );
+}
+
 export function findTags() {
   return all<{ id: DbTransaction['id']; notes: string }>(
     `

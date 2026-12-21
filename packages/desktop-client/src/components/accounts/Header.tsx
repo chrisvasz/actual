@@ -517,6 +517,7 @@ export function AccountHeader({
       </View>
       {account && isReconciling && (
         <ReconcilingMessage
+          accountId={account.id}
           balanceQuery={balanceQuery}
           onDone={onDoneReconciling}
           onCancel={onCancelReconciling}

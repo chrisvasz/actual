@@ -3696,6 +3696,8 @@ export const TransactionTable = forwardRef(
             notification: {
               type: 'error',
               message: 'Account is a required field',
+              // A prompt to fill the field in, not a failure to keep
+              timeout: 6500,
             },
           }),
         );
@@ -3735,6 +3737,8 @@ export const TransactionTable = forwardRef(
             notification: {
               type: 'error',
               message: 'Account is a required field',
+              // A prompt to fill the field in, not a failure to keep
+              timeout: 6500,
             },
           }),
         );

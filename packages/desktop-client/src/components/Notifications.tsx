@@ -117,7 +117,10 @@ function Notification({
       console.error('Internal error:', internal);
     }
 
-    if (!sticky) {
+    // An error stays until it's closed, so a failure isn't missed, unless
+    // it says how long to show
+    const staysOpen = sticky || (type === 'error' && timeout == null);
+    if (!staysOpen) {
       setTimeout(onRemove, timeout || 6500);
     }
   });

@@ -1,6 +1,6 @@
 import * as db from '#server/db';
 import { loadMappings } from '#server/db/mappings';
-import { app } from '#server/tags/app';
+import { app, tagLiveReads } from '#server/tags/app';
 
 beforeEach(async () => {
   await global.emptyDatabase()();
@@ -25,6 +25,29 @@ async function getNotes(id: string) {
 }
 
 describe('tags app', () => {
+  describe('tags-get-last-used', () => {
+    it("reads each tag's latest live transaction date", () => {
+      db.insertAccount({ id: 'account-1', name: 'Account 1' });
+      const insert = (date: string, notes: string) =>
+        db.insertTransaction({
+          account: 'account-1',
+          date,
+          amount: -1000,
+          notes,
+        });
+      insert('2024-01-01', 'Lunch #food #work');
+      insert('2024-03-05', 'Dinner #food');
+      // An escaped tag isn't one
+      insert('2024-06-01', 'Item ##food');
+      const deletedId = insert('2024-09-01', '#work trip');
+      db.deleteTransaction({ id: deletedId });
+
+      const lastUsed = tagLiveReads['tags-get-last-used'].read(undefined);
+
+      expect(lastUsed).toEqual({ food: '2024-03-05', work: '2024-01-01' });
+    });
+  });
+
   describe('tags-rename', () => {
     beforeEach(async () => {
       db.insertAccount({ id: 'account-1', name: 'Account 1' });

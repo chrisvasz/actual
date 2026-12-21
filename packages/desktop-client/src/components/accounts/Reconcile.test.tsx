@@ -17,6 +17,8 @@ vi.mock('#hooks/useSheetValue', () => ({
 // Use actual arithmetic and util functions for real math behavior
 // (we rely on default decimalPlaces=2 semantics for integer amounts)
 
+let renderCount = 0;
+
 describe('ReconcilingMessage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -34,6 +36,9 @@ describe('ReconcilingMessage', () => {
     render(
       <TestProviders>
         <ReconcilingMessage
+          // Each render reconciles an account of its own, so no panel
+          // finds another's remembered input
+          accountId={`account-${++renderCount}`}
           balanceQuery={{
             name: 'balance-query-test',
             query: q('transactions'),

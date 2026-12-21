@@ -5,6 +5,7 @@ import type { TagEntity } from '@actual-app/core/types/models';
 
 import { Table } from '#components/table';
 import type { TableNavigator } from '#components/table';
+import { useTagLastUsed } from '#hooks/useTagLastUsed';
 
 import { TagRow } from './TagRow';
 
@@ -21,6 +22,7 @@ export function TagsList({
   hoveredTag,
   onHover,
 }: TagsListProps) {
+  const lastUsed = useTagLastUsed();
   return (
     <Table
       navigator={navigator}
@@ -33,6 +35,7 @@ export function TagsList({
           <TagRow
             key={tag.id}
             tag={tag}
+            lastUsed={lastUsed.get(tag.tag)}
             hovered={hovered}
             onHover={onHover}
             focusedField={focusedField}

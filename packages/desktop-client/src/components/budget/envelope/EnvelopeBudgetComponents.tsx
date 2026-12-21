@@ -221,11 +221,14 @@ type GroupAmountProps = {
     'group-budget' | 'group-sum-amount' | 'group-leftover'
   >;
   className?: string;
+  /** Makes the amount a link, as a category's Spent is */
+  onClick?: () => void;
 };
 
-function GroupAmount({ name, binding, className }: GroupAmountProps) {
+function GroupAmount({ name, binding, className, onClick }: GroupAmountProps) {
   const format = useBudgetFormat();
   const value = useSheetValue(binding);
+  const amount = format(value, 'financial');
   return (
     <div
       data-testid={name}
@@ -233,7 +236,13 @@ function GroupAmount({ name, binding, className }: GroupAmountProps) {
       className={cx(amountCellClass, className)}
       style={{ fontWeight: 600 }}
     >
-      {format(value, 'financial')}
+      {onClick ? (
+        <span className={spentAmountClass} onClick={onClick}>
+          {amount}
+        </span>
+      ) : (
+        amount
+      )}
     </div>
   );
 }
@@ -241,8 +250,10 @@ function GroupAmount({ name, binding, className }: GroupAmountProps) {
 export const ExpenseGroupMonth = memo(function ExpenseGroupMonth({
   month,
   group,
+  onShowActivity,
 }: CategoryGroupMonthProps) {
   const { id } = group;
+  const categoryIds = (group.categories ?? []).map(category => category.id);
 
   return (
     <View
@@ -254,7 +265,15 @@ export const ExpenseGroupMonth = memo(function ExpenseGroupMonth({
       }}
     >
       <GroupAmount name="budgeted" binding={envelopeBudget.groupBudgeted(id)} />
-      <GroupAmount name="spent" binding={envelopeBudget.groupSumAmount(id)} />
+      <GroupAmount
+        name="spent"
+        binding={envelopeBudget.groupSumAmount(id)}
+        onClick={
+          onShowActivity && categoryIds.length > 0
+            ? () => onShowActivity(categoryIds, month)
+            : undefined
+        }
+      />
       <GroupAmount
         name="balance"
         binding={envelopeBudget.groupBalance(id)}

@@ -3,6 +3,7 @@ import type { ComponentProps } from 'react';
 
 import { Button } from '@actual-app/components/button';
 import { SvgExpandArrow, SvgSubtract } from '@actual-app/components/icons/v0';
+import { SvgArrowDown, SvgArrowUp } from '@actual-app/components/icons/v1';
 import { Popover } from '@actual-app/components/popover';
 import { styles } from '@actual-app/components/styles';
 import { theme } from '@actual-app/components/theme';
@@ -26,8 +27,15 @@ import { useDispatch } from '#redux';
 import { PayeeMenu } from './PayeeMenu';
 import { PayeeTable } from './PayeeTable';
 import { LAST_USED_WIDTH } from './PayeeTableRow';
+import { DEFAULT_PAYEE_SORT, nextPayeeSort, sortPayees } from './sortPayees';
+import type { PayeeSort } from './sortPayees';
 
-function PayeeTableHeader() {
+type PayeeTableHeaderProps = {
+  sort: PayeeSort;
+  onSort: (field: PayeeSort['field']) => void;
+};
+
+function PayeeTableHeader({ sort, onSort }: PayeeTableHeaderProps) {
   const dispatchSelected = useSelectedDispatch();
   const selectedItems = useSelectedItems();
 
@@ -43,10 +51,58 @@ function PayeeTableHeader() {
             dispatchSelected({ type: 'select-all', isRangeSelect: e.shiftKey })
           }
         />
-        <Cell value="Name" width="flex" />
-        <Cell value="Last used" width={LAST_USED_WIDTH} />
+        <SortHeaderCell
+          label="Name"
+          width="flex"
+          direction={sort.field === 'name' ? sort.direction : null}
+          onPress={() => onSort('name')}
+        />
+        <SortHeaderCell
+          label="Last used"
+          width={LAST_USED_WIDTH}
+          direction={sort.field === 'last-used' ? sort.direction : null}
+          onPress={() => onSort('last-used')}
+        />
       </TableHeader>
     </View>
+  );
+}
+
+type SortHeaderCellProps = {
+  label: string;
+  width: ComponentProps<typeof Cell>['width'];
+  direction: PayeeSort['direction'] | null;
+  onPress: () => void;
+};
+
+function SortHeaderCell({
+  label,
+  width,
+  direction,
+  onPress,
+}: SortHeaderCellProps) {
+  return (
+    <Cell width={width} plain style={{ padding: '0 5px' }}>
+      <Button
+        variant="bare"
+        aria-label={`Sort by ${label.toLowerCase()}`}
+        style={{
+          color: theme.tableHeaderText,
+          fontWeight: 300,
+          padding: 0,
+          justifyContent: 'flex-start',
+        }}
+        onPress={onPress}
+      >
+        {label}
+        {direction === 'asc' && (
+          <SvgArrowDown width={10} height={10} style={{ marginLeft: 5 }} />
+        )}
+        {direction === 'desc' && (
+          <SvgArrowUp width={10} height={10} style={{ marginLeft: 5 }} />
+        )}
+      </Button>
+    </Cell>
   );
 }
 
@@ -79,6 +135,7 @@ export const ManagePayees = ({
   const table = useRef(null);
   const triggerRef = useRef(null);
   const [orphanedOnly, setOrphanedOnly] = useState(false);
+  const [sort, setSort] = useState(DEFAULT_PAYEE_SORT);
   const dispatch = useDispatch();
 
   const filteredPayees = useMemo(() => {
@@ -95,8 +152,8 @@ export const ManagePayees = ({
         orphanedPayees.map(o => o.id).includes(p.id),
       );
     }
-    return filtered;
-  }, [payees, filter, orphanedOnly, orphanedPayees]);
+    return sortPayees(filtered, sort, lastUsed);
+  }, [payees, filter, orphanedOnly, orphanedPayees, sort, lastUsed]);
 
   const selected = useSelected('payees', filteredPayees, initialSelectedIds);
 
@@ -256,7 +313,10 @@ export const ManagePayees = ({
 
       <SelectedProvider instance={selected} fetchAllIds={getSelectableIds}>
         <View style={styles.tableContainer}>
-          <PayeeTableHeader />
+          <PayeeTableHeader
+            sort={sort}
+            onSort={field => setSort(current => nextPayeeSort(current, field))}
+          />
           {filteredPayees.length === 0 ? (
             <View
               style={{

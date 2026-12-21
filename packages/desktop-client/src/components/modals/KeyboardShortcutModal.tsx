@@ -331,6 +331,11 @@ export function KeyboardShortcutModal() {
             description: 'Move left when editing',
             shift: true,
           },
+          {
+            id: 'set-date-to-today',
+            shortcut: 'T',
+            description: 'Set a date to today while editing it',
+          },
         ],
       },
       {

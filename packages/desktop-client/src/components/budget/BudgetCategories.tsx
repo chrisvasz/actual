@@ -47,7 +47,10 @@ type BudgetCategoriesProps = {
   categoryGroups: CategoryGroupEntity[];
   editingCell: { id: string; cell: string } | null;
   onBudgetAction: (month: string, action: string, arg: unknown) => void;
-  onShowActivity: (id: CategoryEntity['id'], month?: string) => void;
+  onShowActivity: (
+    id: CategoryEntity['id'] | CategoryEntity['id'][],
+    month?: string,
+  ) => void;
   onEditName: (id: CategoryEntity['id']) => void;
   onEditMonth: (id: CategoryEntity['id'], month: string) => void;
   onSaveCategory: (category: CategoryEntity) => Promise<void>;
@@ -315,6 +318,7 @@ export const BudgetCategories = memo<BudgetCategoriesProps>(
                   onToggleCollapse={onToggleCollapse}
                   onShowNewCategory={onShowNewCategory}
                   onSortCategories={onSortCategories}
+                  onShowActivity={onShowActivity}
                 />
               );
               break;
