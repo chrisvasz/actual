@@ -5,7 +5,9 @@ import type {
 
 import type { SavedFilter } from '#components/filters/SavedFilterMenuButton';
 
-type ConditionEntity = Partial<RuleConditionEntity> | TransactionFilterEntity;
+export type ConditionEntity =
+  | Partial<RuleConditionEntity>
+  | TransactionFilterEntity;
 
 /** How a register was left: put back when it's opened again in this tab. */
 export type RegisterView = {

@@ -115,10 +115,8 @@ import {
   recallRegisterView,
   rememberRegisterView,
 } from './registerMemory';
-import type { RegisterView } from './registerMemory';
+import type { ConditionEntity, RegisterView } from './registerMemory';
 import { RegisterScroll } from './RegisterScroll';
-
-type ConditionEntity = Partial<RuleConditionEntity> | TransactionFilterEntity;
 
 const TRANSACTIONS_PAGE_COUNT = 150;
 
@@ -1686,30 +1684,20 @@ class AccountInternal extends PureComponent<
 
   // The filters the user added: a group's register keeps its own two
   userFilterConditions() {
-    const { accountGroupView } = this.props;
-    if (!accountGroupView) {
-      return this.state.filterConditions;
-    }
-    const groupConditions = accountGroupConditions(
-      accountGroupView.id,
-      accountGroupView.side,
-    );
+    const groupConditions = groupViewConditions(this.props.accountGroupView);
     return this.state.filterConditions.filter(
       condition => !groupConditions.some(group => isEqual(group, condition)),
     );
   }
 
   onClearSearchAndFilters = () => {
-    const { accountGroupView } = this.props;
     if (this.state.search !== '') {
       this.onSearch('');
     }
     if (this.userFilterConditions().length > 0) {
       this.setState({ filterConditionsOp: 'and', filterId: undefined });
       this.applyFilters(
-        accountGroupView
-          ? accountGroupConditions(accountGroupView.id, accountGroupView.side)
-          : [],
+        groupViewConditions(this.props.accountGroupView),
         'and',
       );
     }
@@ -2420,9 +2408,7 @@ export function Account() {
   const filterConditions: ConditionEntity[] =
     location?.state?.filterConditions ||
     rememberedView?.filterConditions ||
-    (accountGroupView
-      ? accountGroupConditions(accountGroupView.id, accountGroupView.side)
-      : []);
+    groupViewConditions(accountGroupView);
 
   const savedFiters = useTransactionFilters();
 
@@ -2519,6 +2505,13 @@ export function Account() {
       </SchedulesProvider>
     </ErrorBoundary>
   );
+}
+
+/** The conditions a group's register always has; none for other registers */
+function groupViewConditions(
+  view: { id: string; side: AccountGroupSide } | undefined,
+): RuleConditionEntity[] {
+  return view ? accountGroupConditions(view.id, view.side) : [];
 }
 
 type NoMatchingTransactionsProps = {

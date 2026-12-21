@@ -169,60 +169,51 @@ export function useImportTransactions() {
       reconcile,
       reimportDeleted,
     }: ImportTransactionsPayload): Promise<ImportResult> => {
-      if (!reconcile) {
+      let result: ImportResult;
+      if (reconcile) {
+        const {
+          errors = [],
+          added,
+          updated,
+        } = await send('transactions-import', {
+          accountId,
+          transactions,
+          isPreview: false,
+          opts: reimportDeleted !== undefined ? { reimportDeleted } : undefined,
+        });
+
+        errors.forEach(error => {
+          dispatch(
+            addNotification({
+              notification: {
+                type: 'error',
+                message: error.message,
+              },
+            }),
+          );
+        });
+        result = { added, matched: updated };
+      } else {
         const { added } = await send('transactions-add-imported', {
           accountId,
           transactions,
         });
-
-        dispatch(
-          setNewTransactions({
-            newTransactions: added,
-            matchedTransactions: [],
-          }),
-        );
-        dispatch(
-          markUpdatedAccounts({ ids: added.length > 0 ? [accountId] : [] }),
-        );
-        return { added, matched: [] };
+        result = { added, matched: [] };
       }
-
-      const {
-        errors = [],
-        added,
-        updated,
-      } = await send('transactions-import', {
-        accountId,
-        transactions,
-        isPreview: false,
-        opts: reimportDeleted !== undefined ? { reimportDeleted } : undefined,
-      });
-
-      errors.forEach(error => {
-        dispatch(
-          addNotification({
-            notification: {
-              type: 'error',
-              message: error.message,
-            },
-          }),
-        );
-      });
 
       dispatch(
         setNewTransactions({
-          newTransactions: added,
-          matchedTransactions: updated,
+          newTransactions: result.added,
+          matchedTransactions: result.matched,
         }),
       );
-
       dispatch(
         markUpdatedAccounts({
-          ids: added.length > 0 ? [accountId] : [],
+          ids: result.added.length > 0 ? [accountId] : [],
         }),
       );
 
-      return { added, matched: updated };
+      return result;
     },
   );
 }
