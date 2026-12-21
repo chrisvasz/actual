@@ -735,6 +735,15 @@ export function getCommonPayees() {
   `);
 }
 
+export function getPayeeLastUsedDates() {
+  return all<{ payee: DbPayee['id']; date: number | null }>(`
+    SELECT payee, MAX(date) AS date
+    FROM v_transactions_internal_alive
+    WHERE payee IS NOT NULL
+    GROUP BY payee
+  `);
+}
+
 const orphanedPayeesQuery = `
   SELECT p.id
   FROM payees p

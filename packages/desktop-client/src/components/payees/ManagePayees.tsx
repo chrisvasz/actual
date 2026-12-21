@@ -25,6 +25,7 @@ import { useDispatch } from '#redux';
 
 import { PayeeMenu } from './PayeeMenu';
 import { PayeeTable } from './PayeeTable';
+import { LAST_USED_WIDTH } from './PayeeTableRow';
 
 function PayeeTableHeader() {
   const dispatchSelected = useSelectedDispatch();
@@ -43,6 +44,7 @@ function PayeeTableHeader() {
           }
         />
         <Cell value="Name" width="flex" />
+        <Cell value="Last used" width={LAST_USED_WIDTH} />
       </TableHeader>
     </View>
   );
@@ -51,22 +53,26 @@ function PayeeTableHeader() {
 type ManagePayeesProps = {
   payees: PayeeEntity[];
   ruleCounts: ComponentProps<typeof PayeeTable>['ruleCounts'];
+  lastUsed: ComponentProps<typeof PayeeTable>['lastUsed'];
   orphanedPayees: Array<Pick<PayeeEntity, 'id'>>;
   initialSelectedIds: string[];
   onBatchChange: (diff: Diff<PayeeEntity>) => void;
   onViewRules: ComponentProps<typeof PayeeTable>['onViewRules'];
   onCreateRule: ComponentProps<typeof PayeeTable>['onCreateRule'];
+  onViewTransactions: ComponentProps<typeof PayeeTable>['onViewTransactions'];
   onMerge: (ids: string[]) => Promise<void>;
 };
 
 export const ManagePayees = ({
   payees,
   ruleCounts,
+  lastUsed,
   orphanedPayees,
   initialSelectedIds,
   onBatchChange,
   onViewRules,
   onCreateRule,
+  onViewTransactions,
   ...props
 }: ManagePayeesProps) => {
   const [filter, setFilter] = useState('');
@@ -219,6 +225,7 @@ export const ManagePayees = ({
               onDelete={onDelete}
               onMerge={onMerge}
               onFavorite={onFavorite}
+              onViewTransactions={() => onViewTransactions([...selected.items])}
             />
           </Popover>
         </View>
@@ -267,9 +274,11 @@ export const ManagePayees = ({
               ref={table}
               payees={filteredPayees}
               ruleCounts={ruleCounts}
+              lastUsed={lastUsed}
               onUpdate={onUpdate}
               onViewRules={onViewRules}
               onCreateRule={onCreateRule}
+              onViewTransactions={onViewTransactions}
               onDelete={ids => onDelete(ids.map(id => ({ id })))}
             />
           )}

@@ -1,5 +1,5 @@
 import { SvgDelete, SvgMerge } from '@actual-app/components/icons/v0';
-import { SvgBookmark } from '@actual-app/components/icons/v1';
+import { SvgBookmark, SvgViewShow } from '@actual-app/components/icons/v1';
 import { Menu } from '@actual-app/components/menu';
 import type { MenuItem } from '@actual-app/components/menu';
 import { theme } from '@actual-app/components/theme';
@@ -12,6 +12,7 @@ type PayeeMenuProps = {
   onDelete: () => void;
   onMerge: () => Promise<void>;
   onFavorite: () => void;
+  onViewTransactions: () => void;
   onClose: () => void;
 };
 
@@ -21,6 +22,7 @@ export function PayeeMenu({
   onDelete,
   onMerge,
   onFavorite,
+  onViewTransactions,
   onClose,
 }: PayeeMenuProps) {
   // Transfer accounts are never editable
@@ -54,6 +56,12 @@ export function PayeeMenu({
       text: 'Merge',
       disabled: isDisabled || selectedPayees.size < 2,
     },
+    {
+      icon: SvgViewShow,
+      iconSize: 9,
+      name: 'view-transactions',
+      text: 'View transactions',
+    },
     Menu.line,
   ];
 
@@ -70,6 +78,9 @@ export function PayeeMenu({
             break;
           case 'favorite':
             onFavorite();
+            break;
+          case 'view-transactions':
+            onViewTransactions();
             break;
           default:
         }

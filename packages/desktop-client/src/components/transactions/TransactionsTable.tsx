@@ -655,6 +655,9 @@ function HeaderCell({
   );
 }
 
+// Narrows the register to the transactions with this payee or category
+type FilterBy = (field: 'payee' | 'category', id: string) => void;
+
 // Opens the account, bringing the transaction into view if given
 type NavigateToTransferAccount = (
   accountId: AccountEntity['id'],
@@ -1015,8 +1018,7 @@ type TransactionProps = {
   onDelete: (id: TransactionEntity['id']) => void;
   onBatchDelete?: (ids: TransactionEntity['id'][]) => void;
   onBatchDuplicate?: (ids: TransactionEntity['id'][]) => void;
-  onBatchLinkSchedule?: (ids: TransactionEntity['id'][]) => void;
-  onBatchUnlinkSchedule?: (ids: TransactionEntity['id'][]) => void;
+  onFilterBy?: FilterBy;
   onCreateRule?: (ids: TransactionEntity['id'][]) => void;
   onScheduleAction?: (
     name: 'skip' | 'post-transaction' | 'post-transaction-today' | 'complete',
@@ -1086,8 +1088,7 @@ const Transaction = memo(function Transaction({
   onDelete,
   onBatchDelete,
   onBatchDuplicate,
-  onBatchLinkSchedule,
-  onBatchUnlinkSchedule,
+  onFilterBy,
   onCreateRule,
   onScheduleAction,
   onMakeAsNonSplitTransactions,
@@ -1525,9 +1526,9 @@ const Transaction = memo(function Transaction({
     getTransaction,
     onDelete: ids => onBatchDelete?.(ids),
     onDuplicate: ids => onBatchDuplicate?.(ids),
-    onLinkSchedule: ids => onBatchLinkSchedule?.(ids),
-    onUnlinkSchedule: ids => onBatchUnlinkSchedule?.(ids),
     onCreateRule: ids => onCreateRule?.(ids),
+    onFilterBy: (field, id) => onFilterBy?.(field, id),
+    onOpenInAccount: onNavigateToTransferAccount,
     onScheduleAction: (name, ids) => onScheduleAction?.(name, ids),
     onMakeAsNonSplitTransactions: ids => onMakeAsNonSplitTransactions?.(ids),
   });
@@ -2915,8 +2916,7 @@ type TransactionTableInnerProps = {
   onDelete: (id: TransactionEntity['id']) => void;
   onBatchDelete: (ids: TransactionEntity['id'][]) => void;
   onBatchDuplicate: (ids: TransactionEntity['id'][]) => void;
-  onBatchLinkSchedule: (ids: TransactionEntity['id'][]) => void;
-  onBatchUnlinkSchedule: (ids: TransactionEntity['id'][]) => void;
+  onFilterBy: FilterBy;
   onCheckNewEnter: (e: KeyboardEvent) => void;
   onCheckEnter: (e: KeyboardEvent) => void;
   onScheduleTemporary: (id?: TransactionEntity['id']) => void;
@@ -3154,8 +3154,7 @@ function TransactionTableInner({
         onDelete={props.onDelete}
         onBatchDelete={props.onBatchDelete}
         onBatchDuplicate={props.onBatchDuplicate}
-        onBatchLinkSchedule={props.onBatchLinkSchedule}
-        onBatchUnlinkSchedule={props.onBatchUnlinkSchedule}
+        onFilterBy={props.onFilterBy}
         onCreateRule={props.onCreateRule}
         onScheduleAction={props.onScheduleAction}
         onMakeAsNonSplitTransactions={props.onMakeAsNonSplitTransactions}
@@ -3362,8 +3361,7 @@ export type TransactionTableProps = {
   ) => Promise<void> | void;
   onBatchDelete: (ids: TransactionEntity['id'][]) => void;
   onBatchDuplicate: (ids: TransactionEntity['id'][]) => void;
-  onBatchLinkSchedule: (ids: TransactionEntity['id'][]) => void;
-  onBatchUnlinkSchedule: (ids: TransactionEntity['id'][]) => void;
+  onFilterBy: FilterBy;
   onCreateRule: (ids: RuleEntity['id'][]) => void;
   onScheduleAction: (
     name: 'skip' | 'post-transaction' | 'post-transaction-today' | 'complete',
@@ -4000,8 +3998,6 @@ export const TransactionTable = forwardRef(
       onApplyRules: onApplyRulesProp,
       onBatchDelete: onBatchDeleteProp,
       onBatchDuplicate: onBatchDuplicateProp,
-      onBatchLinkSchedule: onBatchLinkScheduleProp,
-      onBatchUnlinkSchedule: onBatchUnlinkScheduleProp,
       onCreateRule: onCreateRuleProp,
       onScheduleAction: onScheduleActionProp,
       onMakeAsNonSplitTransactions: onMakeAsNonSplitTransactionsProp,
@@ -4085,20 +4081,6 @@ export const TransactionTable = forwardRef(
         onBatchDuplicateProp(ids);
       },
       [onBatchDuplicateProp],
-    );
-
-    const onBatchLinkSchedule = useCallback(
-      (ids: TransactionEntity['id'][]) => {
-        onBatchLinkScheduleProp(ids);
-      },
-      [onBatchLinkScheduleProp],
-    );
-
-    const onBatchUnlinkSchedule = useCallback(
-      (ids: TransactionEntity['id'][]) => {
-        onBatchUnlinkScheduleProp(ids);
-      },
-      [onBatchUnlinkScheduleProp],
     );
 
     const onCreateRule = useCallback(
@@ -4378,8 +4360,7 @@ export const TransactionTable = forwardRef(
                 onDelete={onDelete}
                 onBatchDelete={onBatchDelete}
                 onBatchDuplicate={onBatchDuplicate}
-                onBatchLinkSchedule={onBatchLinkSchedule}
-                onBatchUnlinkSchedule={onBatchUnlinkSchedule}
+                onFilterBy={props.onFilterBy}
                 onCreateRule={onCreateRule}
                 onScheduleAction={onScheduleAction}
                 onMakeAsNonSplitTransactions={onMakeAsNonSplitTransactions}

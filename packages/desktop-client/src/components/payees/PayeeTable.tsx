@@ -24,9 +24,14 @@ type PayeeWithId = PayeeEntity & Required<Pick<PayeeEntity, 'id'>>;
 type PayeeTableProps = {
   payees: PayeeWithId[];
   ruleCounts: Map<PayeeWithId['id'], number>;
+  lastUsed: Map<PayeeWithId['id'], string>;
 } & Pick<
   ComponentProps<typeof PayeeTableRow>,
-  'onUpdate' | 'onDelete' | 'onViewRules' | 'onCreateRule'
+  | 'onUpdate'
+  | 'onDelete'
+  | 'onViewRules'
+  | 'onCreateRule'
+  | 'onViewTransactions'
 >;
 
 export const PayeeTable = forwardRef<
@@ -34,7 +39,16 @@ export const PayeeTable = forwardRef<
   PayeeTableProps
 >(
   (
-    { payees, ruleCounts, onUpdate, onDelete, onViewRules, onCreateRule },
+    {
+      payees,
+      ruleCounts,
+      lastUsed,
+      onUpdate,
+      onDelete,
+      onViewRules,
+      onCreateRule,
+      onViewTransactions,
+    },
     ref,
   ) => {
     const [hovered, setHovered] = useState(null);
@@ -73,6 +87,7 @@ export const PayeeTable = forwardRef<
               <PayeeTableRow
                 payee={item}
                 ruleCount={ruleCounts.get(item.id) || 0}
+                lastUsed={lastUsed.get(item.id)}
                 selected={selectedItems.has(item.id)}
                 editing={editing}
                 focusedField={focusedField}
@@ -83,6 +98,7 @@ export const PayeeTable = forwardRef<
                 onDelete={onDelete}
                 onViewRules={onViewRules}
                 onCreateRule={onCreateRule}
+                onViewTransactions={onViewTransactions}
               />
             );
           }}

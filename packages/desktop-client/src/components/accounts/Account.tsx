@@ -326,12 +326,6 @@ type AccountInternalProps = {
   onBatchDuplicate: ReturnType<
     typeof useTransactionBatchActions
   >['onBatchDuplicate'];
-  onBatchLinkSchedule: ReturnType<
-    typeof useTransactionBatchActions
-  >['onBatchLinkSchedule'];
-  onBatchUnlinkSchedule: ReturnType<
-    typeof useTransactionBatchActions
-  >['onBatchUnlinkSchedule'];
   onBatchDelete: ReturnType<typeof useTransactionBatchActions>['onBatchDelete'];
   categoryId?: string;
   location: ReturnType<typeof useLocation>;
@@ -1489,21 +1483,6 @@ class AccountInternal extends PureComponent<
     }
   };
 
-  onBatchLinkSchedule = (ids: string[]) => {
-    void this.props.onBatchLinkSchedule({
-      ids,
-      account: this.props.accounts.find(a => a.id === this.props.accountId),
-      onSuccess: this.refetchTransactions,
-    });
-  };
-
-  onBatchUnlinkSchedule = (ids: string[]) => {
-    void this.props.onBatchUnlinkSchedule({
-      ids,
-      onSuccess: this.refetchTransactions,
-    });
-  };
-
   onCreateRule = async (ids: string[]) => {
     const { data } = await aqlQuery(
       q('transactions')
@@ -2088,8 +2067,6 @@ class AccountInternal extends PureComponent<
                 onBatchDuplicate={this.onBatchDuplicate}
                 onRunRules={this.onRunRules}
                 onBatchEdit={this.onBatchEdit}
-                onBatchLinkSchedule={this.onBatchLinkSchedule}
-                onBatchUnlinkSchedule={this.onBatchUnlinkSchedule}
                 onCreateRule={this.onCreateRule}
                 onUpdateFilter={this.onUpdateFilter}
                 onClearFilters={this.onClearFilters}
@@ -2168,8 +2145,6 @@ class AccountInternal extends PureComponent<
                   onChange={this.onTransactionsChange}
                   onBatchDelete={this.onBatchDelete}
                   onBatchDuplicate={this.onBatchDuplicate}
-                  onBatchLinkSchedule={this.onBatchLinkSchedule}
-                  onBatchUnlinkSchedule={this.onBatchUnlinkSchedule}
                   onCreateRule={this.onCreateRule}
                   onScheduleAction={this.onScheduleAction}
                   onMakeAsNonSplitTransactions={
@@ -2197,8 +2172,6 @@ type AccountHackProps = Omit<
   | 'splitsExpandedDispatch'
   | 'onBatchEdit'
   | 'onBatchDuplicate'
-  | 'onBatchLinkSchedule'
-  | 'onBatchUnlinkSchedule'
   | 'onBatchDelete'
   | 'onSetTransfer'
 >;
@@ -2277,14 +2250,8 @@ function readAccountBalance(accountId: string) {
 function AccountHack(props: AccountHackProps) {
   const { dispatch: splitsExpandedDispatch } = useSplitsExpanded();
   const dispatch = useDispatch();
-  const {
-    onBatchEdit,
-    onBatchDuplicate,
-    onBatchLinkSchedule,
-    onBatchUnlinkSchedule,
-    onBatchDelete,
-    onSetTransfer,
-  } = useTransactionBatchActions();
+  const { onBatchEdit, onBatchDuplicate, onBatchDelete, onSetTransfer } =
+    useTransactionBatchActions();
 
   return (
     <AccountInternal
@@ -2292,8 +2259,6 @@ function AccountHack(props: AccountHackProps) {
       splitsExpandedDispatch={splitsExpandedDispatch}
       onBatchEdit={onBatchEdit}
       onBatchDuplicate={onBatchDuplicate}
-      onBatchLinkSchedule={onBatchLinkSchedule}
-      onBatchUnlinkSchedule={onBatchUnlinkSchedule}
       onBatchDelete={onBatchDelete}
       onSetTransfer={onSetTransfer}
       {...props}

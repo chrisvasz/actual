@@ -34,8 +34,6 @@ type SelectedTransactionsButtonProps = {
       | 'cleared',
     selectedIds: string[],
   ) => void;
-  onLinkSchedule: (selectedIds: string[]) => void;
-  onUnlinkSchedule: (selectedIds: string[]) => void;
   onCreateRule: (selectedIds: string[]) => void;
   onRunRules: (selectedIds: string[]) => void;
   onSetTransfer: (selectedIds: string[]) => void;
@@ -55,8 +53,6 @@ export function SelectedTransactionsButton({
   onDuplicate,
   onDelete,
   onEdit,
-  onLinkSchedule,
-  onUnlinkSchedule,
   onCreateRule,
   onRunRules,
   onSetTransfer,
@@ -99,16 +95,6 @@ export function SelectedTransactionsButton({
 
     return transactions.some(tx => tx && tx.is_child);
   }, [selectedIds, getTransaction]);
-
-  const linked = useMemo(() => {
-    return (
-      !types.preview &&
-      selectedIds.every(id => {
-        const t = getTransaction(id);
-        return t && t.schedule;
-      })
-    );
-  }, [types.preview, selectedIds, getTransaction]);
 
   const twoTransactions: [TransactionEntity, TransactionEntity] | undefined =
     useMemo(() => {
@@ -260,13 +246,9 @@ export function SelectedTransactionsButton({
     onEdit,
     selectedIds,
   ]);
-  useHotkeys(
-    's',
-    () =>
-      !types.trans || linked ? onViewSchedule() : onLinkSchedule(selectedIds),
-    {},
-    [onLinkSchedule, onViewSchedule, linked, selectedIds],
-  );
+  useHotkeys('s', () => onViewSchedule(), { enabled: !types.trans }, [
+    onViewSchedule,
+  ]);
   // edit amount (only if we're not in a merge context)
   useHotkeys(
     'm',
@@ -327,34 +309,8 @@ export function SelectedTransactionsButton({
                 disabled: ambiguousDuplication,
               } as const,
               { name: 'delete', text: 'Delete', key: 'D' } as const,
-              ...(linked
-                ? [
-                    {
-                      name: 'view-schedule',
-                      text: 'View schedule',
-                      key: 'S',
-                      disabled: selectedIds.length > 1,
-                    } as const,
-                    {
-                      name: 'unlink-schedule',
-                      text: 'Unlink schedule',
-                    } as const,
-                  ]
-                : [
-                    {
-                      name: 'link-schedule',
-                      text: 'Link schedule',
-                      key: 'S',
-                    } as const,
-                    {
-                      name: 'create-rule',
-                      text: 'Create rule',
-                    } as const,
-                    {
-                      name: 'run-rules',
-                      text: 'Run Rules',
-                    } as const,
-                  ]),
+              { name: 'create-rule', text: 'Create rule' } as const,
+              { name: 'run-rules', text: 'Run Rules' } as const,
 
               ...(showMakeTransfer
                 ? [
@@ -430,12 +386,6 @@ export function SelectedTransactionsButton({
             break;
           case 'view-schedule':
             onViewSchedule();
-            break;
-          case 'link-schedule':
-            onLinkSchedule(selectedIds);
-            break;
-          case 'unlink-schedule':
-            onUnlinkSchedule(selectedIds);
             break;
           case 'create-rule':
             onCreateRule(selectedIds);
