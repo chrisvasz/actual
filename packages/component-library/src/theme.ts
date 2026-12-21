@@ -8,7 +8,11 @@ export const theme = {
   pageBackgroundLineBottom: 'var(--color-pageBackgroundLineBottom)',
   pageText: 'var(--color-pageText)',
   pageTextLight: 'var(--color-pageTextLight)',
-  pageTextSubdued: 'var(--color-pageTextSubdued)',
+  /**
+   * Faint grey for disabled or inactive things only (disabled controls,
+   * hidden items, transfer names). Use `pageTextLight` for secondary text.
+   */
+  pageTextDisabled: 'var(--color-pageTextDisabled)',
   pageTextDark: 'var(--color-pageTextDark)',
   pageTextPositive: 'var(--color-pageTextPositive)',
   pageTextLink: 'var(--color-pageTextLink)',

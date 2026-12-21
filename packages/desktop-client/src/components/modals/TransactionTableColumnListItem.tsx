@@ -59,7 +59,7 @@ export function TransactionTableColumnListItem({
         aria-label={`Reorder ${label} column`}
         style={{
           cursor: 'grab',
-          color: theme.pageTextSubdued,
+          color: theme.pageTextDisabled,
           padding: 4,
         }}
       >
@@ -68,7 +68,7 @@ export function TransactionTableColumnListItem({
       <Text
         style={{
           flex: 1,
-          color: column.hidden ? theme.pageTextSubdued : theme.tableText,
+          color: column.hidden ? theme.pageTextDisabled : theme.tableText,
         }}
       >
         {label}

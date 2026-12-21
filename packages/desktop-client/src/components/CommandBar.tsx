@@ -261,7 +261,7 @@ export function CommandBar() {
           color: 'var(--color-pageText)',
           outline: 'none',
           '&::placeholder': {
-            color: 'var(--color-pageTextSubdued)',
+            color: 'var(--color-pageTextDisabled)',
           },
         })}
       />

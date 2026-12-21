@@ -47,7 +47,7 @@ export function LabeledCheckbox({
         htmlFor={id}
         style={{
           userSelect: 'none',
-          color: disabled ? theme.pageTextSubdued : undefined,
+          color: disabled ? theme.pageTextDisabled : undefined,
         }}
       >
         {children}

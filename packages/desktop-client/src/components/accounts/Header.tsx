@@ -599,7 +599,7 @@ function AccountNameField({
           {isNameEditable && account && (
             <NotesButton
               id={`account-${account.id}`}
-              defaultColor={theme.pageTextSubdued}
+              defaultColor={theme.pageTextDisabled}
             />
           )}
           {isNameEditable && (
@@ -613,7 +613,7 @@ function AccountNameField({
                 style={{
                   width: 11,
                   height: 11,
-                  color: theme.pageTextSubdued,
+                  color: theme.pageTextDisabled,
                 }}
               />
             </Button>

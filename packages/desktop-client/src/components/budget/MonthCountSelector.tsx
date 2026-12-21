@@ -42,7 +42,7 @@ export function MonthCountSelector({
     calendars.push(
       <Calendar
         key={i}
-        color={maxMonths >= i ? theme.pageTextLight : theme.pageTextSubdued}
+        color={maxMonths >= i ? theme.pageTextLight : theme.pageTextDisabled}
         onClick={() => onChange(i)}
       />,
     );

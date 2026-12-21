@@ -232,7 +232,13 @@ text — don't add `t()`, `<Trans>`, or translation libraries.
 Wrap standalone financial numbers with `FinancialText` (or `styles.tnum` where
 wrapping isn't possible).
 
-### 6. UI Design (impeccable skill)
+### 6. Secondary Text Color
+
+Color hints, captions, empty states and other secondary text with
+`theme.pageTextLight`. `theme.pageTextDisabled` is too faint to read and is only
+for disabled or inactive items.
+
+### 7. UI Design (impeccable skill)
 
 This repo uses the [impeccable](https://www.npmjs.com/package/impeccable)
 design skill for designing, restyling, or reviewing UI. The skill payload is

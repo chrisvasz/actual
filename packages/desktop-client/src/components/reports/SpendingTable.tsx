@@ -108,7 +108,7 @@ export function SpendingTable({
         <View role="cell">
           <Sparkline
             history={item.history}
-            color={isFocused && !isChild ? color : theme.pageTextSubdued}
+            color={isFocused && !isChild ? color : theme.pageTextDisabled}
             isEmphasized={isFocused && !isChild}
           />
         </View>

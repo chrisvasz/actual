@@ -43,7 +43,7 @@ function FeatureToggle({
         disabled={disableToggle}
       />
       <View
-        style={{ color: disableToggle ? theme.pageTextSubdued : 'inherit' }}
+        style={{ color: disableToggle ? theme.pageTextDisabled : 'inherit' }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
           {children}

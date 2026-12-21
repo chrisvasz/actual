@@ -446,7 +446,7 @@ function ClearedColumnLegend() {
   const legendItems = [
     {
       Icon: SvgCheckCircleHollow,
-      color: theme.pageTextSubdued,
+      color: theme.pageTextDisabled,
       label: 'Uncleared: not yet verified',
     },
     {
@@ -461,7 +461,7 @@ function ClearedColumnLegend() {
     },
     {
       Icon: SvgCalendar3,
-      color: theme.pageTextSubdued,
+      color: theme.pageTextDisabled,
       label: 'Upcoming scheduled transaction',
     },
     {
@@ -533,7 +533,7 @@ function StatusCell({
             ? theme.warningText
             : selected
               ? theme.pageTextLinkLight
-              : theme.pageTextSubdued;
+              : theme.pageTextDisabled;
 
   function onSelect() {
     if (isClearedField) {
@@ -1900,7 +1900,7 @@ const Transaction = memo(function Transaction({
             valueStyle={valueStyle}
             style={{
               fontStyle: 'italic',
-              color: theme.pageTextSubdued,
+              color: theme.pageTextDisabled,
               fontWeight: 300,
             }}
             onUpdate={async value => {
@@ -1953,7 +1953,7 @@ const Transaction = memo(function Transaction({
             valueStyle={valueStyle}
             style={{
               fontStyle: 'italic',
-              color: theme.pageTextSubdued,
+              color: theme.pageTextDisabled,
               fontWeight: 300,
             }}
             inputProps={{
