@@ -9,7 +9,10 @@
   --color-pageText: var(--palette-navy150);
   --color-pageTextLight: var(--palette-navy300);
   /* Falls back to a custom theme's old --color-pageTextSubdued name. */
-  --color-pageTextDisabled: var(--color-pageTextSubdued, var(--palette-navy500));
+  --color-pageTextDisabled: var(
+    --color-pageTextSubdued,
+    var(--palette-navy500)
+  );
   --color-pageTextDark: var(--palette-navy100);
   --color-pageTextPositive: var(--palette-purple200);
   --color-pageTextLink: var(--palette-purple400);
