@@ -44,6 +44,9 @@ export function FoldChevronButton({
         cursor: 'pointer',
         outline: 'none',
         textAlign: 'left',
+        // Underlines the name on hover, to set the fold target apart from
+        // the rest of the row, which opens the group.
+        '&[data-hovered] > :first-child': { textDecoration: 'underline' },
       })}
     >
       {children}
