@@ -321,7 +321,7 @@ export const ManagePayees = ({
             <View
               style={{
                 textAlign: 'center',
-                color: theme.pageTextSubdued,
+                color: theme.pageTextLight,
                 fontStyle: 'italic',
                 fontSize: 13,
                 marginTop: 5,

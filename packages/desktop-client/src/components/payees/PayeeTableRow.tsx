@@ -245,7 +245,7 @@ export const PayeeTableRow = memo(
           width={LAST_USED_WIDTH}
           value={lastUsed ? monthUtils.format(lastUsed, dateFormat) : ''}
           style={{
-            color: selected ? theme.tableTextSelected : theme.pageTextSubdued,
+            color: selected ? theme.tableTextSelected : theme.pageTextLight,
           }}
         />
       </Row>

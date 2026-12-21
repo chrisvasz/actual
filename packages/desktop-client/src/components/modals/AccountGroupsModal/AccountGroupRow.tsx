@@ -87,7 +87,7 @@ export function AccountGroupRow({
         <Text style={{ flex: 1, ...styles.ellipsisText }}>{group.name}</Text>
       )}
       {!isEditing && accountCount != null && (
-        <Text style={{ color: theme.pageTextSubdued, flexShrink: 0 }}>
+        <Text style={{ color: theme.pageTextLight, flexShrink: 0 }}>
           {accountCount === 1 ? '1 account' : `${accountCount} accounts`}
         </Text>
       )}

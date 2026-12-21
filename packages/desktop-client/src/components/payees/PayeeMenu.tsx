@@ -91,7 +91,7 @@ export function PayeeMenu({
             padding: 3,
             fontSize: 11,
             fontStyle: 'italic',
-            color: theme.pageTextSubdued,
+            color: theme.pageTextLight,
           }}
         >
           {selectedPayees.size > 4 ? (

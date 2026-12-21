@@ -76,7 +76,7 @@ export function TransactionTableColumnListItem({
       {isLocked ? (
         <Text
           style={{
-            color: theme.pageTextSubdued,
+            color: theme.pageTextLight,
             fontStyle: 'italic',
             fontSize: 12,
           }}

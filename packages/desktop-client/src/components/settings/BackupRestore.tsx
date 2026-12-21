@@ -152,9 +152,7 @@ export function BackupRestore() {
         </View>
       )}
       {selected && budgets == null && !error && (
-        <Text style={{ color: theme.pageTextSubdued }}>
-          Opening that backup…
-        </Text>
+        <Text style={{ color: theme.pageTextLight }}>Opening that backup…</Text>
       )}
       {budgets?.length === 0 && <Text>This backup has no budgets.</Text>}
       {budgets?.map(budget => (
@@ -172,10 +170,10 @@ export function BackupRestore() {
           <Text>
             {budget.name}
             {budget.isDeleted && (
-              <Text style={{ color: theme.pageTextSubdued }}> (deleted)</Text>
+              <Text style={{ color: theme.pageTextLight }}> (deleted)</Text>
             )}
             {budget.isEncrypted && (
-              <Text style={{ color: theme.pageTextSubdued }}>
+              <Text style={{ color: theme.pageTextLight }}>
                 {' '}
                 (encrypted: needs the password it had when backed up)
               </Text>

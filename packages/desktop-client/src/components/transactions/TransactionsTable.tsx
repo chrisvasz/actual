@@ -1778,7 +1778,7 @@ const Transaction = memo(function Transaction({
             width="flex"
             style={{
               fontStyle: 'italic',
-              color: theme.pageTextSubdued,
+              color: theme.pageTextLight,
               fontWeight: 300,
             }}
             value={
