@@ -13,16 +13,25 @@ import type { PayeeEntity } from '@actual-app/core/types/models';
 import {
   Cell,
   CellButton,
-  CustomCell,
   InputCell,
   Row,
   SelectCell,
+  UnexposedCellContent,
 } from '#components/table';
 import { useContextMenu } from '#hooks/useContextMenu';
 import { useDateFormat } from '#hooks/useDateFormat';
 import { useSelectedDispatch, useSelectedItems } from '#hooks/useSelected';
 
 import { PayeeRuleCountLabel } from './PayeeRuleCountLabel';
+
+const pillStyle = {
+  flex: 1,
+  justifyContent: 'center',
+  borderRadius: 4,
+  padding: '3px 6px',
+  fontSize: 12,
+  cursor: 'pointer',
+};
 
 type RuleButtonProps = {
   ruleCount: number;
@@ -35,20 +44,17 @@ function RuleButton({ ruleCount, focused, onEdit, onClick }: RuleButtonProps) {
   return (
     <Cell
       name="rule-count"
-      width="auto"
+      width={RULES_WIDTH}
       focused={focused}
-      style={{ padding: '0 10px' }}
+      style={{ padding: '0 5px', flexDirection: 'row', alignItems: 'center' }}
       plain
     >
       <CellButton
         style={{
-          borderRadius: 4,
-          padding: '3px 6px',
+          ...pillStyle,
           backgroundColor: theme.noticeBackground,
           border: '1px solid ' + theme.noticeBackground,
           color: theme.noticeTextDark,
-          fontSize: 12,
-          cursor: 'pointer',
           ':hover': { backgroundColor: theme.noticeBackgroundLight },
         }}
         onEdit={onEdit}
@@ -61,6 +67,52 @@ function RuleButton({ ruleCount, focused, onEdit, onClick }: RuleButtonProps) {
   );
 }
 
+type TransactionsButtonProps = {
+  hasTransactions: boolean;
+  focused: boolean;
+  onEdit: () => void;
+  onClick: () => void;
+};
+
+function TransactionsButton({
+  hasTransactions,
+  focused,
+  onEdit,
+  onClick,
+}: TransactionsButtonProps) {
+  return (
+    <Cell
+      name="transactions"
+      width={TRANSACTIONS_WIDTH}
+      focused={focused}
+      style={{ padding: '0 5px', flexDirection: 'row', alignItems: 'center' }}
+      plain
+    >
+      {hasTransactions && (
+        <CellButton
+          style={{
+            ...pillStyle,
+            backgroundColor: 'transparent',
+            border: '1px solid ' + theme.tableBorder,
+            color: theme.pageTextLight,
+            ':hover': {
+              backgroundColor: theme.tableRowBackgroundHover,
+              color: theme.pageText,
+            },
+          }}
+          onEdit={onEdit}
+          onSelect={onClick}
+        >
+          <span style={{ paddingRight: 5 }}>Transactions</span>
+          <SvgArrowThinRight style={{ width: 8, height: 8 }} />
+        </CellButton>
+      )}
+    </Cell>
+  );
+}
+
+export const RULES_WIDTH = 140;
+export const TRANSACTIONS_WIDTH = 115;
 export const LAST_USED_WIDTH = 110;
 
 type EditablePayeeFields = keyof Pick<PayeeEntity, 'name' | 'favorite'>;
@@ -200,22 +252,6 @@ export const PayeeTableRow = memo(
             });
           }}
         />
-        <CustomCell
-          width={20}
-          exposed={!payee.transfer_acct}
-          style={{
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            flexDirection: 'row',
-          }}
-        >
-          {() => {
-            return payee.favorite ? (
-              <SvgBookmark style={{ width: 10 }} />
-            ) : null;
-          }}
-        </CustomCell>
         <InputCell
           value={(payee.transfer_acct ? 'Transfer: ' : '') + payee.name}
           valueStyle={
@@ -231,6 +267,17 @@ export const PayeeTableRow = memo(
           }
           onExpose={() => onEdit(id, 'name')}
           inputProps={{ readOnly: !!payee.transfer_acct }}
+          unexposedContent={props => (
+            <>
+              <UnexposedCellContent {...props} style={{ flexGrow: 0 }} />
+              {payee.favorite && (
+                <SvgBookmark
+                  aria-label="Favorite"
+                  style={{ width: 10, flexShrink: 0, marginLeft: 6 }}
+                />
+              )}
+            </>
+          )}
         />
         <RuleButton
           ruleCount={ruleCount}
@@ -240,12 +287,18 @@ export const PayeeTableRow = memo(
             ruleCount > 0 ? onViewRules(payee.id) : onCreateRule(payee.id)
           }
         />
+        <TransactionsButton
+          hasTransactions={lastUsed != null}
+          focused={focusedField === 'transactions'}
+          onEdit={() => onEdit(id, 'transactions')}
+          onClick={() => onViewTransactions([payee.id])}
+        />
         <Cell
           name="last-used"
           width={LAST_USED_WIDTH}
           value={lastUsed ? monthUtils.format(lastUsed, dateFormat) : ''}
-          style={{
-            color: selected ? theme.tableTextSelected : theme.pageTextSubdued,
+          valueStyle={{
+            color: selected ? theme.tableTextSelected : theme.pageTextLight,
           }}
         />
       </Row>
