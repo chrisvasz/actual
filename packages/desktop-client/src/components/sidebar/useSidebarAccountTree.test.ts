@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildAccountSide,
   getEffectiveGroupId,
+  getEmptyGroupIds,
   sortAccountsLikeSidebar,
 } from './useSidebarAccountTree';
 
@@ -80,6 +81,37 @@ describe('buildAccountSide', () => {
     );
 
     expect(side.buckets.map(bucket => bucket.group?.id)).toEqual(['g1']);
+  });
+
+  it('keeps empty groups on a side that has accounts', () => {
+    const groups = [makeGroup('g1', 'Savings'), makeGroup('g2', 'Empty')];
+    const emptyGroupIds = new Set(['g2']);
+
+    expect(
+      buildAccountSide(
+        [makeAccount('Fine', { account_group_id: 'g1' })],
+        groups,
+        emptyGroupIds,
+      ).buckets.map(bucket => bucket.group?.id),
+    ).toEqual(['g1', 'g2']);
+    expect(buildAccountSide([], groups, emptyGroupIds).buckets).toEqual([]);
+  });
+});
+
+describe('getEmptyGroupIds', () => {
+  it('lists groups no open account belongs to', () => {
+    const groups = [
+      makeGroup('g1', 'On'),
+      makeGroup('g2', 'Off'),
+      makeGroup('g3', 'Empty'),
+    ];
+    expect([
+      ...getEmptyGroupIds(groups, [
+        makeAccount('A', { account_group_id: 'g1' }),
+        makeAccount('B', { offbudget: 1, account_group_id: 'g2' }),
+        makeAccount('Loose'),
+      ]),
+    ]).toEqual(['g3']);
   });
 });
 

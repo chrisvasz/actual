@@ -147,15 +147,19 @@ describe('computeAccountMove', () => {
     expect(move('a', into('g1'))).toBeNull();
   });
 
-  it('ignores drops onto groups with no members on the side', () => {
+  it('moves an account into an empty group', () => {
     expect(
       computeAccountMove({
         accounts,
-        liveGroupIds: new Set(['g9']),
+        liveGroupIds: new Set(['g1', 'g2', 'g9']),
         draggedId: 'a',
         target: into('g9'),
       }),
-    ).toBeNull();
+    ).toEqual({ id: 'a', targetId: null, accountGroupId: 'g9' });
+  });
+
+  it('ignores drops onto deleted groups', () => {
+    expect(move('a', into('g9'))).toBeNull();
   });
 
   it('ungroups to the end of the loose list when dropped beside a group', () => {

@@ -33,9 +33,16 @@ export function getEffectiveGroupId(
     : null;
 }
 
+/**
+ * Buckets one side's accounts: ungrouped first, then each group in group
+ * order. Groups with no accounts on this side are left out, except those in
+ * `emptyGroupIds`, which show on any side that has accounts so accounts can
+ * be dragged into them.
+ */
 export function buildAccountSide(
   accounts: AccountEntity[],
   groups: readonly AccountGroupEntity[],
+  emptyGroupIds: ReadonlySet<AccountGroupEntity['id']> = new Set(),
 ): SidebarAccountSide {
   const liveGroupIds = new Set(groups.map(group => group.id));
   const buckets: GroupBucket[] = [];
@@ -51,12 +58,28 @@ export function buildAccountSide(
     const members = accounts.filter(
       account => account.account_group_id === group.id,
     );
-    if (members.length > 0) {
+    if (
+      members.length > 0 ||
+      (accounts.length > 0 && emptyGroupIds.has(group.id))
+    ) {
       buckets.push({ group, accounts: members });
     }
   }
 
   return { buckets };
+}
+
+/** Groups that no open account belongs to. */
+export function getEmptyGroupIds(
+  groups: readonly AccountGroupEntity[],
+  openAccounts: readonly AccountEntity[],
+): Set<AccountGroupEntity['id']> {
+  const usedGroupIds = new Set(
+    openAccounts.map(account => account.account_group_id),
+  );
+  return new Set(
+    groups.map(group => group.id).filter(id => !usedGroupIds.has(id)),
+  );
 }
 
 /**
@@ -89,10 +112,14 @@ export function useSidebarAccountTree(): SidebarAccountTree {
   const onBudgetAccounts = useOnBudgetAccounts();
   const offBudgetAccounts = useOffBudgetAccounts();
   const closedAccounts = useClosedAccounts();
+  const emptyGroupIds = getEmptyGroupIds(groups, [
+    ...onBudgetAccounts,
+    ...offBudgetAccounts,
+  ]);
 
   return {
-    onBudget: buildAccountSide(onBudgetAccounts, groups),
-    offBudget: buildAccountSide(offBudgetAccounts, groups),
+    onBudget: buildAccountSide(onBudgetAccounts, groups, emptyGroupIds),
+    offBudget: buildAccountSide(offBudgetAccounts, groups, emptyGroupIds),
     closed: closedAccounts,
   };
 }

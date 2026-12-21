@@ -187,19 +187,30 @@ export function AccountGroupHeader({
                   label
                 )}
                 <View style={{ flex: 1 }} />
-                <SidebarBalance
-                  binding={bindings.accountGroupBalanceByMode(
-                    group.id,
-                    side === 'off',
-                    balanceMode,
-                  )}
-                  colorNegative
-                  style={{
-                    fontSize: 12,
-                    fontWeight: groupLabelStyle.fontWeight,
-                    color: 'inherit',
-                  }}
-                />
+                {accounts.length === 0 ? (
+                  <Text
+                    style={{
+                      fontSize: 12,
+                      color: isActive ? 'inherit' : theme.sidebarTextSubdued,
+                    }}
+                  >
+                    Empty
+                  </Text>
+                ) : (
+                  <SidebarBalance
+                    binding={bindings.accountGroupBalanceByMode(
+                      group.id,
+                      side === 'off',
+                      balanceMode,
+                    )}
+                    colorNegative
+                    style={{
+                      fontSize: 12,
+                      fontWeight: groupLabelStyle.fontWeight,
+                      color: 'inherit',
+                    }}
+                  />
+                )}
               </>
             )}
             <DragHandle />
