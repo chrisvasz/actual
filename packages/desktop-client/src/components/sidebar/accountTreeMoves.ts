@@ -44,7 +44,14 @@ export function computeAccountMove({
         account.offbudget === draggedAccount.offbudget &&
         getEffectiveGroupId(account, liveGroupIds) === target.groupId,
     );
-    if (firstMember == null || firstMember.id === draggedId) {
+    if (firstMember == null) {
+      // An empty group: the account becomes its only member, so where it
+      // lands in the account order doesn't matter.
+      return draggedAccount.closed || !liveGroupIds.has(target.groupId)
+        ? null
+        : { id: draggedId, targetId: null, accountGroupId: target.groupId };
+    }
+    if (firstMember.id === draggedId) {
       return null;
     }
     return {
