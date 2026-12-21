@@ -534,6 +534,11 @@ test.describe('Accounts', () => {
 
     test('imports transactions from a CSV file', async () => {
       await importCsv(true);
+
+      await expect(
+        page.getByRole('button', { name: 'Show imported' }),
+      ).toBeVisible();
+      await expect(page.getByText(/\d+ transactions added/)).toBeVisible();
     });
 
     test('preserves QIF categories in preview and imported transactions', async () => {
@@ -585,7 +590,11 @@ test.describe('Accounts', () => {
       await expect(importButton).toBeDisabled();
       expect(await importButton.innerText()).toMatch(/Import 0 transactions/);
 
-      await accountPage.page.getByRole('button', { name: 'Close' }).click();
+      // The first import's summary notification has a Close button too
+      await accountPage.page
+        .getByTestId('import-transactions-modal')
+        .getByRole('button', { name: 'Close' })
+        .click();
 
       await expect(importButton).not.toBeVisible();
     });
