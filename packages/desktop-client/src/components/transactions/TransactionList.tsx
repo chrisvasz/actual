@@ -94,8 +94,6 @@ type TransactionListProps = Pick<
   | 'loadMoreTransactions'
   | 'onBatchDelete'
   | 'onBatchDuplicate'
-  | 'onBatchLinkSchedule'
-  | 'onBatchUnlinkSchedule'
   | 'onCloseAddTransaction'
   | 'onCreatePayee'
   | 'onCreateRule'
@@ -170,8 +168,6 @@ export function TransactionList({
   allowSplitTransaction = true,
   onBatchDelete,
   onBatchDuplicate,
-  onBatchLinkSchedule,
-  onBatchUnlinkSchedule,
   onCreateRule,
   onScheduleAction,
   onMakeAsNonSplitTransactions,
@@ -303,6 +299,13 @@ export function TransactionList({
       );
     },
     [dispatch],
+  );
+
+  const onFilterBy = useCallback(
+    (field: 'payee' | 'category', id: string) => {
+      onApplyFilter({ field, op: 'is', value: id, type: 'id' });
+    },
+    [onApplyFilter],
   );
 
   const onNotesTagClick = useCallback(
@@ -522,8 +525,7 @@ export function TransactionList({
         onReorder={allowReorder ? onReorder : undefined}
         onBatchDelete={onBatchDelete}
         onBatchDuplicate={onBatchDuplicate}
-        onBatchLinkSchedule={onBatchLinkSchedule}
-        onBatchUnlinkSchedule={onBatchUnlinkSchedule}
+        onFilterBy={onFilterBy}
         onCreateRule={onCreateRule}
         onScheduleAction={onScheduleAction}
         onMakeAsNonSplitTransactions={onMakeAsNonSplitTransactions}

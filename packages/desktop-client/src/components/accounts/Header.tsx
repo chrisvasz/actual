@@ -106,12 +106,6 @@ type AccountHeaderProps = {
   onBatchDuplicate: ComponentProps<
     typeof SelectedTransactionsButton
   >['onDuplicate'];
-  onBatchLinkSchedule: ComponentProps<
-    typeof SelectedTransactionsButton
-  >['onLinkSchedule'];
-  onBatchUnlinkSchedule: ComponentProps<
-    typeof SelectedTransactionsButton
-  >['onUnlinkSchedule'];
   onApplyFilter: (
     filter: RuleConditionEntity | TransactionFilterEntity,
   ) => void;
@@ -166,8 +160,6 @@ export function AccountHeader({
   onBatchDelete,
   onBatchDuplicate,
   onBatchEdit,
-  onBatchLinkSchedule,
-  onBatchUnlinkSchedule,
   onCreateRule,
   onApplyFilter,
   onUpdateFilter,
@@ -415,8 +407,6 @@ export function AccountHeader({
               onDelete={onBatchDelete}
               onEdit={onBatchEdit}
               onRunRules={onRunRules}
-              onLinkSchedule={onBatchLinkSchedule}
-              onUnlinkSchedule={onBatchUnlinkSchedule}
               onCreateRule={onCreateRule}
               onSetTransfer={onSetTransfer}
               onScheduleAction={onScheduleAction}

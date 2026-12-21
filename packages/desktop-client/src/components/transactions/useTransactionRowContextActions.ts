@@ -1,12 +1,17 @@
 import { useMemo } from 'react';
 import type { RefObject } from 'react';
+import { useParams } from 'react-router';
 
+import { Menu } from '@actual-app/components/menu';
 import { q } from '@actual-app/core/shared/query';
 import {
   extractScheduleConds,
   scheduleIsRecurring,
 } from '@actual-app/core/shared/schedules';
-import { isPreviewId } from '@actual-app/core/shared/transactions';
+import {
+  isPreviewId,
+  isTemporaryId,
+} from '@actual-app/core/shared/transactions';
 import type { TransactionEntity } from '@actual-app/core/types/models';
 
 import type { ContextMenuItem } from '#contextmenu/types';
@@ -22,9 +27,12 @@ type TransactionRowContextMenuProps = {
   getTransaction: (id: string) => TransactionEntity | undefined;
   onDuplicate: (ids: string[]) => void;
   onDelete: (ids: string[]) => void;
-  onLinkSchedule: (ids: string[]) => void;
-  onUnlinkSchedule: (ids: string[]) => void;
   onCreateRule: (ids: string[]) => void;
+  onFilterBy: (field: 'payee' | 'category', id: string) => void;
+  onOpenInAccount: (
+    accountId: TransactionEntity['account'],
+    transactionId: TransactionEntity['id'],
+  ) => void;
   onScheduleAction: (
     name: 'skip' | 'post-transaction' | 'post-transaction-today' | 'complete',
     ids: TransactionEntity['id'][],
@@ -38,20 +46,23 @@ export function useTransactionRowContextActions({
   getTransaction,
   onDuplicate,
   onDelete,
-  onLinkSchedule,
-  onUnlinkSchedule,
   onCreateRule,
+  onFilterBy,
+  onOpenInAccount,
   onScheduleAction,
   onMakeAsNonSplitTransactions,
 }: TransactionRowContextMenuProps) {
   const dispatch = useDispatch();
   const selectedItems = useSelectedItems();
+  // The register's own account, or a view such as "onbudget"
+  const { id: registerAccountId } = useParams();
 
+  // Right-clicking a selected row acts on the whole selection; any other row
+  // acts on itself alone, as in Finder or a mail client
   const selectedIds = useMemo(() => {
-    const ids =
-      selectedItems && selectedItems.size > 0
-        ? selectedItems
-        : [transaction.id];
+    const ids = selectedItems.has(transaction.id)
+      ? selectedItems
+      : [transaction.id];
     return Array.from(new Set(ids));
   }, [transaction, selectedItems]);
 
@@ -158,13 +169,17 @@ export function useTransactionRowContextActions({
     const ambiguousDuplication = selectedTransactions.some(
       tx => tx && tx.is_child,
     );
-    const linked =
-      !types.preview && selectedTransactions.every(tx => tx && tx.schedule);
     const canUnsplitTransactions =
       selectedIds.length > 0 &&
       !types.preview &&
       selectedTransactions.every(tx => tx && !tx.reconciled) &&
       selectedTransactions.every(tx => tx && (tx.is_parent || tx.is_child));
+
+    // These act on the row that was clicked, whatever else is selected
+    const { payee, category, account, id } = transaction;
+    const canOpenInAccount =
+      !isTemporaryId(id) && account !== registerAccountId;
+    const hasRowActions = !!payee || !!category || canOpenInAccount;
 
     return [
       {
@@ -179,34 +194,34 @@ export function useTransactionRowContextActions({
         onClick: () => onDelete(selectedIds),
       },
       {
-        name: 'view-schedule',
-        text: 'View Schedule',
-        onClick: onViewSchedule,
-        hidden: !(selectedIds.length === 1 && linked),
-      },
-      {
-        name: 'unlink-schedule',
-        text: 'Unlink schedule',
-        onClick: () => onUnlinkSchedule(selectedIds),
-        hidden: !linked,
-      },
-      {
-        name: 'link-schedule',
-        text: 'Link schedule',
-        onClick: () => onLinkSchedule(selectedIds),
-        hidden: linked,
-      },
-      {
         name: 'create-rule',
         text: 'Create rule',
         onClick: () => onCreateRule(selectedIds),
-        hidden: linked,
       },
       {
         name: 'unsplit-transactions',
         text: `Unsplit ${selectedIds.length} ${selectedIds.length === 1 ? 'transaction' : 'transactions'}`,
         onClick: () => onMakeAsNonSplitTransactions(selectedIds),
         hidden: !canUnsplitTransactions,
+      },
+      ...(hasRowActions ? ([Menu.line] as const) : []),
+      {
+        name: 'filter-by-payee',
+        text: 'Filter by payee',
+        onClick: () => payee && onFilterBy('payee', payee),
+        hidden: !payee,
+      },
+      {
+        name: 'filter-by-category',
+        text: 'Filter by category',
+        onClick: () => category && onFilterBy('category', category),
+        hidden: !category,
+      },
+      {
+        name: 'open-in-account',
+        text: 'Open in account',
+        onClick: () => onOpenInAccount(account, id),
+        hidden: !canOpenInAccount,
       },
     ];
   }

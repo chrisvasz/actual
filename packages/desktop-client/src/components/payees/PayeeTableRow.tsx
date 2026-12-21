@@ -7,6 +7,7 @@ import {
   SvgBookmark,
 } from '@actual-app/components/icons/v1';
 import { theme } from '@actual-app/components/theme';
+import * as monthUtils from '@actual-app/core/shared/months';
 import type { PayeeEntity } from '@actual-app/core/types/models';
 
 import {
@@ -18,6 +19,7 @@ import {
   SelectCell,
 } from '#components/table';
 import { useContextMenu } from '#hooks/useContextMenu';
+import { useDateFormat } from '#hooks/useDateFormat';
 import { useSelectedDispatch, useSelectedItems } from '#hooks/useSelected';
 
 import { PayeeRuleCountLabel } from './PayeeRuleCountLabel';
@@ -59,11 +61,15 @@ function RuleButton({ ruleCount, focused, onEdit, onClick }: RuleButtonProps) {
   );
 }
 
+export const LAST_USED_WIDTH = 110;
+
 type EditablePayeeFields = keyof Pick<PayeeEntity, 'name' | 'favorite'>;
 
 type PayeeTableRowProps = {
   payee: PayeeEntity;
   ruleCount: number;
+  // The date of the payee's latest transaction, if it has any
+  lastUsed: string | undefined;
   selected: boolean;
   hovered: boolean;
   editing: boolean;
@@ -78,6 +84,7 @@ type PayeeTableRowProps = {
   onDelete: (ids: PayeeEntity['id'][]) => void;
   onViewRules: (id: PayeeEntity['id']) => void;
   onCreateRule: (id: PayeeEntity['id']) => void;
+  onViewTransactions: (ids: PayeeEntity['id'][]) => void;
   style?: CSSProperties;
 };
 
@@ -85,12 +92,14 @@ export const PayeeTableRow = memo(
   ({
     payee,
     ruleCount,
+    lastUsed,
     selected,
     hovered,
     editing,
     focusedField,
     onViewRules,
     onCreateRule,
+    onViewTransactions,
     onHover,
     onDelete,
     onEdit,
@@ -100,9 +109,11 @@ export const PayeeTableRow = memo(
     const { id } = payee;
     const dispatchSelected = useSelectedDispatch();
     const selectedItems = useSelectedItems();
+    const dateFormat = useDateFormat() || 'MM/dd/yyyy';
+    // Right-clicking a selected row acts on the whole selection; any other
+    // row acts on itself alone
     const selectedIds = useMemo(() => {
-      const ids =
-        selectedItems && selectedItems.size > 0 ? selectedItems : [payee.id];
+      const ids = selectedItems.has(payee.id) ? selectedItems : [payee.id];
       return Array.from(new Set(ids));
     }, [payee, selectedItems]);
 
@@ -129,6 +140,11 @@ export const PayeeTableRow = memo(
               onUpdate(id, 'favorite', !payee.favorite),
             ),
           hidden: payee.transfer_acct != null,
+        },
+        {
+          name: 'view-transactions',
+          text: 'View transactions',
+          onClick: () => onViewTransactions(selectedIds),
         },
         {
           name: 'view-rules',
@@ -223,6 +239,14 @@ export const PayeeTableRow = memo(
           onClick={() =>
             ruleCount > 0 ? onViewRules(payee.id) : onCreateRule(payee.id)
           }
+        />
+        <Cell
+          name="last-used"
+          width={LAST_USED_WIDTH}
+          value={lastUsed ? monthUtils.format(lastUsed, dateFormat) : ''}
+          style={{
+            color: selected ? theme.tableTextSelected : theme.pageTextSubdued,
+          }}
         />
       </Row>
     );

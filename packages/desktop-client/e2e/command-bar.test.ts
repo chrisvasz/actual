@@ -54,17 +54,13 @@ test.describe('Command bar', () => {
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('reports-page')).toBeVisible();
 
-    // Navigate to schedule page
+    // Navigate to the payees page
     await page.keyboard.press('ControlOrMeta+k');
     await page.keyboard.press('ArrowDown');
-    await page.keyboard.press('ArrowDown'); // Select second suggestion - Schedules
+    await page.keyboard.press('ArrowDown'); // Select the third suggestion - Payees
     await expect(page).toMatchThemeScreenshots();
 
     await page.keyboard.press('Enter');
-    await expect(
-      page.getByRole('button', {
-        name: 'Add new schedule',
-      }),
-    ).toBeVisible();
+    await expect(page.getByPlaceholder('Filter payees...')).toBeVisible();
   });
 });

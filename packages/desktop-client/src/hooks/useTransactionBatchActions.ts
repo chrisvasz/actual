@@ -12,9 +12,7 @@ import { validForTransfer } from '@actual-app/core/shared/transfer';
 import { applyChanges, applyFindReplace } from '@actual-app/core/shared/util';
 import type { Diff } from '@actual-app/core/shared/util';
 import type {
-  AccountEntity,
   PayeeEntity,
-  ScheduleEntity,
   TransactionEntity,
 } from '@actual-app/core/types/models';
 
@@ -55,20 +53,6 @@ type BatchDuplicateProps = {
 };
 
 type BatchDeleteProps = {
-  ids: Array<TransactionEntity['id']>;
-  onSuccess?: (ids: Array<TransactionEntity['id']>) => void;
-};
-
-type BatchLinkScheduleProps = {
-  ids: Array<TransactionEntity['id']>;
-  account?: AccountEntity | undefined;
-  onSuccess?: (
-    ids: Array<TransactionEntity['id']>,
-    schedule: ScheduleEntity,
-  ) => void;
-};
-
-type BatchUnlinkScheduleProps = {
   ids: Array<TransactionEntity['id']>;
   onSuccess?: (ids: Array<TransactionEntity['id']>) => void;
 };
@@ -424,49 +408,6 @@ export function useTransactionBatchActions() {
     );
   };
 
-  const onBatchLinkSchedule = async ({
-    ids,
-    account,
-    onSuccess,
-  }: BatchLinkScheduleProps) => {
-    const { data: transactions } = await aqlQuery(
-      q('transactions')
-        .filter({ id: { $oneof: ids } })
-        .select('*')
-        .options({ splits: 'grouped' }),
-    );
-
-    dispatch(
-      pushModal({
-        modal: {
-          name: 'schedule-link',
-          options: {
-            transactionIds: ids,
-            getTransaction: (id: TransactionEntity['id']) =>
-              transactions.find((t: TransactionEntity) => t.id === id),
-            accountName: account?.name ?? '',
-            onScheduleLinked: schedule => {
-              onSuccess?.(ids, schedule);
-            },
-          },
-        },
-      }),
-    );
-  };
-
-  const onBatchUnlinkSchedule = async ({
-    ids,
-    onSuccess,
-  }: BatchUnlinkScheduleProps) => {
-    const changes = {
-      updated: ids.map(
-        id => ({ id, schedule: null }) as unknown as Partial<TransactionEntity>,
-      ),
-    };
-    await send('transactions-batch-update', changes);
-    onSuccess?.(ids);
-  };
-
   const transferReasonMap: Record<
     BatchReconciledReason,
     ConfirmTransactionEditReason
@@ -626,8 +567,6 @@ export function useTransactionBatchActions() {
     onBatchEdit,
     onBatchDuplicate,
     onBatchDelete,
-    onBatchLinkSchedule,
-    onBatchUnlinkSchedule,
     onSetTransfer,
     onMerge,
   };

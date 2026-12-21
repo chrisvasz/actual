@@ -75,6 +75,50 @@ describe('payees app', () => {
     });
   });
 
+  describe('payees-get-last-used', () => {
+    it("reads each payee's latest live transaction date", async () => {
+      db.insertAccount({ id: 'acct', name: 'Account' });
+      const shopId = db.insertPayee({ name: 'Shop' });
+      const unusedId = db.insertPayee({ name: 'Unused' });
+      const mergedId = db.insertPayee({ name: 'Merged' });
+
+      db.insertTransaction({
+        account: 'acct',
+        date: '2020-01-01',
+        amount: -100,
+        payee: shopId,
+      });
+      db.insertTransaction({
+        account: 'acct',
+        date: '2020-03-15',
+        amount: -100,
+        payee: shopId,
+      });
+      // Deleted transactions don't count
+      const deletedId = db.insertTransaction({
+        account: 'acct',
+        date: '2021-01-01',
+        amount: -100,
+        payee: shopId,
+      });
+      db.deleteTransaction({ id: deletedId });
+      // A merged payee's transactions count for its target
+      db.insertTransaction({
+        account: 'acct',
+        date: '2020-06-01',
+        amount: -100,
+        payee: mergedId,
+      });
+      db.mergePayees(shopId, [mergedId]);
+
+      const lastUsed = payeeLiveReads['payees-get-last-used'].read(undefined);
+
+      expect(lastUsed[shopId]).toBe('2020-06-01');
+      expect(lastUsed[unusedId]).toBeUndefined();
+      expect(lastUsed[mergedId]).toBeUndefined();
+    });
+  });
+
   describe('payees-get-rule-counts', () => {
     it('counts payee rules but excludes rules linked to completed schedules', async () => {
       const activePayeeId = db.insertPayee({ name: 'Active Payee' });

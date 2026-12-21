@@ -12,7 +12,6 @@ import {
   SvgTuning,
   SvgWallet,
 } from '@actual-app/components/icons/v1';
-import { SvgCalendar3 } from '@actual-app/components/icons/v2';
 import { styles } from '@actual-app/components/styles';
 import { Text } from '@actual-app/components/text';
 import { View } from '@actual-app/components/view';
@@ -102,12 +101,6 @@ export function CommandBar() {
         name: 'Reports',
         path: '/reports',
         Icon: SvgReports,
-      },
-      {
-        id: 'schedules',
-        name: 'Schedules',
-        path: '/schedules',
-        Icon: SvgCalendar3,
       },
       { id: 'payees', name: 'Payees', path: '/payees', Icon: SvgStoreFront },
       { id: 'rules', name: 'Rules', path: '/rules', Icon: SvgTuning },

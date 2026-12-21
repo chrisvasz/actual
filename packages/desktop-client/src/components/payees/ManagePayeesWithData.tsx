@@ -5,7 +5,9 @@ import * as undo from '@actual-app/core/platform/client/undo';
 import type { Diff } from '@actual-app/core/shared/util';
 import type { NewRuleEntity, PayeeEntity } from '@actual-app/core/types/models';
 
+import { useNavigate } from '#hooks/useNavigate';
 import { useOrphanedPayees } from '#hooks/useOrphanedPayees';
+import { usePayeeLastUsed } from '#hooks/usePayeeLastUsed';
 import { usePayeeRuleCounts } from '#hooks/usePayeeRuleCounts';
 import { usePayees } from '#hooks/usePayees';
 import { pushModal } from '#modals/modalsSlice';
@@ -26,7 +28,9 @@ export function ManagePayeesWithData({
   const payees = usePayees();
   const orphanedPayees = useOrphanedPayees();
   const ruleCounts = usePayeeRuleCounts();
+  const lastUsed = usePayeeLastUsed();
   const dispatch = useDispatch();
+  const navigate = useNavigate();
 
   useEffect(() => {
     // An undo that opened this screen is left pending for it. Its changes
@@ -41,6 +45,15 @@ export function ManagePayeesWithData({
     dispatch(
       pushModal({ modal: { name: 'manage-rules', options: { payeeId: id } } }),
     );
+  }
+
+  function onViewTransactions(ids: Array<PayeeEntity['id']>) {
+    const filterConditions = [
+      ids.length === 1
+        ? { field: 'payee', op: 'is', value: ids[0], type: 'id' }
+        : { field: 'payee', op: 'oneOf', value: ids, type: 'id' },
+    ];
+    void navigate('/accounts', { state: { filterConditions } });
   }
 
   function onCreateRule(id: PayeeEntity['id']) {
@@ -71,6 +84,7 @@ export function ManagePayeesWithData({
     <ManagePayees
       payees={payees}
       ruleCounts={ruleCounts}
+      lastUsed={lastUsed}
       orphanedPayees={orphanedPayees}
       initialSelectedIds={initialSelectedIds}
       onBatchChange={async (changes: Diff<PayeeEntity>) => {
@@ -81,6 +95,7 @@ export function ManagePayeesWithData({
       }}
       onViewRules={onViewRules}
       onCreateRule={onCreateRule}
+      onViewTransactions={onViewTransactions}
     />
   );
 }

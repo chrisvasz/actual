@@ -373,11 +373,6 @@ export function KeyboardShortcutModal() {
             description: 'Set account for selected transactions',
           },
           {
-            id: 'link-or-view-schedule-for-selected-transactions',
-            shortcut: 'S',
-            description: 'Link or view schedule for selected transactions',
-          },
-          {
             id: 'filter-selected-transactions',
             shortcut: 'F',
             description: 'Filter to the selected transactions',

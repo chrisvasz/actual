@@ -73,6 +73,13 @@ export const payeeLiveReads = registerLiveReads({
     empty: (): Record<PayeeEntity['id'], number> => ({}),
     read: readPayeeRuleCounts,
   }),
+  'payees-get-last-used': liveRead({
+    // Read through `v_transactions_internal_alive`, which maps merged payees
+    // to their target
+    tables: ['transactions', 'payee_mapping', 'category_mapping'],
+    empty: (): Record<PayeeEntity['id'], string> => ({}),
+    read: readPayeeLastUsed,
+  }),
   'payees-get-rules': liveRead<RuleEntity[], { id: PayeeEntity['id'] }>({
     tables: rules.RULES_TABLES,
     empty: () => [],
@@ -91,6 +98,17 @@ async function getPayees(): Promise<PayeeEntity[]> {
 
 function readOrphanedPayees(): Array<Pick<PayeeEntity, 'id'>> {
   return db.syncGetOrphanedPayees();
+}
+
+// The date of each payee's latest transaction, as YYYY-MM-DD
+function readPayeeLastUsed(): Record<PayeeEntity['id'], string> {
+  const lastUsed: Record<PayeeEntity['id'], string> = {};
+  for (const { payee, date } of db.getPayeeLastUsedDates()) {
+    if (date != null) {
+      lastUsed[payee] = db.fromDateRepr(date);
+    }
+  }
+  return lastUsed;
 }
 
 function readPayeeRuleCounts(): Record<PayeeEntity['id'], number> {
