@@ -1,6 +1,10 @@
+import { useEffect } from 'react';
+
 import { sync } from '#app/appSlice';
+import { rememberTabBudget } from '#budgetfiles/tabBudget';
 import { useDocumentTitle } from '#hooks/useDocumentTitle';
 import { useHotkeys } from '#hooks/useHotkeys';
+import { useMetadataPref } from '#hooks/useMetadataPref';
 import { useUserData } from '#hooks/useUserData';
 import { pushModal } from '#modals/modalsSlice';
 import { useDispatch } from '#redux';
@@ -15,6 +19,14 @@ export function AppShellEffects() {
 
   useUserData();
   useDocumentTitle();
+
+  // So reloading this tab reopens this budget
+  const [budgetId] = useMetadataPref('id');
+  useEffect(() => {
+    if (budgetId) {
+      rememberTabBudget(budgetId);
+    }
+  }, [budgetId]);
 
   // Global so it still syncs (rather than opening the browser's "Save page"
   // dialog) while a dialog is open

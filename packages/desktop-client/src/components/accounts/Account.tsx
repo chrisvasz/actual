@@ -44,6 +44,7 @@ import { debounce, isEqual } from 'es-toolkit/compat';
 import { v4 as uuidv4 } from 'uuid';
 
 import { useReopenAccount, useUpdateAccount } from '#accounts';
+import type { ImportResult } from '#accounts';
 import { markAccountRead } from '#accounts/accountsSlice';
 import * as reconciliation from '#accounts/reconciliation';
 import { Link } from '#components/common/Link';
@@ -108,6 +109,7 @@ import {
 } from './accountGroupView';
 import type { AccountGroupSide } from './accountGroupView';
 import { AccountHeader } from './Header';
+import { importSummary } from './importSummary';
 import {
   forgetReconcileDraft,
   recallRegisterView,
@@ -896,10 +898,11 @@ class AccountInternal extends PureComponent<
                 options: {
                   accountId,
                   filename: res[0],
-                  onImported: (didChange: boolean) => {
-                    if (didChange) {
+                  onImported: (result: ImportResult) => {
+                    if (result.added.length > 0 || result.matched.length > 0) {
                       this.fetchTransactions();
                     }
+                    this.notifyImported(result);
                   },
                 },
               },
@@ -1331,6 +1334,30 @@ class AccountInternal extends PureComponent<
         })),
     );
     await this.refetchTransactions();
+  };
+
+  // Says what an import did, with a way to see just those transactions
+  notifyImported = ({ added, matched }: ImportResult) => {
+    const imported = [...added, ...matched];
+    this.props.dispatch(
+      addNotification({
+        notification: {
+          type: 'message',
+          message: importSummary(added.length, matched.length),
+          button:
+            imported.length > 0
+              ? {
+                  title: 'Show imported',
+                  action: () =>
+                    void this.onApplyFilter({
+                      customName: 'Imported transactions',
+                      queryFilter: { id: { $oneof: imported } },
+                    }),
+                }
+              : undefined,
+        },
+      }),
+    );
   };
 
   onShowTransactions = async (ids: string[]) => {

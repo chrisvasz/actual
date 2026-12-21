@@ -152,6 +152,12 @@ type ImportTransactionsPayload = {
   reimportDeleted?: boolean;
 };
 
+/** The transactions an import added, and the existing ones it matched */
+export type ImportResult = {
+  added: Array<TransactionEntity['id']>;
+  matched: Array<TransactionEntity['id']>;
+};
+
 export function useImportTransactions() {
   const dispatch = useDispatch();
 
@@ -162,14 +168,23 @@ export function useImportTransactions() {
       transactions,
       reconcile,
       reimportDeleted,
-    }: ImportTransactionsPayload) => {
+    }: ImportTransactionsPayload): Promise<ImportResult> => {
       if (!reconcile) {
-        await send('api/transactions-add', {
+        const { added } = await send('transactions-add-imported', {
           accountId,
           transactions,
         });
 
-        return true;
+        dispatch(
+          setNewTransactions({
+            newTransactions: added,
+            matchedTransactions: [],
+          }),
+        );
+        dispatch(
+          markUpdatedAccounts({ ids: added.length > 0 ? [accountId] : [] }),
+        );
+        return { added, matched: [] };
       }
 
       const {
@@ -207,7 +222,7 @@ export function useImportTransactions() {
         }),
       );
 
-      return added.length > 0 || updated.length > 0;
+      return { added, matched: updated };
     },
   );
 }
