@@ -100,12 +100,19 @@ export class Navigation {
     return budgetPage;
   }
 
-  // Schedules has no sidebar link, so open it through the command bar.
+  // Schedules has no link in the sidebar or the command bar, so route to it
+  // in the page: a reload would lose the in-memory budget
   async goToSchedulesPage() {
-    await this.page.keyboard.press('ControlOrMeta+k');
-    const commandBar = this.page.getByRole('combobox', { name: 'Command Bar' });
-    await commandBar.fill('schedules');
-    await this.page.keyboard.press('Enter');
+    await this.page.evaluate(() => {
+      const current = window.history.state ?? {};
+      const state = {
+        ...current,
+        idx: (current.idx ?? 0) + 1,
+        key: 'e2e-schedules',
+      };
+      window.history.pushState(state, '', '/schedules');
+      window.dispatchEvent(new PopStateEvent('popstate', { state }));
+    });
     await expect(
       this.page.getByRole('button', { name: 'Add new schedule' }),
     ).toBeVisible();
