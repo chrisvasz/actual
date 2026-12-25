@@ -324,7 +324,7 @@ function BudgetFileList({
           style={{
             ...styles.mediumText,
             textAlign: 'center',
-            color: theme.pageTextSubdued,
+            color: theme.pageTextLight,
           }}
         >
           No budget files

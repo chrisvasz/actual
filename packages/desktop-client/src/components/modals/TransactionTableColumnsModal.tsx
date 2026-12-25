@@ -167,7 +167,7 @@ export function TransactionTableColumnsModal({
                 <Text
                   style={{
                     display: 'block',
-                    color: theme.pageTextSubdued,
+                    color: theme.pageTextLight,
                     fontSize: 12,
                     marginTop: 2,
                   }}

@@ -47,7 +47,7 @@ export function IdentifiedPayeeRow({
               </Text>
             )}
           </View>
-          <Text style={{ fontSize: 13, color: theme.pageTextSubdued }}>
+          <Text style={{ fontSize: 13, color: theme.pageTextLight }}>
             {candidate.summary}
           </Text>
         </View>

@@ -44,7 +44,7 @@ export function AccountEmptyMessage({ onAdd }: AccountEmptyMessageProps) {
         </Button>
 
         <View
-          style={{ marginTop: 20, fontSize: 13, color: theme.tableTextLight }}
+          style={{ marginTop: 20, fontSize: 13, color: theme.pageTextLight }}
         >
           You can add more accounts at any time from the sidebar.
         </View>

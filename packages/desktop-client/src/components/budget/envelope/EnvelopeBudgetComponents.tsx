@@ -179,7 +179,7 @@ const budgetCellClass = css({
     inset: 1,
     zIndex: -1,
     borderRadius: 4,
-    boxShadow: 'inset 0 0 0 1px ' + theme.pageTextSubdued,
+    boxShadow: 'inset 0 0 0 1px ' + theme.pageTextDisabled,
     backgroundColor: theme.budgetCurrentMonth,
   },
 });
@@ -344,7 +344,7 @@ function BudgetCellEditor({
           padding: '0 4px',
           borderRadius: 4,
           ':hover': {
-            boxShadow: 'inset 0 0 0 1px ' + theme.pageTextSubdued,
+            boxShadow: 'inset 0 0 0 1px ' + theme.pageTextDisabled,
             backgroundColor: theme.budgetCurrentMonth,
           },
         }}

@@ -17,7 +17,7 @@ type DisplayIdProps = {
 export function DisplayId({
   type,
   id,
-  noneColor = theme.pageTextSubdued,
+  noneColor = theme.pageTextLight,
 }: DisplayIdProps) {
   return type === 'accounts' ? (
     <AccountDisplayId id={id} noneColor={noneColor} />

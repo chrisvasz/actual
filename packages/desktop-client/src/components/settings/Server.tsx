@@ -62,7 +62,7 @@ export function ServerSettings() {
         )}
       </Text>
       {serverUrl && (
-        <Text style={{ color: theme.pageTextSubdued }}>
+        <Text style={{ color: theme.pageTextLight }}>
           <>Connected to {serverUrl}</>
         </Text>
       )}

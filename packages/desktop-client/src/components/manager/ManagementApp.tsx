@@ -30,7 +30,7 @@ function Version() {
   return (
     <Text
       style={{
-        color: theme.pageTextSubdued,
+        color: theme.pageTextLight,
         ':hover': { color: theme.pageText },
         margin: 15,
         marginLeft: 17,

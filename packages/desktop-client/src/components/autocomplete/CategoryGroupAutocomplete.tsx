@@ -77,7 +77,7 @@ function CategoryGroupList({
               style: {
                 ...(showHiddenItems &&
                   item.hidden && {
-                    color: theme.pageTextSubdued,
+                    color: theme.pageTextDisabled,
                   }),
               },
             })}

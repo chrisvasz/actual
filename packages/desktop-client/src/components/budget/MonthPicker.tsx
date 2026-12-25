@@ -157,7 +157,7 @@ export const MonthPicker = ({
                 border: 'none',
                 ...(!isMonthBudgeted && {
                   textDecoration: 'line-through',
-                  color: theme.pageTextSubdued,
+                  color: theme.pageTextDisabled,
                 }),
                 ...styles.smallText,
                 ...(selected && {

@@ -86,7 +86,7 @@ type InputFieldProps = ComponentPropsWithRef<typeof Input> & {
 };
 
 const iconStyle: CSSProperties = {
-  color: theme.pageTextSubdued,
+  color: theme.pageTextDisabled,
   flexShrink: 0,
   alignSelf: 'stretch',
   alignItems: 'center',
@@ -242,7 +242,7 @@ export function TapField({
           {icon && (
             <View
               style={{
-                color: theme.pageTextSubdued,
+                color: theme.pageTextDisabled,
                 marginRight: 8,
                 flexShrink: 0,
               }}
