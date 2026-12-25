@@ -22,10 +22,10 @@ reduce noise from charts and data.
   immediately, so `yarn workspace @actual-app/web run playwright test <file> -g "<name>"`
   verifies the interaction flow cheaply without needing snapshots — always do
   this first.
-- **With `VRT=true`, each call captures three themes** (`auto` i.e. light,
-  `dark`, `midnight`), producing numbered snapshots:
+- **With `VRT=true`, each call captures one screenshot** (the app has a
+  single light theme), producing numbered snapshots:
   `<file>.test.ts-snapshots/<Describe>-<test-name>-N-chromium-linux.png`.
-  One test with 2 assertions → 6 PNGs.
+  One test with 2 assertions → 2 PNGs.
 - **Masking:** elements with `data-vrt-mask="true"` are masked out of
   screenshots. Use it for volatile content (real dates, version numbers).
 - **Diff tolerance is strict:** `maxDiffPixels: 5`, `threshold: 0.05`

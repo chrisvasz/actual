@@ -39,7 +39,7 @@ describe('node asyncStorage', () => {
   it('does not leave temp files behind after a write', async () => {
     asyncStorage.init();
     await asyncStorage.setItem('lastBudget', 'en');
-    await asyncStorage.setItem('theme', 'dark');
+    await asyncStorage.setItem('readOnly', 'true');
 
     const leftovers = fs
       .readdirSync(dataDir)
@@ -52,7 +52,7 @@ describe('node asyncStorage', () => {
 
     await Promise.all([
       asyncStorage.setItem('lastBudget', 'en'),
-      asyncStorage.setItem('theme', 'dark'),
+      asyncStorage.setItem('readOnly', 'true'),
       asyncStorage.multiSet([
         ['max-months', '3'],
         ['floating-sidebar', 'true'],
@@ -63,7 +63,7 @@ describe('node asyncStorage', () => {
     // another), and leaves no temp files behind.
     expect(JSON.parse(fs.readFileSync(storePath(), 'utf8'))).toEqual({
       lastBudget: 'en',
-      theme: 'dark',
+      readOnly: 'true',
       'max-months': '3',
       'floating-sidebar': 'true',
     });

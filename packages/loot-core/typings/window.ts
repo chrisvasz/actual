@@ -24,7 +24,6 @@ type Actual = {
   reload: (() => Promise<void>) | undefined;
   applyAppUpdate: () => Promise<void>;
   getServerSocket: () => Promise<InProcessChannel>;
-  setTheme: (theme: string) => void;
   isUpdateReadyForDownload: () => boolean;
   waitForUpdateReadyForDownload: () => Promise<void>;
 };

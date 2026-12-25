@@ -1,7 +1,4 @@
-import { useEffect, useState } from 'react';
-
-import { useGlobalPref } from '#hooks/useGlobalPref';
-import { usePreferredDarkTheme, useTheme } from '#style/theme';
+import { useEffect } from 'react';
 
 const VAR_STRING_REGEX = /^var\((--.*)\)$/;
 const DEFAULT_THEME_COLOR = '#5c3dbb';
@@ -9,19 +6,8 @@ const DEFAULT_THEME_COLOR = '#5c3dbb';
 /**
  * Sets the theme-color meta tag (for browsers that use it) and document.body
  * background-color (for Safari 26+, which derives status bar tint from body).
- * Re-runs when built-in/custom themes, CSS overrides, or the system color
- * scheme change so the status bar follows the app theme.
  */
 export function useMetaThemeColor(color?: string) {
-  const [activeTheme] = useTheme();
-  const [darkThemePreference] = usePreferredDarkTheme();
-  const [installedCustomLightTheme] = useGlobalPref(
-    'installedCustomLightTheme',
-  );
-  const [installedCustomDarkTheme] = useGlobalPref('installedCustomDarkTheme');
-  const [customCssOverride] = useGlobalPref('customCssOverride');
-  const systemColorScheme = useSystemColorScheme();
-
   useEffect(() => {
     if (!color) return;
 
@@ -31,50 +17,7 @@ export function useMetaThemeColor(color?: string) {
     ensureThemeColorMetaTag();
     setThemeColorMetaContent(resolved);
     document.body.style.backgroundColor = resolved;
-  }, [
-    color,
-    activeTheme,
-    darkThemePreference,
-    installedCustomLightTheme,
-    installedCustomDarkTheme,
-    customCssOverride,
-    systemColorScheme,
-  ]);
-}
-
-function useSystemColorScheme() {
-  const [systemColorScheme, setSystemColorScheme] = useState(() =>
-    getSystemColorScheme(),
-  );
-
-  useEffect(() => {
-    if (!window.matchMedia) return;
-
-    const darkThemeMediaQuery = window.matchMedia(
-      '(prefers-color-scheme: dark)',
-    );
-    const handleColorSchemeChange = () => {
-      setSystemColorScheme(darkThemeMediaQuery.matches ? 'dark' : 'light');
-    };
-
-    darkThemeMediaQuery.addEventListener('change', handleColorSchemeChange);
-    handleColorSchemeChange();
-
-    return () => {
-      darkThemeMediaQuery.removeEventListener(
-        'change',
-        handleColorSchemeChange,
-      );
-    };
-  }, []);
-
-  return systemColorScheme;
-}
-
-function getSystemColorScheme() {
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches
-    ? 'dark'
-    : 'light';
+  }, [color]);
 }
 
 function ensureThemeColorMetaTag() {
