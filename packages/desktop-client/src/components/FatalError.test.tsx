@@ -98,7 +98,7 @@ describe('FatalError', () => {
 
     render(<FatalError error={error} />, { wrapper: TestProviders });
 
-    await userEvent.click(screen.getByText('Show Error'));
+    await userEvent.click(screen.getByText('Show error'));
 
     expect(screen.getByText(/BackendInitFailure/)).toBeInTheDocument();
     expect(screen.queryByText(/\[object Object\]/)).not.toBeInTheDocument();

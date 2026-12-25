@@ -124,7 +124,7 @@ export function ScheduleLink({
                 }}
               >
                 <SvgAdd style={{ width: '20', padding: '3' }} />
-                Create New
+                Create new
               </Button>
             )}
           </View>

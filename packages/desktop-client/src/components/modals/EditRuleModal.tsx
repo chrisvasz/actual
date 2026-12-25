@@ -20,7 +20,11 @@ export function EditRuleModal({
       {({ state }) => (
         <>
           <ModalHeader
-            title="Rule"
+            title={
+              'id' in defaultRule && defaultRule.id
+                ? 'Edit rule'
+                : 'Create rule'
+            }
             rightContent={<ModalCloseButton onPress={() => state.close()} />}
           />
           <RuleEditor

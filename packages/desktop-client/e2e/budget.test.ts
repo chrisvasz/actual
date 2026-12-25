@@ -57,7 +57,7 @@ test.describe('Budget', () => {
   test('clicking on spent amounts opens a transaction page', async () => {
     const accountPage = await budgetPage.clickOnSpentAmountForRow(1);
     expect(page.url()).toContain('/accounts');
-    expect(await accountPage.accountName.textContent()).toMatch('All Accounts');
+    expect(await accountPage.accountName.textContent()).toMatch('All accounts');
     await page.goBack();
   });
 
@@ -199,7 +199,7 @@ test.describe('Budget scroll position', () => {
     // The URL changes before the navigation commits. Going back before then
     // lets the stale navigation commit afterwards and hide the budget again
     // for a moment, so wait for the account page to be on screen.
-    await expect(accountPage.accountName).toHaveText('All Accounts');
+    await expect(accountPage.accountName).toHaveText('All accounts');
     await budgetPage.waitFor({ state: 'hidden' });
 
     await page.goBack();

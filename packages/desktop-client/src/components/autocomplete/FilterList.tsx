@@ -26,7 +26,7 @@ export function FilterList<T extends { id: string; name: string }>({
           ...(!embedded && { maxHeight: 175 }),
         }}
       >
-        <ItemHeader title="Saved Filters" type="filter" />
+        <ItemHeader title="Saved filters" type="filter" />
         {items.map((item, idx) => {
           return [
             <div

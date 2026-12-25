@@ -48,7 +48,7 @@ export class ConfigurationPage {
     const fileChooserPromise = this.page.waitForEvent('filechooser');
     await this.page.getByRole('button', { name: 'Import my budget' }).click();
 
-    await this.page.getByRole('button', { name: 'Select file...' }).click();
+    await this.page.getByRole('button', { name: 'Select file…' }).click();
 
     const fileChooser = await fileChooserPromise;
     await fileChooser.setFiles(file);

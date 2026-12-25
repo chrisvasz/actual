@@ -49,7 +49,7 @@ export function ConfirmPayeesMergeModal({
     <Modal name="confirm-payees-merge">
       {({ state }) => (
         <>
-          <ModalHeader title="Confirm Merge" />
+          <ModalHeader title="Confirm merge" />
 
           <View style={{ maxWidth: 500, marginTop: 20 }}>
             <View

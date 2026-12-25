@@ -19,6 +19,7 @@ import type {
 
 import { useAccounts } from '#hooks/useAccounts';
 import { useCategories } from '#hooks/useCategories';
+import { useDateFormat } from '#hooks/useDateFormat';
 import { usePayees } from '#hooks/usePayees';
 import { useRules } from '#hooks/useRules';
 import { useSchedules } from '#hooks/useSchedules';
@@ -28,6 +29,7 @@ import { useDispatch } from '#redux';
 import { friendlyOp, mapField } from '#util/rule';
 import { describeSchedule } from '#util/schedule';
 
+import { EmptyMessage } from './common/EmptyMessage';
 import { InfiniteScrollWrapper } from './common/InfiniteScrollWrapper';
 import { Link } from './common/Link';
 import { Search } from './common/Search';
@@ -64,7 +66,7 @@ function mapValue(
   return '(deleted)';
 }
 
-function ruleToString(rule: RuleEntity, data: FilterData) {
+function ruleToString(rule: RuleEntity, data: FilterData, dateFormat: string) {
   const conditions = rule.conditions.flatMap(cond => [
     mapField(cond.field),
     friendlyOp(cond.op),
@@ -90,6 +92,7 @@ function ruleToString(rule: RuleEntity, data: FilterData) {
           ? describeSchedule(
               schedule,
               data.payees?.find(p => p.id === schedule._payee),
+              dateFormat,
             )
           : '-',
       ];
@@ -114,6 +117,8 @@ export function ManageRules({ isModal, payeeId }: ManageRulesProps) {
   const [page, setPage] = useState(0);
   const [filter, setFilter] = useState('');
   const dispatch = useDispatch();
+
+  const dateFormat = useDateFormat() || 'MM/dd/yyyy';
 
   const allRules = useRules(payeeId);
 
@@ -143,12 +148,12 @@ export function ManageRules({ isModal, payeeId }: ManageRulesProps) {
       filter === ''
         ? rules
         : rules.filter(rule =>
-            getNormalisedString(ruleToString(rule, filterData)).includes(
-              getNormalisedString(filter),
-            ),
+            getNormalisedString(
+              ruleToString(rule, filterData, dateFormat),
+            ).includes(getNormalisedString(filter)),
           )
     ).slice(0, 100 + page * 50);
-  }, [allRules, filter, filterData, page, schedules]);
+  }, [allRules, dateFormat, filter, filterData, page, schedules]);
 
   const selectedInst = useSelected('manage-rules', filteredRules, []);
   const [hoveredRule, setHoveredRule] = useState(null);
@@ -273,7 +278,7 @@ export function ManageRules({ isModal, payeeId }: ManageRulesProps) {
           </View>
           <View style={{ flex: 1 }} />
           <Search
-            placeholder="Filter rules..."
+            placeholder="Filter rules…"
             value={filter}
             onChange={onSearchChange}
           />
@@ -282,7 +287,7 @@ export function ManageRules({ isModal, payeeId }: ManageRulesProps) {
           <RulesHeader />
           <InfiniteScrollWrapper loadMore={loadMore}>
             {filteredRules.length === 0 ? (
-              <EmptyMessage text="No rules" style={{ marginTop: 15 }} />
+              <EmptyMessage>No rules</EmptyMessage>
             ) : (
               <RulesList
                 rules={filteredRules}
@@ -316,22 +321,5 @@ export function ManageRules({ isModal, payeeId }: ManageRulesProps) {
         </View>
       </View>
     </SelectedProvider>
-  );
-}
-
-function EmptyMessage({ text, style }) {
-  return (
-    <View
-      style={{
-        textAlign: 'center',
-        color: theme.pageTextLight,
-        fontStyle: 'italic',
-        fontSize: 13,
-        marginTop: 5,
-        style,
-      }}
-    >
-      {text}
-    </View>
   );
 }

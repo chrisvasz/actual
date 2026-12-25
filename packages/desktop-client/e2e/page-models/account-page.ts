@@ -36,7 +36,7 @@ export class AccountPage {
     this.accountName = this.page.getByTestId('account-name');
     this.accountBalance = this.page.getByTestId('account-balance');
     this.addNewTransactionButton = this.page.getByRole('button', {
-      name: 'Add New',
+      name: 'Add new',
     });
     this.newTransactionRow = this.page
       .getByTestId('new-transaction')
@@ -119,7 +119,7 @@ export class AccountPage {
     // Child transactions
     for (let i = 0; i < transactions.length; i++) {
       if (i >= initialSplitCount) {
-        await this.page.getByRole('button', { name: 'Add Split' }).click();
+        await this.page.getByRole('button', { name: 'Add split' }).click();
       }
 
       await this._fillTransactionFields(
@@ -173,7 +173,7 @@ export class AccountPage {
    */
   async clickCloseAccount() {
     await this.accountMenuButton.click();
-    await this.page.getByRole('button', { name: 'Close Account' }).click();
+    await this.page.getByRole('button', { name: 'Close account' }).click();
     return new CloseAccountModal(this.page.getByTestId('close-account-modal'));
   }
 

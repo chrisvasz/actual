@@ -310,7 +310,7 @@ export function SelectedTransactionsButton({
               } as const,
               { name: 'delete', text: 'Delete', key: 'D' } as const,
               { name: 'create-rule', text: 'Create rule' } as const,
-              { name: 'run-rules', text: 'Run Rules' } as const,
+              { name: 'run-rules', text: 'Run rules' } as const,
 
               ...(showMakeTransfer
                 ? [

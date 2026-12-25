@@ -189,7 +189,7 @@ export class Navigation {
       .click();
 
     const accountPage = new AccountPage(this.page);
-    await expect(accountPage.accountName).toHaveText('All Accounts');
+    await expect(accountPage.accountName).toHaveText('All accounts');
     return accountPage;
   }
 

@@ -61,7 +61,7 @@ test.describe('Schedules', () => {
     await rulesPage.searchFor('Home Depot');
     const rule = rulesPage.getNthRule(0);
     await expect(rule.actions).toHaveText([
-      'link schedule Home Depot (2017-01-01)',
+      'link schedule Home Depot (01/01/2017)',
     ]);
     await expect(rule.conditions).toHaveText([
       'payee is Home Depot',

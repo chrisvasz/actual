@@ -137,7 +137,7 @@ describe('ThemeInstaller', () => {
         <ThemeInstaller onInstall={mockOnInstall} onClose={mockOnClose} />,
       );
 
-      expect(screen.getByText('Install Custom Theme')).toBeVisible();
+      expect(screen.getByText('Install custom theme')).toBeVisible();
       expect(screen.getByRole('button', { name: 'Close' })).toBeVisible();
     });
 

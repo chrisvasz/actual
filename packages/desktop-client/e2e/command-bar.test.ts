@@ -61,6 +61,6 @@ test.describe('Command bar', () => {
     await expect(page).toMatchThemeScreenshots();
 
     await page.keyboard.press('Enter');
-    await expect(page.getByPlaceholder('Filter payees...')).toBeVisible();
+    await expect(page.getByPlaceholder('Filter payees…')).toBeVisible();
   });
 });

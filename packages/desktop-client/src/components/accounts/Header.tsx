@@ -340,7 +340,7 @@ export function AccountHeader({
           {!showEmptyMessage && (
             <Button variant="bare" onPress={onAddTransaction}>
               <SvgAdd width={10} height={10} style={{ marginRight: 3 }} />
-              Add New
+              Add new
             </Button>
           )}
           <View style={{ flexShrink: 0 }}>

@@ -437,7 +437,7 @@ function RecurringScheduleTooltip({
         <InitialFocus>
           <DateSelect
             id="start"
-            inputProps={{ placeholder: 'Start Date' }}
+            inputProps={{ placeholder: 'Start date' }}
             value={config.start}
             onSelect={value => updateField('start', value)}
             containerProps={{ style: { width: 100 } }}
@@ -470,7 +470,7 @@ function RecurringScheduleTooltip({
         {config.endMode === 'on_date' && (
           <DateSelect
             id="end_date"
-            inputProps={{ placeholder: 'End Date' }}
+            inputProps={{ placeholder: 'End date' }}
             value={config.endDate}
             onSelect={value => updateField('endDate', value)}
             containerProps={{ style: { width: 100 } }}

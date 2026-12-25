@@ -86,7 +86,7 @@ test.describe('Categories', () => {
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText('is used by existing transactions');
     await dialog
-      .getByRole('textbox', { name: 'Select category...' })
+      .getByRole('textbox', { name: 'Select category…' })
       .fill('General');
     await page.keyboard.press('Enter');
     await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
