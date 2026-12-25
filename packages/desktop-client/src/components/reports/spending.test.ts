@@ -52,7 +52,7 @@ function line(
 }
 
 describe('computeSpending', () => {
-  it('breaks spending down by category and by payee, month by month', () => {
+  it('breaks spending down by category and by payee', () => {
     const data = computeSpending({
       months,
       lines: [
@@ -73,21 +73,18 @@ describe('computeSpending', () => {
         name: 'Rent',
         amount: 1600,
         share: 0.8,
-        history: [1000, 600],
         children: [
           {
             id: 'landlord',
             name: 'Landlord',
             amount: 1200,
             share: 0.75,
-            history: [600, 600],
           },
           {
             id: 'market',
             name: 'Market',
             amount: 400,
             share: 0.25,
-            history: [400, 0],
           },
         ],
       },
@@ -96,21 +93,18 @@ describe('computeSpending', () => {
         name: 'Food',
         amount: 400,
         share: 0.2,
-        history: [300, 100],
         children: [
           {
             id: 'market',
             name: 'Market',
             amount: 300,
             share: 0.75,
-            history: [300, 0],
           },
           {
             id: 'deli',
             name: 'Deli',
             amount: 100,
             share: 0.25,
-            history: [0, 100],
           },
         ],
       },
@@ -186,7 +180,7 @@ describe('computeSpending', () => {
     ]);
   });
 
-  it('keeps rows that netted to nothing in the monthly totals', () => {
+  it('leaves out rows that netted to nothing', () => {
     const data = computeSpending({
       months,
       lines: [
@@ -199,7 +193,6 @@ describe('computeSpending', () => {
     });
 
     expect(data.byPayee.groups.map(g => g.id)).toEqual(['landlord']);
-    expect(data.byPayee.history).toEqual([1500, -500]);
     expect(data.byPayee.total).toBe(1000);
   });
 
@@ -231,7 +224,7 @@ describe('computeSpending', () => {
       categoryGroups,
       payeeNames,
     });
-    expect(data.byCategory).toEqual({ total: 0, history: [0, 0], groups: [] });
+    expect(data.byCategory).toEqual({ total: 0, groups: [] });
   });
 });
 
