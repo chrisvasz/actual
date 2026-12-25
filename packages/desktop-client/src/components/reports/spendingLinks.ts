@@ -1,6 +1,7 @@
 import * as monthUtils from '@actual-app/core/shared/months';
 import type { RuleConditionEntity } from '@actual-app/core/types/models';
 
+import type { BreakdownTarget } from './monthBreakdown';
 import { NO_PAYEE_ID, UNCATEGORIZED_ID } from './spendingFlows';
 
 export type SpendingLink = {
@@ -102,6 +103,76 @@ export function spendingLink({
 
   return {
     path: isUncategorized ? '/accounts/uncategorized' : '/accounts/onbudget',
+    filterConditions: conditions,
+  };
+}
+
+/**
+ * Where the transactions of one row of Runway's month breakdown are, in any
+ * account on budget, open or closed. Unlike other spending, Runway's takes
+ * in payments to off-budget debts, so transfers can't be left out as a whole:
+ * `notCountedPayees` are the payees that never count, the tax payees and the
+ * transfer payees of the off-budget accounts that aren't debts. Null for rows
+ * without a payee, which no filter can pick out.
+ */
+export function runwayLink({
+  target,
+  month,
+  notCountedPayees,
+  debtPayees,
+}: {
+  target: BreakdownTarget;
+  month: string;
+  notCountedPayees: readonly string[];
+  /** The transfer payees of the off-budget debts */
+  debtPayees: ReadonlySet<string>;
+}): SpendingLink | null {
+  const { group, category, payee } = target;
+  if (payee === NO_PAYEE_ID) {
+    return null;
+  }
+  const isUncategorized = category === UNCATEGORIZED_ID;
+  const conditions: RuleConditionEntity[] = [
+    {
+      field: 'date',
+      op: 'is',
+      value: month,
+      options: { month: true },
+      type: 'date',
+    },
+  ];
+  if (!isUncategorized) {
+    conditions.push(
+      { field: 'account', op: 'onBudget', value: '', type: 'id' },
+      category != null
+        ? { field: 'category', op: 'is', value: category, type: 'id' }
+        : { field: 'category_group', op: 'is', value: group, type: 'id' },
+    );
+  }
+  if (payee != null) {
+    conditions.push({ field: 'payee', op: 'is', value: payee, type: 'id' });
+  } else if (notCountedPayees.length > 0) {
+    conditions.push({
+      field: 'payee',
+      op: 'notOneOf',
+      value: [...notCountedPayees],
+      type: 'id',
+    });
+  }
+  // Uncategorized money coming in isn't a refund of any spending, unless
+  // it's back from a debt
+  if (isUncategorized && !(payee != null && debtPayees.has(payee))) {
+    conditions.push({
+      field: 'amount',
+      op: 'gt',
+      value: 0,
+      options: { outflow: true },
+      type: 'number',
+    });
+  }
+
+  return {
+    path: isUncategorized ? '/accounts/uncategorized' : '/accounts',
     filterConditions: conditions,
   };
 }
