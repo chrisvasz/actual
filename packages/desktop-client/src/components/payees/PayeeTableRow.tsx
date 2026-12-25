@@ -241,7 +241,7 @@ export const PayeeTableRow = memo(
           value={(payee.transfer_acct ? 'Transfer: ' : '') + payee.name}
           valueStyle={
             (!selected &&
-              payee.transfer_acct && { color: theme.pageTextSubdued }) ||
+              payee.transfer_acct && { color: theme.pageTextDisabled }) ||
             (!selected && !payee.transfer_acct && { color: theme.tableText }) ||
             (selected && { color: theme.tableTextSelected })
           }

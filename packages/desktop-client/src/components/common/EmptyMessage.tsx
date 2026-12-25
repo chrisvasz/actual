@@ -15,7 +15,7 @@ export function EmptyMessage({ children }: EmptyMessageProps) {
       style={{
         ...styles.smallText,
         textAlign: 'center',
-        color: theme.pageTextSubdued,
+        color: theme.pageTextLight,
         fontStyle: 'italic',
         marginTop: 15,
       }}

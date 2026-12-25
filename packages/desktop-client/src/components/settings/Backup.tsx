@@ -69,9 +69,7 @@ export function BackupSettings() {
           sidebar after {ALERT_AFTER_NIGHTS} failed nights.
         </Alert>
       )}
-      <Text style={{ color: theme.pageTextSubdued }}>
-        {lastSuccess(status)}
-      </Text>
+      <Text style={{ color: theme.pageTextLight }}>{lastSuccess(status)}</Text>
     </Setting>
   );
 }

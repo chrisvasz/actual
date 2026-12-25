@@ -1397,7 +1397,7 @@ export function ImportTransactionsModal({
                       gap: 5,
                     }}
                   >
-                    <Text style={{ color: theme.pageTextSubdued }}>
+                    <Text style={{ color: theme.pageTextLight }}>
                       {fileFormatSummary}
                     </Text>
                     <Button

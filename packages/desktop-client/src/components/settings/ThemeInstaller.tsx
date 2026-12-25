@@ -212,7 +212,7 @@ export function ThemeInstaller({
       </View>
 
       {/* Catalog Virtualized List */}
-      <Text style={{ marginBottom: 8, color: themeStyle.pageTextSubdued }}>
+      <Text style={{ marginBottom: 8, color: themeStyle.pageTextLight }}>
         Choose from catalog:
       </Text>
       {catalogError ? (
@@ -375,7 +375,7 @@ export function ThemeInstaller({
                                 >
                                   <TextOneLine
                                     style={{
-                                      color: themeStyle.pageTextSubdued,
+                                      color: themeStyle.pageTextLight,
                                     }}
                                   >
                                     by{' '}
@@ -413,7 +413,7 @@ export function ThemeInstaller({
           marginBottom: 16,
         }}
       >
-        <Text style={{ marginBottom: 8, color: themeStyle.pageTextSubdued }}>
+        <Text style={{ marginBottom: 8, color: themeStyle.pageTextLight }}>
           Additional CSS overrides:
         </Text>
         <TextArea

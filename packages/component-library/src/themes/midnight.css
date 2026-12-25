@@ -8,7 +8,11 @@
   --color-pageBackgroundLineBottom: var(--palette-gray150);
   --color-pageText: var(--palette-gray100);
   --color-pageTextLight: var(--palette-gray200);
-  --color-pageTextSubdued: var(--palette-gray400);
+  /* Falls back to a custom theme's old --color-pageTextSubdued name. */
+  --color-pageTextDisabled: var(
+    --color-pageTextSubdued,
+    var(--palette-gray400)
+  );
   --color-pageTextDark: var(--palette-gray100);
   --color-pageTextPositive: var(--palette-purple200);
   --color-pageTextLink: var(--palette-purple300);
@@ -167,7 +171,7 @@
 
   --color-buttonBareText: var(--color-pageText);
   --color-buttonBareTextHover: var(--color-pageText);
-  --color-buttonBareDisabledText: var(--color-pageTextSubdued);
+  --color-buttonBareDisabledText: var(--color-pageTextDisabled);
   --color-buttonBareBackground: transparent;
   --color-buttonBareDisabledBackground: var(--color-buttonBareBackground);
   --color-buttonBareBackgroundHover: rgba(200, 200, 200, 0.3);

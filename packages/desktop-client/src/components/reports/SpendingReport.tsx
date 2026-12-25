@@ -140,6 +140,7 @@ export function SpendingReport({ earliestMonth }: SpendingReportProps) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [openedId, setOpenedId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [hoveredSlice, setHoveredSlice] = useState<string | null>(null);
 
   const spending = computeSpending({
     months,
@@ -147,11 +148,8 @@ export function SpendingReport({ earliestMonth }: SpendingReportProps) {
     categoryGroups,
     payeeNames: new Map(payees.map(payee => [payee.id, payee.name])),
   });
-  const {
-    total,
-    history: totalHistory,
-    groups,
-  } = groupBy === 'payee' ? spending.byPayee : spending.byCategory;
+  const { total, groups } =
+    groupBy === 'payee' ? spending.byPayee : spending.byCategory;
   const shownGroups = groups.slice(0, shownCount);
   const hiddenGroups = groups.slice(shownCount);
   const noun = groupBy === 'payee' ? 'payees' : 'categories';
@@ -162,9 +160,6 @@ export function SpendingReport({ earliestMonth }: SpendingReportProps) {
           name: `${hiddenGroups.length} more ${noun}`,
           amount: sumOf(hiddenGroups.map(group => group.amount)),
           share: sumOf(hiddenGroups.map(group => group.share)),
-          history: totalHistory.map((_, i) =>
-            sumOf(hiddenGroups.map(group => group.history[i])),
-          ),
         }
       : null;
 
@@ -190,7 +185,7 @@ export function SpendingReport({ earliestMonth }: SpendingReportProps) {
     });
   }
   const sliceOf = new Map(slices.map(slice => [slice.id, slice]));
-  const focusedGroup = hoveredId ?? openedId;
+  const focusedGroup = hoveredSlice ?? hoveredId ?? openedId;
   const focusedSlice = focusedGroup
     ? (sliceOf.get(focusedGroup) ?? null)
     : null;
@@ -201,6 +196,7 @@ export function SpendingReport({ earliestMonth }: SpendingReportProps) {
     setExpanded(new Set());
     setOpenedId(null);
     setHoveredId(null);
+    setHoveredSlice(null);
   }
 
   function excludeSummary() {
@@ -376,7 +372,7 @@ export function SpendingReport({ earliestMonth }: SpendingReportProps) {
               total={total}
               focusedId={focusedSlice?.id ?? null}
               label={`Spending by ${groupBy}, ${span}`}
-              onHover={setHoveredId}
+              onHover={setHoveredSlice}
             />
           </View>
           <View style={{ flex: '999 1 480px', minWidth: 0, gap: 10 }}>
@@ -384,10 +380,9 @@ export function SpendingReport({ earliestMonth }: SpendingReportProps) {
               groupBy={groupBy}
               groups={shownGroups}
               total={total}
-              totalHistory={totalHistory}
               colorOf={id => sliceOf.get(id)?.color ?? theme.reportsGray}
               expanded={expanded}
-              focusedId={focusedGroup}
+              highlightedId={hoveredSlice}
               onToggle={toggleGroup}
               onHover={setHoveredId}
               more={more}

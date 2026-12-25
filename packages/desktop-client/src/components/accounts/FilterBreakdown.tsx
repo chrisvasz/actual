@@ -135,7 +135,7 @@ export function FilterBreakdown({
               </label>
             ))}
           </View>
-          <Text style={{ color: theme.pageTextSubdued, fontSize: 12 }}>
+          <Text style={{ color: theme.pageTextLight, fontSize: 12 }}>
             {rows.length} {rows.length === 1 ? singular : plural}
           </Text>
         </View>
@@ -163,7 +163,7 @@ export function FilterBreakdown({
                     width: 40,
                     flexShrink: 0,
                     textAlign: 'right',
-                    color: theme.pageTextSubdued,
+                    color: theme.pageTextLight,
                     fontVariantNumeric: 'tabular-nums',
                   }}
                 >
@@ -224,7 +224,7 @@ export function FilterBreakdown({
                     width: 110,
                     flexShrink: 0,
                     textAlign: 'right',
-                    color: theme.pageTextSubdued,
+                    color: theme.pageTextLight,
                   }}
                 >
                   {format(hiddenTotal, 'financial')}

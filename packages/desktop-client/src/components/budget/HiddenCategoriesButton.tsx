@@ -26,7 +26,7 @@ export function HiddenCategoriesButton({ names }: HiddenCategoriesButtonProps) {
     <Tooltip
       content={
         <View style={{ gap: 2, maxWidth: 240 }}>
-          <View style={{ color: theme.pageTextSubdued, marginBottom: 2 }}>
+          <View style={{ color: theme.pageTextLight, marginBottom: 2 }}>
             {label}
           </View>
           {names.map((name, idx) => (
@@ -53,7 +53,7 @@ export function HiddenCategoriesButton({ names }: HiddenCategoriesButtonProps) {
           flexShrink: 0,
           gap: 3,
           padding: '2px 4px',
-          color: theme.pageTextSubdued,
+          color: theme.pageTextLight,
           fontSize: 11,
         }}
         onPress={() => setShowHiddenCategories(true)}

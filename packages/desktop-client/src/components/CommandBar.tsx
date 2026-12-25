@@ -261,7 +261,7 @@ export function CommandBar() {
           color: 'var(--color-pageText)',
           outline: 'none',
           '&::placeholder': {
-            color: 'var(--color-pageTextSubdued)',
+            color: 'var(--color-pageTextDisabled)',
           },
         })}
       />
@@ -291,7 +291,7 @@ export function CommandBar() {
                     padding: '8px 8px 4px',
                     fontSize: '0.8rem',
                     fontWeight: 500,
-                    color: 'var(--color-pageTextSubdued)',
+                    color: 'var(--color-pageTextLight)',
                     textTransform: 'uppercase',
                   },
                 })}
@@ -338,7 +338,7 @@ export function CommandBar() {
               padding: '16px',
               textAlign: 'center',
               fontSize: '0.9rem',
-              color: 'var(--color-pageTextSubdued)',
+              color: 'var(--color-pageTextLight)',
             })}
           >
             No results found

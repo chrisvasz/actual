@@ -76,7 +76,7 @@ export function ManageAccountGroupsModal() {
               />
             ))}
             {groups.length === 0 && (
-              <Text style={{ color: theme.pageTextSubdued, padding: '5px 0' }}>
+              <Text style={{ color: theme.pageTextLight, padding: '5px 0' }}>
                 No account groups yet. Add one below, then drag accounts onto it
                 in the sidebar.
               </Text>

@@ -122,7 +122,7 @@ function CategoryList({
                   title: `${group.name}${group.hidden ? ` ${'(hidden)'}` : ''}`,
                   style: {
                     ...(showHiddenItems &&
-                      group.hidden && { color: theme.pageTextSubdued }),
+                      group.hidden && { color: theme.pageTextDisabled }),
                   },
                 })}
               {renderCategoryItem({
@@ -133,7 +133,7 @@ function CategoryList({
                 style: {
                   ...(showHiddenItems &&
                     (item.hidden || group.hidden) && {
-                      color: theme.pageTextSubdued,
+                      color: theme.pageTextDisabled,
                     }),
                 },
                 showBalances,

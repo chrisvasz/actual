@@ -305,7 +305,7 @@ export function Transaction({
             style={{
               width: 13,
               height: 13,
-              color: cleared ? theme.noticeTextLight : theme.pageTextSubdued,
+              color: cleared ? theme.noticeTextLight : theme.pageTextDisabled,
               opacity: cleared ? 1 : 0.4,
             }}
           />
