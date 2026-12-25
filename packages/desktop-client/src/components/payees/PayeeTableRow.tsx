@@ -10,6 +10,7 @@ import { theme } from '@actual-app/components/theme';
 import * as monthUtils from '@actual-app/core/shared/months';
 import type { PayeeEntity } from '@actual-app/core/types/models';
 
+import { TransactionsCellButton } from '#components/common/TransactionsCellButton';
 import {
   Cell,
   CellButton,
@@ -23,15 +24,6 @@ import { useDateFormat } from '#hooks/useDateFormat';
 import { useSelectedDispatch, useSelectedItems } from '#hooks/useSelected';
 
 import { PayeeRuleCountLabel } from './PayeeRuleCountLabel';
-
-const pillStyle = {
-  flex: 1,
-  justifyContent: 'center',
-  borderRadius: 4,
-  padding: '3px 6px',
-  fontSize: 12,
-  cursor: 'pointer',
-};
 
 type RuleButtonProps = {
   ruleCount: number;
@@ -51,7 +43,12 @@ function RuleButton({ ruleCount, focused, onEdit, onClick }: RuleButtonProps) {
     >
       <CellButton
         style={{
-          ...pillStyle,
+          flex: 1,
+          justifyContent: 'center',
+          borderRadius: 4,
+          padding: '3px 6px',
+          fontSize: 12,
+          cursor: 'pointer',
           backgroundColor: theme.noticeBackground,
           border: '1px solid ' + theme.noticeBackground,
           color: theme.noticeTextDark,
@@ -89,23 +86,11 @@ function TransactionsButton({
       plain
     >
       {hasTransactions && (
-        <CellButton
-          style={{
-            ...pillStyle,
-            backgroundColor: 'transparent',
-            border: '1px solid ' + theme.tableBorder,
-            color: theme.pageTextLight,
-            ':hover': {
-              backgroundColor: theme.tableRowBackgroundHover,
-              color: theme.pageText,
-            },
-          }}
+        <TransactionsCellButton
+          style={{ flex: 1 }}
           onEdit={onEdit}
           onSelect={onClick}
-        >
-          <span style={{ paddingRight: 5 }}>Transactions</span>
-          <SvgArrowThinRight style={{ width: 8, height: 8 }} />
-        </CellButton>
+        />
       )}
     </Cell>
   );

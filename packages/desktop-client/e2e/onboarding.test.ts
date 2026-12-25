@@ -53,7 +53,7 @@ test.describe('Onboarding', () => {
 
     const accountPage = await navigation.goToAllAccountsPage();
     await expect(accountPage.accountName).toBeVisible();
-    await expect(accountPage.accountName).toHaveText('All Accounts');
+    await expect(accountPage.accountName).toHaveText('All accounts');
     await expect(accountPage.accountBalance).toHaveText('0.00');
   });
 

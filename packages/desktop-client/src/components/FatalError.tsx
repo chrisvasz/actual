@@ -235,7 +235,7 @@ export function FatalError({ error: rawError }: FatalErrorProps) {
         </Paragraph>
         <Paragraph isLast style={{ fontSize: 11 }}>
           <Link variant="text" onClick={() => setShowError(state => !state)}>
-            Show Error
+            Show error
           </Link>
           {showError && (
             <Block

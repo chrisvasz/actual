@@ -53,7 +53,7 @@ function AppInner() {
       if (global.Actual.isUpdateReadyForDownload()) {
         dispatch(
           setAppState({
-            loadingText: 'Downloading and applying update...',
+            loadingText: 'Downloading and applying update…',
           }),
         );
         await global.Actual.applyAppUpdate();
@@ -65,7 +65,7 @@ function AppInner() {
       await maybeUpdate();
       dispatch(
         setAppState({
-          loadingText: 'Initializing the connection to the local database...',
+          loadingText: 'Initializing the connection to the local database…',
         }),
       );
       await initConnection();
@@ -73,7 +73,7 @@ function AppInner() {
       // Load global prefs and look up the last opened budget in parallel
       dispatch(
         setAppState({
-          loadingText: 'Opening last budget...',
+          loadingText: 'Opening last budget…',
         }),
       );
       // A reloaded tab reopens its own budget, not the last one opened in

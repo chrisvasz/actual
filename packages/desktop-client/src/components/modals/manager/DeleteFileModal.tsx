@@ -56,13 +56,11 @@ export function DeleteFileModal({ file }: DeleteFileModalProps) {
 
                 {serverStatus === 'online' ? (
                   <ButtonWithLoading
-                    variant="primary"
+                    variant="danger"
                     autoFocus
                     isLoading={loadingState === 'cloud'}
                     style={{
-                      backgroundColor: theme.errorText,
                       alignSelf: 'center',
-                      border: 0,
                       padding: '10px 30px',
                       fontSize: 14,
                     }}
@@ -114,8 +112,8 @@ export function DeleteFileModal({ file }: DeleteFileModalProps) {
                       </>
                     ) : (
                       <>
-                        This a <strong>local file</strong> which is not stored
-                        on a server.
+                        This is a <strong>local file</strong> which is not
+                        stored on a server.
                       </>
                     )}{' '}
                     Deleting it will remove it and all of its backups
@@ -124,7 +122,7 @@ export function DeleteFileModal({ file }: DeleteFileModalProps) {
                 )}
 
                 <ButtonWithLoading
-                  variant={isCloudFile ? 'normal' : 'primary'}
+                  variant={isCloudFile ? 'normal' : 'danger'}
                   autoFocus={!isCloudFile}
                   isLoading={loadingState === 'local'}
                   style={{
@@ -132,15 +130,10 @@ export function DeleteFileModal({ file }: DeleteFileModalProps) {
                     marginTop: 10,
                     padding: '10px 30px',
                     fontSize: 14,
-                    ...(isCloudFile
-                      ? {
-                          color: theme.errorText,
-                          borderColor: theme.errorText,
-                        }
-                      : {
-                          border: 0,
-                          backgroundColor: theme.errorText,
-                        }),
+                    ...(isCloudFile && {
+                      color: theme.errorText,
+                      borderColor: theme.errorText,
+                    }),
                   }}
                   onPress={async () => {
                     setLoadingState('local');

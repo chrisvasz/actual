@@ -35,7 +35,7 @@ export function SelectField({
 
   return (
     <Select
-      options={[['choose-field', 'Choose field...'], ...columns]}
+      options={[['choose-field', 'Choose field…'], ...columns]}
       value={value === null ? 'choose-field' : value}
       onChange={onChange}
       style={style}

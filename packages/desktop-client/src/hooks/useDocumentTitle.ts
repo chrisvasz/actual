@@ -25,8 +25,8 @@ const PAGE_TITLES: Record<string, string> = {
 };
 
 const REGISTER_TITLES: Record<string, string> = {
-  onbudget: 'On Budget Accounts',
-  offbudget: 'Off Budget Accounts',
+  onbudget: 'On budget accounts',
+  offbudget: 'Off budget accounts',
   uncategorized: 'Uncategorized',
   closed: 'Closed Accounts',
 };
@@ -40,7 +40,7 @@ export function pageTitle(
   const [section, id, groupId] = pathname.split('/').filter(Boolean);
   if (section === 'accounts') {
     if (id == null) {
-      return 'All Accounts';
+      return 'All accounts';
     }
     if (id === 'group') {
       return accountGroups.find(group => group.id === groupId)?.name ?? null;

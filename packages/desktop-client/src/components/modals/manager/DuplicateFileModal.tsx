@@ -158,12 +158,12 @@ export function DuplicateFileModal({
               lineHeight: '1.5em',
             }}
           >
-            <InlineField label="New Budget Name" width="100%" labelWidth={150}>
+            <InlineField label="New budget name" width="100%" labelWidth={150}>
               <InitialFocus>
                 <Input
                   name="name"
                   value={newName}
-                  aria-label="New Budget Name"
+                  aria-label="New budget name"
                   aria-invalid={nameError ? 'true' : 'false'}
                   onChangeValue={setNewName}
                   onUpdate={validateAndSetName}

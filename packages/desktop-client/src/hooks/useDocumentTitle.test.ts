@@ -11,10 +11,10 @@ describe('pageTitle', () => {
   });
 
   it('names registers after their account, view or group', () => {
-    expect(pageTitle('/accounts', accounts, groups)).toBe('All Accounts');
+    expect(pageTitle('/accounts', accounts, groups)).toBe('All accounts');
     expect(pageTitle('/accounts/acct-1', accounts, groups)).toBe('Checking');
     expect(pageTitle('/accounts/onbudget', accounts, groups)).toBe(
-      'On Budget Accounts',
+      'On budget accounts',
     );
     expect(pageTitle('/accounts/group/group-1/on', accounts, groups)).toBe(
       'Retirement',

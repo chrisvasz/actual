@@ -4,11 +4,11 @@ import { Button } from '@actual-app/components/button';
 import { SvgAdd } from '@actual-app/components/icons/v1';
 import { SpaceBetween } from '@actual-app/components/space-between';
 import { styles } from '@actual-app/components/styles';
-import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import { getNormalisedString } from '@actual-app/core/shared/normalisation';
 
+import { EmptyMessage } from '#components/common/EmptyMessage';
 import { Search } from '#components/common/Search';
 import { useTableNavigator } from '#components/table';
 import { SelectedProvider, useSelected } from '#hooks/useSelected';
@@ -65,7 +65,7 @@ export function ManageTags() {
           </View>
           <View style={{ flex: 1 }} />
           <Search
-            placeholder="Filter tags..."
+            placeholder="Filter tags…"
             value={filter}
             onChange={setFilter}
           />
@@ -73,7 +73,7 @@ export function ManageTags() {
         <SpaceBetween gap={10} style={{ alignItems: 'center' }}>
           <Button variant="bare" onPress={() => setCreate(true)}>
             <SvgAdd width={10} height={10} style={{ marginRight: 3 }} />
-            Add New
+            Add new
           </Button>
           <View style={{ flex: 1 }} />
           <SelectedTagsButton
@@ -86,7 +86,7 @@ export function ManageTags() {
           {create && (
             <TagCreationRow onClose={() => setCreate(false)} tags={tags} />
           )}
-          {tags.length ? (
+          {filteredTags.length ? (
             <TagsList
               navigator={tableNavigator}
               tags={filteredTags}
@@ -94,14 +94,7 @@ export function ManageTags() {
               onHover={id => setHoveredTag(id ?? undefined)}
             />
           ) : (
-            <View
-              style={{
-                background: theme.tableBackground,
-                fontStyle: 'italic',
-              }}
-            >
-              <Text style={{ margin: 'auto', padding: '20px' }}>No Tags</Text>
-            </View>
+            <EmptyMessage>No tags</EmptyMessage>
           )}
         </View>
       </View>

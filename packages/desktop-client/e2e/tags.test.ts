@@ -20,7 +20,7 @@ test.describe('Tags', () => {
   });
 
   test('filters the tag list', async () => {
-    await page.getByRole('textbox', { name: 'Filter tags...' }).fill('groc');
+    await page.getByRole('textbox', { name: 'Filter tags…' }).fill('groc');
 
     await expect(
       page.getByRole('button', { name: '#groceries', exact: true }),
@@ -34,7 +34,7 @@ test.describe('Tags', () => {
     await page
       .getByTestId('row')
       .filter({ hasText: '#groceries' })
-      .getByText('View Transactions')
+      .getByText('Transactions')
       .click();
 
     const accountPage = new AccountPage(page);

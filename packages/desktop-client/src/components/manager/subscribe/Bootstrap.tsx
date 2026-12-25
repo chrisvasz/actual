@@ -99,7 +99,7 @@ export function Bootstrap() {
             }}
             onPress={onDemo}
           >
-            Try Demo
+            Try demo
           </Button>
         }
         onSetPassword={onSetPassword}

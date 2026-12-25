@@ -183,11 +183,16 @@ export function getRecurringDescription(
 
 export function describeSchedule(
   schedule: ScheduleEntity,
-  payee?: PayeeEntity,
+  payee: PayeeEntity | undefined,
+  dateFormat: string,
 ) {
+  const nextDate = schedule.next_date
+    ? monthUtils.format(schedule.next_date, dateFormat)
+    : '';
+
   if (payee) {
-    return `${payee.name} (${schedule.next_date})`;
+    return `${payee.name} (${nextDate})`;
   } else {
-    return `${'Next:'} ${schedule.next_date}`;
+    return `Next: ${nextDate}`;
   }
 }

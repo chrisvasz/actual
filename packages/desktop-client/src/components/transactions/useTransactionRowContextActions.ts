@@ -134,7 +134,7 @@ export function useTransactionRowContextActions({
   const scheduleActions: ContextMenuItem[] = [
     {
       name: 'view-schedule',
-      text: 'View Schedule',
+      text: 'View schedule',
       onClick: onViewSchedule,
       hidden: selectedIds.length !== 1,
     },

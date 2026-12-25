@@ -57,7 +57,7 @@ type LoadBudgetPayload = {
 export const loadBudget = createAppAsyncThunk(
   `${sliceName}/loadBudget`,
   async ({ id, options = {} }: LoadBudgetPayload, { dispatch }) => {
-    dispatch(setAppState({ loadingText: 'Loading...' }));
+    dispatch(setAppState({ loadingText: 'Loading…' }));
 
     // Loading a budget may fail
     const { error } = await send('load-budget', { id, ...options });
@@ -101,7 +101,7 @@ export const closeBudget = createAppAsyncThunk(
     const prefs = getState().prefs.local;
     if (prefs && prefs.id) {
       dispatch(resetApp());
-      dispatch(setAppState({ loadingText: 'Closing...' }));
+      dispatch(setAppState({ loadingText: 'Closing…' }));
       forgetTabBudget();
       await send('close-budget');
       dispatch(setAppState({ loadingText: null }));
@@ -145,8 +145,7 @@ export const createBudget = createAppAsyncThunk(
   ) => {
     dispatch(
       setAppState({
-        loadingText:
-          testMode || demoMode ? 'Making demo...' : 'Creating budget...',
+        loadingText: testMode || demoMode ? 'Making demo…' : 'Creating budget…',
       }),
     );
 
@@ -309,7 +308,7 @@ export const downloadBudget = createAppAsyncThunk(
   ): Promise<string | null> => {
     dispatch(
       setAppState({
-        loadingText: 'Downloading...',
+        loadingText: 'Downloading…',
       }),
     );
 

@@ -1161,7 +1161,7 @@ export function ImportTransactionsModal({
                 <strong>Error:</strong> {error.message}
               </Text>
               {error.parsed && (
-                <Button onPress={() => onNewFile()}>Select new file...</Button>
+                <Button onPress={() => onNewFile()}>Select new file…</Button>
               )}
             </View>
           )}

@@ -70,7 +70,7 @@ export function LoadBackupModal({ budgetId }: LoadBackupModalProps) {
       {({ state }) => (
         <>
           <ModalHeader
-            title="Load Backup"
+            title="Load backup"
             rightContent={<ModalCloseButton onPress={() => state.close()} />}
           />
           <View style={{ marginBottom: 30 }}>

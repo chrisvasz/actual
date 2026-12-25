@@ -98,7 +98,7 @@ describe('ThemeSettings', () => {
         screen.getByLabelText('Custom CSS override active — click to edit'),
       );
       // Installer heading appears on open
-      expect(screen.getByText('Install Custom Theme')).toBeVisible();
+      expect(screen.getByText('Install custom theme')).toBeVisible();
     });
   });
 

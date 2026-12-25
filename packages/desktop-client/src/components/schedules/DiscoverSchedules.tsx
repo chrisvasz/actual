@@ -192,7 +192,7 @@ export function DiscoverSchedules() {
       {({ state }) => (
         <>
           <ModalHeader
-            title="Found Schedules"
+            title="Found schedules"
             rightContent={<ModalCloseButton onPress={() => state.close()} />}
           />
           <Paragraph>

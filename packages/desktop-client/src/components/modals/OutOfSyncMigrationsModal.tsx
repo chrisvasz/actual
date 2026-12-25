@@ -72,7 +72,7 @@ export function OutOfSyncMigrationsModal() {
                 }}
                 onPress={() => closeBudgetAndModal(() => state.close())}
               >
-                Close Budget
+                Close budget
               </Button>
             </View>
           </View>

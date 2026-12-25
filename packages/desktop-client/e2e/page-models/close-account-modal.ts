@@ -10,7 +10,7 @@ export class CloseAccountModal {
   }
 
   async selectTransferAccount(accountName: string) {
-    await this.locator.getByPlaceholder('Select account...').fill(accountName);
+    await this.locator.getByPlaceholder('Select account…').fill(accountName);
     await this.page.keyboard.press('Enter');
   }
 

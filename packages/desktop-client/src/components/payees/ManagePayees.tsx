@@ -13,6 +13,7 @@ import { groupById } from '@actual-app/core/shared/util';
 import type { Diff } from '@actual-app/core/shared/util';
 import type { PayeeEntity } from '@actual-app/core/types/models';
 
+import { EmptyMessage } from '#components/common/EmptyMessage';
 import { Search } from '#components/common/Search';
 import { Cell, SelectCell, TableHeader } from '#components/table';
 import {
@@ -313,7 +314,7 @@ export const ManagePayees = ({
         </View>
         <View style={{ flex: 1 }} />
         <Search
-          placeholder="Filter payees..."
+          placeholder="Filter payees…"
           value={filter}
           onChange={applyFilter}
         />
@@ -326,17 +327,7 @@ export const ManagePayees = ({
             onSort={field => setSort(current => nextPayeeSort(current, field))}
           />
           {filteredPayees.length === 0 ? (
-            <View
-              style={{
-                textAlign: 'center',
-                color: theme.pageTextSubdued,
-                fontStyle: 'italic',
-                fontSize: 13,
-                marginTop: 5,
-              }}
-            >
-              No payees
-            </View>
+            <EmptyMessage>No payees</EmptyMessage>
           ) : (
             <PayeeTable
               ref={table}

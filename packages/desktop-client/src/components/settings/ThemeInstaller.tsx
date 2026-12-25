@@ -204,7 +204,7 @@ export function ThemeInstaller({
         }}
       >
         <Text style={{ fontWeight: 600, fontSize: 14 }}>
-          Install Custom Theme
+          Install custom theme
         </Text>
         <Button variant="bare" onPress={onClose}>
           Close

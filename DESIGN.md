@@ -161,6 +161,7 @@ Utilitarian and quick: compact paddings, instant state feedback, built for daily
 
 - **Shape:** Gently rounded (4px radius), compact padding (5px 10px)
 - **Primary:** Actual Purple background, white text; hover lifts to Lifted Purple with a soft shadow transition (`box-shadow .25s`)
+- **Danger:** Negative Red background, white text. Confirms a permanent deletion
 - **Normal:** White background, Navy Ink text, 1px navy border
 - **Bare:** Transparent, 5px padding; background tint on hover/press. The workhorse for in-table actions
 

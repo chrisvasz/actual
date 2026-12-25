@@ -88,7 +88,7 @@ export function ImportActualModal() {
                   isLoading={importing}
                   onPress={onImport}
                 >
-                  Select file...
+                  Select file…
                 </ButtonWithLoading>
               </View>
             </View>

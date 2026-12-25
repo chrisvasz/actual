@@ -109,7 +109,7 @@ export function LoggedInUser({ hideIfNoServer, style }: LoggedInUserProps) {
           ...style,
         }}
       >
-        Connecting...
+        Connecting…
       </Text>
     );
   }

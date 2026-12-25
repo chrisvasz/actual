@@ -135,7 +135,7 @@ describe('PayeeAutocomplete.getPayeeSuggestions', () => {
     await clickAutocomplete(autocomplete);
 
     expect(extractPayeesAndHeaderNames(screen)).toStrictEqual([
-      'Favorite Payees',
+      'Favorite payees',
       'Alice',
       'Bruce',
       'Eve',

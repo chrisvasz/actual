@@ -114,11 +114,11 @@ export function CommandBar() {
       { id: 'settings', name: 'Settings', path: '/settings', Icon: SvgCog },
       {
         id: 'accounts',
-        name: 'All Accounts',
+        name: 'All accounts',
         path: '/accounts',
         content: (
           <BalanceRow<'account', 'accounts-balance-cleared'>
-            label="All Accounts"
+            label="All accounts"
             binding={allAccountBalanceCleared()}
           />
         ),
@@ -178,10 +178,10 @@ export function CommandBar() {
       items: [
         {
           id: 'onbudget',
-          name: 'On Budget',
+          name: 'On budget',
           content: (
             <BalanceRow<'account', 'onbudget-accounts-balance-cleared'>
-              label="On Budget"
+              label="On budget"
               binding={onBudgetAccountBalanceCleared()}
             />
           ),
@@ -189,10 +189,10 @@ export function CommandBar() {
         },
         {
           id: 'offbudget',
-          name: 'Off Budget',
+          name: 'Off budget',
           content: (
             <BalanceRow<'account', 'offbudget-accounts-balance-cleared'>
-              label="Off Budget"
+              label="Off budget"
               binding={offBudgetAccountBalanceCleared()}
             />
           ),
@@ -248,7 +248,7 @@ export function CommandBar() {
     >
       <Command.Input
         autoFocus
-        placeholder={`Search ${budgetName}...`}
+        placeholder={`Search ${budgetName}…`}
         value={search}
         onValueChange={setSearch}
         className={css({
