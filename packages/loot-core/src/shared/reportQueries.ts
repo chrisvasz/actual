@@ -94,7 +94,7 @@ export function paycheckSumsQuery(
 
 /**
  * Payments from on-budget accounts to the off-budget `debtAccounts`, like a
- * mortgage or a credit card kept off budget, by category and `yyyy-MM`
+ * mortgage or a credit card kept off budget, by category, payee and `yyyy-MM`
  * month, net of money coming back; null without any. Spending leaves every
  * transfer with an off-budget account out as saving, but Runway counts what
  * goes to debts in its categories, as cash it would keep paying out.
@@ -114,9 +114,10 @@ export function debtPaymentSumsQuery(
       date: monthRange(firstMonth, lastMonth),
       'payee.transfer_acct': { $oneof: [...debtAccounts] },
     })
-    .groupBy(['category', { $month: '$date' }])
+    .groupBy(['category', 'payee', { $month: '$date' }])
     .select([
       'category',
+      'payee',
       { month: { $month: '$date' } },
       { amount: { $sum: '$amount' } },
     ]);

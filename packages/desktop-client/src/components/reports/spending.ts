@@ -13,8 +13,6 @@ export type SpendingItem = {
    * for a row that refunds outweighed
    */
   share: number;
-  /** Spent in each of the months, net of refunds */
-  history: number[];
 };
 
 export type SpendingGroup = SpendingItem & {
@@ -25,8 +23,6 @@ export type SpendingGroup = SpendingItem & {
 export type SpendingBreakdown = {
   /** All spending, net of refunds: Income split's spending */
   total: number;
-  /** All spending in each of the months, net of refunds */
-  history: number[];
   /** Largest first, so any that refunds outweighed come last */
   groups: SpendingGroup[];
 };
@@ -62,81 +58,65 @@ export function computeSpending({
   const payeeName = (id: string) =>
     id === NO_PAYEE_ID ? 'No payee' : (payeeNames.get(id) ?? 'Unknown payee');
 
-  const monthIndex = new Map(months.map((month, i) => [month, i]));
+  const counted = new Set(months);
   const byCategory: Totals = new Map();
   const byPayee: Totals = new Map();
   for (const { category, payee, month, amount } of lines) {
-    const i = monthIndex.get(month);
-    if (i == null) {
+    if (!counted.has(month)) {
       continue;
     }
-    add(byCategory, category, payee, i, amount, months.length);
-    add(byPayee, payee, category, i, amount, months.length);
+    add(byCategory, category, payee, amount);
+    add(byPayee, payee, category, amount);
   }
 
   return {
-    byCategory: breakdown(byCategory, categoryName, payeeName, months.length),
-    byPayee: breakdown(byPayee, payeeName, categoryName, months.length),
+    byCategory: breakdown(byCategory, categoryName, payeeName),
+    byPayee: breakdown(byPayee, payeeName, categoryName),
   };
 }
 
-/** Each month's spending by an outer id, then an inner one */
-type Totals = Map<string, Map<string, number[]>>;
+/** Spending by an outer id, then an inner one */
+type Totals = Map<string, Map<string, number>>;
 
-function add(
-  totals: Totals,
-  outer: string,
-  inner: string,
-  month: number,
-  amount: number,
-  monthCount: number,
-) {
+function add(totals: Totals, outer: string, inner: string, amount: number) {
   let children = totals.get(outer);
   if (!children) {
     children = new Map();
     totals.set(outer, children);
   }
-  const history = children.get(inner) ?? new Array<number>(monthCount).fill(0);
-  history[month] += amount;
-  children.set(inner, history);
+  children.set(inner, (children.get(inner) ?? 0) + amount);
 }
 
 function breakdown(
   totals: Totals,
   outerName: (id: string) => string,
   innerName: (id: string) => string,
-  monthCount: number,
 ): SpendingBreakdown {
   const groups = [...totals]
     .map(([id, children]) => {
       const childItems = [...children]
-        .map(([childId, history]) => ({
+        .map(([childId, amount]) => ({
           id: childId,
           name: innerName(childId),
-          amount: sumOf(history),
+          amount,
           share: 0,
-          history,
         }))
         .filter(child => child.amount !== 0);
       setShares(childItems);
-      const history = sumHistories([...children.values()], monthCount);
       return {
         id,
         name: outerName(id),
-        amount: sumOf(history),
+        amount: sumOf([...children.values()]),
         share: 0,
-        history,
         children: sortItems(childItems),
       };
     })
     .filter(group => group.amount !== 0);
   setShares(groups);
-  // From every row, even those that netted to nothing in the range
-  const history = sumHistories(
-    [...totals.values()].flatMap(children => [...children.values()]),
-    monthCount,
-  );
-  return { total: sumOf(history), history, groups: sortItems(groups) };
+  return {
+    total: sumOf(groups.map(group => group.amount)),
+    groups: sortItems(groups),
+  };
 }
 
 /**
@@ -148,13 +128,6 @@ function setShares(items: SpendingItem[]) {
   for (const item of items) {
     item.share = spent > 0 && item.amount > 0 ? item.amount / spent : 0;
   }
-}
-
-function sumHistories(histories: number[][], monthCount: number): number[] {
-  return histories.reduce(
-    (sum, history) => sum.map((amount, i) => amount + history[i]),
-    new Array<number>(monthCount).fill(0),
-  );
 }
 
 function sortItems<T extends SpendingItem>(items: T[]): T[] {

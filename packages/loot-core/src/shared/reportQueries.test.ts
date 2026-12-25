@@ -231,7 +231,7 @@ describe('paycheckSumsQuery', () => {
 });
 
 describe('debtPaymentSumsQuery', () => {
-  it('sums payments to debt accounts by category', () => {
+  it('sums payments to debt accounts by category and payee', () => {
     setUpBudget();
     db.insertTransaction({
       account: 'checking',
@@ -258,7 +258,14 @@ describe('debtPaymentSumsQuery', () => {
     expect(debtPaymentSumsQuery('2026-01', '2026-01', [])).toBeNull();
     expect(
       aqlQuery(debtPaymentSumsQuery('2026-01', '2026-01', ['mortgage'])!).data,
-    ).toEqual([{ category: 'rent', month: '2026-01', amount: -1500 }]);
+    ).toEqual([
+      {
+        category: 'rent',
+        payee: 'to-mortgage',
+        month: '2026-01',
+        amount: -1500,
+      },
+    ]);
   });
 });
 
