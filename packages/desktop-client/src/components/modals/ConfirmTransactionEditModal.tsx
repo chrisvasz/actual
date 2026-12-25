@@ -28,7 +28,7 @@ export function ConfirmTransactionEditModal({
       {({ state }) => (
         <>
           <ModalHeader
-            title="Reconciled Transaction"
+            title="Reconciled transaction"
             rightContent={<ModalCloseButton onPress={() => state.close()} />}
           />
           <View style={{ lineHeight: 1.5 }}>

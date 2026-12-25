@@ -181,7 +181,7 @@ export function Value({
           <Text style={valueStyle}>
             &nbsp;&nbsp;
             <Link variant="text" onClick={onExpand} style={valueStyle}>
-              {`${numHidden} more items...`}
+              {`${numHidden} more items…`}
             </Link>
             {!inline && <br />}
           </Text>

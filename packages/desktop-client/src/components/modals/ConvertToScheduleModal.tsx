@@ -29,7 +29,7 @@ export function ConvertToScheduleModal({
       {({ state }) => (
         <>
           <ModalHeader
-            title="Convert to Schedule"
+            title="Convert to schedule"
             rightContent={<ModalCloseButton onPress={() => state.close()} />}
           />
           <View style={{ lineHeight: 1.5 }}>
@@ -67,7 +67,7 @@ export function ConvertToScheduleModal({
               </Button>
               <InitialFocus>
                 <Button
-                  aria-label="Convert to Schedule"
+                  aria-label="Convert to schedule"
                   variant="primary"
                   style={{}}
                   onPress={() => {

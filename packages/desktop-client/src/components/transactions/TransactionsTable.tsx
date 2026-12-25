@@ -2635,7 +2635,7 @@ function TransactionError({
               onPress={onAddSplit}
               data-testid="add-split-button"
             >
-              Add Split
+              Add split
             </Button>
           </View>
         );

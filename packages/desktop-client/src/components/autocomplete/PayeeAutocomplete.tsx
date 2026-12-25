@@ -194,7 +194,7 @@ function PayeeList({
           })}
 
         {favoritePayees.length > 0 &&
-          renderPayeeItemGroupHeader({ title: 'Favorite Payees' })}
+          renderPayeeItemGroupHeader({ title: 'Favorite payees' })}
         {favoritePayees.map(item => (
           <Fragment key={item.id}>
             {renderPayeeItem({
@@ -219,7 +219,7 @@ function PayeeList({
         ))}
 
         {transferPayees.length > 0 &&
-          renderPayeeItemGroupHeader({ title: 'Transfer To/From' })}
+          renderPayeeItemGroupHeader({ title: 'Transfer to/from' })}
         {transferPayees.map(item => (
           <Fragment key={item.id}>
             {renderPayeeItem({

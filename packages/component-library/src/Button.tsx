@@ -18,6 +18,8 @@ const backgroundColor: {
   primaryDisabled: theme.buttonPrimaryDisabledBackground,
   bare: theme.buttonBareBackground,
   bareDisabled: theme.buttonBareDisabledBackground,
+  danger: theme.errorText,
+  dangerDisabled: theme.buttonPrimaryDisabledBackground,
   menu: theme.buttonMenuBackground,
   menuSelected: theme.buttonMenuSelectedBackground,
 };
@@ -29,11 +31,13 @@ const backgroundColorHover: Record<
   normal: theme.buttonNormalBackgroundHover,
   primary: theme.buttonPrimaryBackgroundHover,
   bare: theme.buttonBareBackgroundHover,
+  danger: theme.errorText,
   menu: theme.buttonMenuBackgroundHover,
   menuSelected: theme.buttonMenuSelectedBackgroundHover,
   normalDisabled: 'transparent',
   primaryDisabled: 'transparent',
   bareDisabled: 'transparent',
+  dangerDisabled: 'transparent',
   menuDisabled: 'transparent',
   menuSelectedDisabled: 'transparent',
 };
@@ -47,6 +51,8 @@ const borderColor: {
   normalDisabled: theme.buttonNormalDisabledBorder,
   primary: theme.buttonPrimaryBorder,
   primaryDisabled: theme.buttonPrimaryDisabledBorder,
+  danger: theme.errorText,
+  dangerDisabled: theme.buttonPrimaryDisabledBorder,
   menu: theme.buttonMenuBorder,
   menuSelected: theme.buttonMenuSelectedBorder,
 };
@@ -60,6 +66,8 @@ const textColor: {
   primaryDisabled: theme.buttonPrimaryDisabledText,
   bare: theme.buttonBareText,
   bareDisabled: theme.buttonBareDisabledText,
+  danger: theme.buttonPrimaryText,
+  dangerDisabled: theme.buttonPrimaryDisabledText,
   menu: theme.buttonMenuText,
   menuSelected: theme.buttonMenuSelectedText,
 };
@@ -70,6 +78,7 @@ const textColorHover: {
   normal: theme.buttonNormalTextHover,
   primary: theme.buttonPrimaryTextHover,
   bare: theme.buttonBareTextHover,
+  danger: theme.buttonPrimaryTextHover,
   menu: theme.buttonMenuTextHover,
   menuSelected: theme.buttonMenuSelectedTextHover,
 };
@@ -129,7 +138,13 @@ type ButtonProps = ComponentPropsWithoutRef<typeof ReactAriaButton> & {
   children?: ReactNode;
 };
 
-type ButtonVariant = 'normal' | 'primary' | 'bare' | 'menu' | 'menuSelected';
+type ButtonVariant =
+  | 'normal'
+  | 'primary'
+  | 'danger'
+  | 'bare'
+  | 'menu'
+  | 'menuSelected';
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   (props, ref) => {

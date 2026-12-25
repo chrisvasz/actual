@@ -187,7 +187,7 @@ export function EditFieldModal({
                   }))
                 }
               >
-                Use Regular Expressions
+                Use regular expressions
               </LabeledCheckbox>
               <Input
                 ref={noteInputRef}

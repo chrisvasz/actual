@@ -142,7 +142,7 @@ export function CurrencySettings() {
           }}
         >
           <View style={{ display: 'flex', flexDirection: 'row', gap: '1.5em' }}>
-            <Column title="Default Currency">
+            <Column title="Default currency">
               <Select
                 value={selectedCurrencyCode}
                 onChange={handleCurrencyChange}
@@ -153,7 +153,7 @@ export function CurrencySettings() {
             </Column>
 
             <Column
-              title="Symbol Position"
+              title="Symbol position"
               style={{
                 visibility: selectedCurrencyCode === '' ? 'hidden' : 'visible',
               }}

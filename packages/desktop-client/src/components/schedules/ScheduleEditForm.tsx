@@ -123,7 +123,7 @@ export function ScheduleEditForm({
       <View style={{ display: 'block', overflow: 'auto', padding: 10 }}>
         <SpaceBetween style={{ marginTop: 10 }}>
           <FormField style={{ flex: 1 }}>
-            <FormLabel title="Schedule Name" htmlFor="name-field" />
+            <FormLabel title="Schedule name" htmlFor="name-field" />
             <InitialFocus>
               <Input
                 id="name-field"

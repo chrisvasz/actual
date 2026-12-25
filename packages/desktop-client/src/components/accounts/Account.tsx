@@ -1192,13 +1192,13 @@ class AccountInternal extends PureComponent<
         return this.props.accountGroupView.name ?? 'Account group';
       }
       if (id === 'onbudget') {
-        return 'On Budget Accounts';
+        return 'On budget accounts';
       } else if (id === 'offbudget') {
-        return 'Off Budget Accounts';
+        return 'Off budget accounts';
       } else if (id === 'uncategorized') {
         return 'Uncategorized';
       } else if (!id) {
-        return 'All Accounts';
+        return 'All accounts';
       }
       return null;
     }

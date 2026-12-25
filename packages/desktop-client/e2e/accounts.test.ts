@@ -453,7 +453,7 @@ test.describe('Accounts', () => {
       accountPage = await navigation.goToAccountPage('On budget');
       await accountPage.waitFor();
 
-      await expect(accountPage.accountName).toHaveText('On Budget Accounts');
+      await expect(accountPage.accountName).toHaveText('On budget accounts');
 
       await accountPage.filterByNote('Test Acc Transfer');
 

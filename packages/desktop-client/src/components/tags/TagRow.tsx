@@ -1,19 +1,12 @@
 import React, { memo, useRef } from 'react';
 import type { KeyboardEvent } from 'react';
 
-import { SvgArrowThinRight } from '@actual-app/components/icons/v1';
-import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import * as monthUtils from '@actual-app/core/shared/months';
 import type { TagEntity } from '@actual-app/core/types/models';
 
-import {
-  Cell,
-  CellButton,
-  InputCell,
-  Row,
-  SelectCell,
-} from '#components/table';
+import { TransactionsCellButton } from '#components/common/TransactionsCellButton';
+import { Cell, InputCell, Row, SelectCell } from '#components/table';
 import { useContextMenu } from '#hooks/useContextMenu';
 import { useDateFormat } from '#hooks/useDateFormat';
 import { useNavigate } from '#hooks/useNavigate';
@@ -201,23 +194,10 @@ export const TagRow = memo(
         />
 
         <Cell width="auto" style={{ padding: '0 10px' }} plain>
-          <CellButton
-            style={{
-              borderRadius: 4,
-              padding: '3px 6px',
-              backgroundColor: theme.noticeBackground,
-              border: '1px solid ' + theme.noticeBackground,
-              color: theme.noticeTextDark,
-              fontSize: 12,
-              cursor: 'pointer',
-              opacity: tag.hidden ? 0.5 : undefined,
-              ':hover': { backgroundColor: theme.noticeBackgroundLight },
-            }}
+          <TransactionsCellButton
+            style={{ opacity: tag.hidden ? 0.5 : undefined }}
             onSelect={onShowActivity}
-          >
-            <Text style={{ paddingRight: 5 }}>View Transactions</Text>
-            <SvgArrowThinRight style={{ width: 8, height: 8 }} />
-          </CellButton>
+          />
         </Cell>
         <Cell
           name="last-used"

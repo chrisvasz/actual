@@ -104,7 +104,7 @@ export function CloseAccountModal({
       {({ state }) => (
         <>
           <ModalHeader
-            title="Close Account"
+            title="Close account"
             rightContent={<ModalCloseButton onPress={() => state.close()} />}
           />
           <View>
@@ -144,7 +144,7 @@ export function CloseAccountModal({
                       hiddenAccounts={[account.id]}
                       value={transferAccountId}
                       inputProps={{
-                        placeholder: 'Select account...',
+                        placeholder: 'Select account…',
                         autoFocus: true,
                       }}
                       onSelect={onSelectAccount}
@@ -169,7 +169,7 @@ export function CloseAccountModal({
                         categoryGroups={categoryGroups}
                         value={categoryId}
                         inputProps={{
-                          placeholder: 'Select category...',
+                          placeholder: 'Select category…',
                         }}
                         onSelect={onSelectCategory}
                       />
@@ -221,8 +221,11 @@ export function CloseAccountModal({
                 >
                   Cancel
                 </Button>
-                <Button type="submit" variant="primary" style={{}}>
-                  Close Account
+                <Button
+                  type="submit"
+                  variant={canDelete ? 'danger' : 'primary'}
+                >
+                  Close account
                 </Button>
               </View>
             </Form>

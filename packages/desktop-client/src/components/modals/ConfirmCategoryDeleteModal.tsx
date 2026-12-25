@@ -65,7 +65,7 @@ export function ConfirmCategoryDeleteModal({
       {({ state }) => (
         <>
           <ModalHeader
-            title="Confirm Delete"
+            title="Confirm delete"
             rightContent={<ModalCloseButton onPress={() => state.close()} />}
           />
           <View style={{ lineHeight: 1.5 }}>
@@ -118,7 +118,7 @@ export function ConfirmCategoryDeleteModal({
                   value={transferCategory}
                   focused
                   inputProps={{
-                    placeholder: 'Select category...',
+                    placeholder: 'Select category…',
                   }}
                   onSelect={category => setTransferCategory(category)}
                   showHiddenCategories
@@ -126,7 +126,7 @@ export function ConfirmCategoryDeleteModal({
               </View>
 
               <Button
-                variant="primary"
+                variant="danger"
                 onPress={() => {
                   if (!transferCategory) {
                     setError('required-transfer');

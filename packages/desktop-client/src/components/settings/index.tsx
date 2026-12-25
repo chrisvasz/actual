@@ -88,7 +88,7 @@ function About() {
             to="https://actualbudget.org/docs/releases"
             linkColor="purple"
           >
-            Release Notes
+            Release notes
           </Link>
           {isNewsFeedEnabled && (
             <>

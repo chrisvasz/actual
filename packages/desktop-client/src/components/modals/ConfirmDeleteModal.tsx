@@ -21,7 +21,7 @@ export function ConfirmDeleteModal({
       {({ state }) => (
         <>
           <ModalHeader
-            title="Confirm Delete"
+            title="Confirm delete"
             rightContent={<ModalCloseButton onPress={() => state.close()} />}
           />
           <View style={{ lineHeight: 1.5 }}>
@@ -42,7 +42,7 @@ export function ConfirmDeleteModal({
               </Button>
               <InitialFocus>
                 <Button
-                  variant="primary"
+                  variant="danger"
 
                   onPress={() => {
                     onConfirm();
