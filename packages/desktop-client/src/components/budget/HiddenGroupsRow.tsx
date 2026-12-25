@@ -30,7 +30,7 @@ export function HiddenGroupsRow({ count }: HiddenGroupsRowProps) {
           gap: 5,
           height: 26,
           paddingLeft: 13,
-          color: theme.pageTextSubdued,
+          color: theme.pageTextLight,
           fontSize: 12,
           backgroundColor: theme.budgetCurrentMonth,
         }}

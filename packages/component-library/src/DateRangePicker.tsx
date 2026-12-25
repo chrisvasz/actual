@@ -64,7 +64,7 @@ const sectionTitleStyle = {
   marginBottom: 8,
   fontSize: 12,
   textTransform: 'uppercase',
-  color: theme.pageTextSubdued,
+  color: theme.pageTextLight,
 } satisfies CSSProperties;
 
 export function DateRangePicker({

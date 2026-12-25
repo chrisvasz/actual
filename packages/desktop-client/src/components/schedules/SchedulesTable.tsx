@@ -98,7 +98,7 @@ export function ScheduleAmountCell({
         <View
           style={{
             textAlign: 'left',
-            color: theme.pageTextSubdued,
+            color: theme.pageTextLight,
             lineHeight: '1em',
             marginRight: 10,
           }}
@@ -111,7 +111,7 @@ export function ScheduleAmountCell({
         <View
           style={{
             textAlign: 'left',
-            color: theme.pageTextSubdued,
+            color: theme.pageTextLight,
             lineHeight: '1em',
             marginRight: 10,
           }}

@@ -54,6 +54,32 @@ test.describe('Reports', () => {
     await expect(page.getByTestId('expenses-chart')).toBeVisible();
   });
 
+  test('breaks a month of the runway chart down to its transactions', async () => {
+    const report = page.getByTestId('expenses-report');
+    const month = report
+      .getByRole('group', { name: 'Months' })
+      .getByRole('button')
+      .first();
+    await month.click();
+
+    const breakdown = report.getByTestId('month-breakdown');
+    await expect(breakdown).toBeVisible();
+    await breakdown.locator('button[aria-expanded="false"]').first().click();
+    await expect(breakdown.locator('button[aria-expanded="true"]')).toHaveCount(
+      1,
+    );
+
+    await month.click();
+    await expect(breakdown).toHaveCount(0);
+
+    await month.click();
+    await breakdown
+      .getByRole('button', { name: /^Show .* transactions for / })
+      .first()
+      .click();
+    await expect(page).toHaveURL(/\/accounts$/);
+  });
+
   test('splits income into giving, spending and saving', async () => {
     const report = page.getByTestId('income-split-report');
     await expect(report).toBeVisible();

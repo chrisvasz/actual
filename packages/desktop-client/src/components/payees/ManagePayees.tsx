@@ -26,7 +26,11 @@ import { useDispatch } from '#redux';
 
 import { PayeeMenu } from './PayeeMenu';
 import { PayeeTable } from './PayeeTable';
-import { LAST_USED_WIDTH } from './PayeeTableRow';
+import {
+  LAST_USED_WIDTH,
+  RULES_WIDTH,
+  TRANSACTIONS_WIDTH,
+} from './PayeeTableRow';
 import { DEFAULT_PAYEE_SORT, nextPayeeSort, sortPayees } from './sortPayees';
 import type { PayeeSort } from './sortPayees';
 
@@ -57,6 +61,7 @@ function PayeeTableHeader({ sort, onSort }: PayeeTableHeaderProps) {
           direction={sort.field === 'name' ? sort.direction : null}
           onPress={() => onSort('name')}
         />
+        <Cell width={RULES_WIDTH + TRANSACTIONS_WIDTH} plain />
         <SortHeaderCell
           label="Last used"
           width={LAST_USED_WIDTH}
@@ -82,14 +87,17 @@ function SortHeaderCell({
   onPress,
 }: SortHeaderCellProps) {
   return (
-    <Cell width={width} plain style={{ padding: '0 5px' }}>
+    <Cell width={width} plain style={{ flexDirection: 'row' }}>
       <Button
         variant="bare"
         aria-label={`Sort by ${label.toLowerCase()}`}
         style={{
+          flex: 1,
+          alignSelf: 'stretch',
+          borderRadius: 0,
           color: theme.tableHeaderText,
           fontWeight: 300,
-          padding: 0,
+          padding: '0 5px',
           justifyContent: 'flex-start',
         }}
         onPress={onPress}
@@ -321,7 +329,7 @@ export const ManagePayees = ({
             <View
               style={{
                 textAlign: 'center',
-                color: theme.pageTextSubdued,
+                color: theme.pageTextLight,
                 fontStyle: 'italic',
                 fontSize: 13,
                 marginTop: 5,

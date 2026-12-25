@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react';
-import type { PointerEvent } from 'react';
+import type { KeyboardEvent } from 'react';
 
 import { styles } from '@actual-app/components/styles';
 import { Text } from '@actual-app/components/text';
@@ -7,6 +7,7 @@ import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import * as monthUtils from '@actual-app/core/shared/months';
 import { integerToAmount } from '@actual-app/core/shared/util';
+import { css } from '@emotion/css';
 
 import { FinancialText } from '#components/FinancialText';
 import { useFormat } from '#hooks/useFormat';
@@ -37,6 +38,9 @@ type ExpensesChartProps = {
   colors: ReadonlyMap<string, string>;
   /** The legend item being pointed at, if any */
   focusedId: string | null;
+  /** The month picked to break down, if any */
+  selectedMonth: string | null;
+  onSelectMonth: (month: string | null) => void;
 };
 
 /**
@@ -44,13 +48,16 @@ type ExpensesChartProps = {
  * the average across those months as a dashed line. The current month so far
  * shows faded at the end. Pointing at a group in the legend leaves only its
  * bars and draws its own average; hovering a month breaks it down by group,
- * or by category while a group is pointed at.
+ * or by category while a group is pointed at. Clicking a month picks it, and
+ * clicking it again lets it go.
  */
 export function ExpensesChart({
   data,
   groups,
   colors,
   focusedId,
+  selectedMonth,
+  onSelectMonth,
 }: ExpensesChartProps) {
   const format = useFormat();
   const formatAmount = (value: number) => format(value, 'financial');
@@ -93,12 +100,22 @@ export function ExpensesChart({
     MARGIN.top + ((yMax - value) / (yMax - yMin || 1)) * plotHeight;
   const lastIndex = columns.length - 1;
 
-  function onPointerMove(event: PointerEvent<SVGRectElement>) {
-    const rect = event.currentTarget.getBoundingClientRect();
-    const ratio = (event.clientX - rect.left) / (rect.width || 1);
-    setHoverIndex(
-      Math.min(lastIndex, Math.max(0, Math.floor(ratio * columns.length))),
-    );
+  const selectedIndex = selectedMonth ? columns.indexOf(selectedMonth) : -1;
+  // One month at a time is in the tab order; the arrow keys reach the rest
+  const tabIndex = selectedIndex >= 0 ? selectedIndex : lastIndex;
+
+  function onKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    if (event.key === 'Escape') {
+      onSelectMonth(null);
+      return;
+    }
+    const step =
+      event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
+    const next = event.currentTarget.parentElement?.children[index + step];
+    if (step !== 0 && next instanceof HTMLElement) {
+      event.preventDefault();
+      next.focus();
+    }
   }
 
   /** A row's spending and budget in the hovered month, and its average */
@@ -154,18 +171,21 @@ export function ExpensesChart({
           aria-label={`Spending by month and category group, averaging ${formatAmount(total.average)} a month`}
           style={{ display: 'block', overflow: 'visible' }}
         >
-          {/* Under the grid lines, so they stay visible across it */}
-          {hoverIndex != null && (
-            <rect
-              x={x(hoverIndex) - slotWidth / 2}
-              y={MARGIN.top}
-              width={slotWidth}
-              height={plotHeight}
-              fill={theme.tableHeaderText}
-              fillOpacity={0.12}
-              pointerEvents="none"
-            />
-          )}
+          {/* Under the grid lines, so they stay visible across them */}
+          {[...new Set([selectedIndex, hoverIndex ?? -1])]
+            .filter(index => index >= 0)
+            .map(index => (
+              <rect
+                key={index}
+                x={x(index) - slotWidth / 2}
+                y={MARGIN.top}
+                width={slotWidth}
+                height={plotHeight}
+                fill={theme.tableHeaderText}
+                fillOpacity={index === selectedIndex ? 0.2 : 0.12}
+                pointerEvents="none"
+              />
+            ))}
 
           {ticks.map(tick => (
             <g key={tick}>
@@ -248,22 +268,50 @@ export function ExpensesChart({
               y={HEIGHT - 8}
               textAnchor="middle"
               fontSize={11}
-              fill={theme.pageTextLight}
+              fontWeight={index === selectedIndex ? 600 : undefined}
+              fill={
+                index === selectedIndex ? theme.pageText : theme.pageTextLight
+              }
             >
               {label}
             </text>
           ))}
-
-          <rect
-            x={MARGIN.left}
-            y={MARGIN.top}
-            width={plotWidth}
-            height={plotHeight}
-            fill="transparent"
-            onPointerMove={onPointerMove}
-            onPointerLeave={() => setHoverIndex(null)}
-          />
         </svg>
+      )}
+
+      {width > 0 && (
+        <div
+          role="group"
+          aria-label="Months"
+          onPointerLeave={() => setHoverIndex(null)}
+          style={{
+            position: 'absolute',
+            top: MARGIN.top,
+            left: MARGIN.left,
+            width: plotWidth,
+            // Down over the month's label
+            height: HEIGHT - MARGIN.top,
+            display: 'flex',
+          }}
+        >
+          {columns.map((month, i) => (
+            <button
+              key={month}
+              type="button"
+              aria-pressed={i === selectedIndex}
+              aria-label={`${monthUtils.format(month, 'MMMM yyyy')}, ${formatAmount(spentIn(total, i))} spent`}
+              tabIndex={i === tabIndex ? 0 : -1}
+              className={monthButtonClass}
+              onPointerEnter={() => setHoverIndex(i)}
+              onClick={event => {
+                // Safari doesn't focus a clicked button, and Escape needs it
+                event.currentTarget.focus();
+                onSelectMonth(i === selectedIndex ? null : month);
+              }}
+              onKeyDown={event => onKeyDown(event, i)}
+            />
+          ))}
+        </div>
       )}
 
       {hoverIndex != null && (
@@ -359,11 +407,30 @@ export function ExpensesChart({
               Not in the average until the month is over
             </Text>
           )}
+          {hoverIndex !== selectedIndex && (
+            <Text style={{ color: theme.pageTextLight }}>
+              Click to see where it went
+            </Text>
+          )}
         </View>
       )}
     </View>
   );
 }
+
+const monthButtonClass = css({
+  flex: 1,
+  minWidth: 0,
+  padding: 0,
+  border: 0,
+  borderRadius: 4,
+  background: 'none',
+  cursor: 'pointer',
+  outline: 'none',
+  '&:focus-visible': {
+    boxShadow: `inset 0 0 0 2px ${theme.formInputBorderSelected}`,
+  },
+});
 
 type Band = {
   key: string;

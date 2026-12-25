@@ -12,6 +12,7 @@ import { useCategories } from '#hooks/useCategories';
 import { useFormat } from '#hooks/useFormat';
 import { useLiveQuery } from '#hooks/useLiveQuery';
 import { useLocalPref } from '#hooks/useLocalPref';
+import { usePayees } from '#hooks/usePayees';
 import { useSidebarOrderedAccounts } from '#hooks/useSidebarOrderedAccounts';
 
 import { ChartLegend } from './ChartLegend';
@@ -21,10 +22,11 @@ import {
   computeRunway,
   countedMonths,
   previousMonths,
-  UNCATEGORIZED_ID,
 } from './expenses';
-import type { MonthlyBudget, MonthlyCategorySum } from './expenses';
+import type { MonthlyBudget } from './expenses';
 import { ExpensesChart } from './ExpensesChart';
+import { computeMonthBreakdown } from './monthBreakdown';
+import { MonthBreakdownPanel } from './MonthBreakdownPanel';
 import { PercentChange } from './PercentChange';
 import { ReportField } from './ReportField';
 import { ReportLink } from './ReportLink';
@@ -35,8 +37,15 @@ import {
 } from './reportRange';
 import { ReportRangePicker } from './ReportRangePicker';
 import { ReportStat } from './ReportStat';
-import { PAYCHECK_ID, toMonthlyCategorySums } from './spendingFlows';
-import { useSpendingFlows } from './useSpendingFlows';
+import {
+  NO_PAYEE_ID,
+  PAYCHECK_ID,
+  toMonthlyCategorySums,
+  UNCATEGORIZED_ID,
+} from './spendingFlows';
+import type { FlowLine, FlowSum } from './spendingFlows';
+import { runwayLink } from './spendingLinks';
+import { useSpendingFlows, useSpendingSettings } from './useSpendingFlows';
 
 const GROUP_COLORS = [
   theme.chartQual1,
@@ -67,6 +76,7 @@ type ExpensesReportProps = {
  * budget's categories, giving and payments to off-budget debts included,
  * but not taxes or saving. The cash is the on-budget balance plus
  * any off-budget accounts picked to count toward it, like an emergency fund.
+ * Picking a month in the chart breaks its spending down below it.
  */
 export function ExpensesReport({
   earliestMonth,
@@ -75,7 +85,10 @@ export function ExpensesReport({
   const format = useFormat();
   const accounts = useSidebarOrderedAccounts();
   const { grouped: categoryGroups } = useCategories();
+  const payees = usePayees();
+  const { taxPayees } = useSpendingSettings();
   const [focusedId, setFocusedId] = useState<string | null>(null);
+  const [pickedMonth, setPickedMonth] = useState<string | null>(null);
   const [storedExcluded, setExcluded] = useLocalPref(
     'reports.expenses.excludedGroups',
   );
@@ -152,20 +165,31 @@ export function ExpensesReport({
     )
     .map(account => account.id)
     .sort();
-  const { data: debtPayments } = useLiveQuery<MonthlyCategorySum>(
+  const { data: debtPayments } = useLiveQuery<FlowSum>(
     () => debtPaymentSumsQuery(firstMonth, lastMonth, debtAccounts),
     [firstMonth, lastMonth, debtAccounts.join()],
   );
   // Money going out through the budget's categories: spending and giving,
   // and payments to off-budget debts in their categories. Taxes, paycheck
   // deductions and saving aren't cash the budget would keep paying out.
-  const sums = [
-    ...toMonthlyCategorySums([
-      ...flows.spending.filter(line => line.category !== PAYCHECK_ID),
-      ...flows.giving,
-    ]),
-    ...(debtPayments ?? []),
+  const incomeCategories = new Set(
+    categoryGroups
+      .filter(group => group.is_income)
+      .flatMap(group => (group.categories ?? []).map(c => c.id)),
+  );
+  const lines: FlowLine[] = [
+    ...flows.spending.filter(line => line.category !== PAYCHECK_ID),
+    ...flows.giving,
+    ...(debtPayments ?? [])
+      .filter(sum => !sum.category || !incomeCategories.has(sum.category))
+      .map(({ category, payee, month, amount }) => ({
+        category: category ?? UNCATEGORIZED_ID,
+        payee: payee ?? NO_PAYEE_ID,
+        month,
+        amount: -amount,
+      })),
   ];
+  const sums = toMonthlyCategorySums(lines);
 
   const inputs = {
     sums,
@@ -229,6 +253,31 @@ export function ExpensesReport({
     group => !excluded.has(group.id),
   ).length;
   const hasMonths = months.length > 0;
+
+  // The picked month, while the chart still shows it
+  const columns = partialMonth ? [...months, partialMonth] : months;
+  const selectedIndex = pickedMonth ? columns.indexOf(pickedMonth) : -1;
+  const selectedMonth = columns[selectedIndex] ?? null;
+  const debtIds = new Set(debtAccounts);
+  const offBudgetIds = new Set(
+    accounts.filter(account => account.offbudget).map(account => account.id),
+  );
+  const debtPayees = new Set(
+    payees
+      .filter(payee => payee.transfer_acct && debtIds.has(payee.transfer_acct))
+      .map(payee => payee.id),
+  );
+  const notCountedPayees = [
+    ...taxPayees,
+    ...payees
+      .filter(
+        payee =>
+          payee.transfer_acct &&
+          offBudgetIds.has(payee.transfer_acct) &&
+          !debtIds.has(payee.transfer_acct),
+      )
+      .map(payee => payee.id),
+  ];
 
   function toggle(values: ReadonlySet<string>, id: string) {
     const next = new Set(values);
@@ -447,6 +496,36 @@ export function ExpensesReport({
           groups={countedGroups}
           colors={colors}
           focusedId={focusedId}
+          selectedMonth={selectedMonth}
+          onSelectMonth={setPickedMonth}
+        />
+      )}
+
+      {selectedMonth && (
+        <MonthBreakdownPanel
+          month={selectedMonth}
+          isPartial={selectedMonth === partialMonth}
+          hasAverage={hasMonths}
+          rows={computeMonthBreakdown({
+            data,
+            lines,
+            month: selectedMonth,
+            payeeNames: new Map(payees.map(payee => [payee.id, payee.name])),
+          })}
+          total={{
+            spent: data.total.history[selectedIndex] ?? data.total.monthToDate,
+            average: data.total.average,
+          }}
+          colors={colors}
+          onClose={() => setPickedMonth(null)}
+          linkOf={target =>
+            runwayLink({
+              target,
+              month: selectedMonth,
+              notCountedPayees,
+              debtPayees,
+            })
+          }
         />
       )}
     </View>

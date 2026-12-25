@@ -68,7 +68,7 @@ const calendarStyles: CSSProperties = {
     tableLayout: 'fixed',
   },
   '& .react-aria-CalendarHeaderCell': {
-    color: theme.pageTextSubdued,
+    color: theme.pageTextLight,
     fontSize: 10,
     fontWeight: 'bold',
     textAlign: 'center',

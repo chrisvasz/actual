@@ -138,7 +138,7 @@ function balanceColor(value: number) {
     ? theme.numberNegative
     : value > 0
       ? theme.numberPositive
-      : theme.pageTextSubdued;
+      : theme.pageTextDisabled;
 }
 
 type BalanceStatProps = {
