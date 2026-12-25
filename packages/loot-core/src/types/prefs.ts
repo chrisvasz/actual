@@ -125,30 +125,12 @@ export type LocalPrefs = Partial<{
 /** A panel under an account's name and balances */
 export type AccountPanel = 'loanPayoff' | 'contributions' | 'projection';
 
-export type Theme = 'light' | 'dark' | 'auto' | 'midnight' | string;
-export type DarkTheme = 'dark' | 'midnight';
-
 // GlobalPrefs are the parsed global-store.json values
 export type GlobalPrefs = Partial<{
   floatingSidebar: boolean;
   maxMonths: number;
   keyId?: string;
-  theme: Theme;
-  preferredDarkTheme: DarkTheme;
   plugins: boolean;
-  pluginThemes: Record<
-    string,
-    {
-      id: string;
-      displayName: string;
-      description?: string;
-      baseTheme?: 'light' | 'dark' | 'midnight';
-      colors: Record<string, string>;
-    }
-  >; // Complete plugin theme metadata
-  installedCustomLightTheme?: string; // JSON of InstalledTheme for light custom theme (also used as single custom theme in non-auto mode)
-  installedCustomDarkTheme?: string; // JSON of InstalledTheme for auto-mode dark custom theme
-  customCssOverride?: string; // User-pasted CSS override applied on top of any theme. Empty string or undefined means no override.
   notifyWhenUpdateIsAvailable: boolean;
   lastSeenNewsDate: string; // YYYY-MM-DD of the newest news entry the user has seen on this device
   showNewsFeed: boolean; // Whether in-app notifications (bell, Notifications page, release toast) are shown.
@@ -167,13 +149,7 @@ export type GlobalPrefsJson = Partial<{
   'floating-sidebar'?: string; // "true" or "false"
   'max-months'?: string; // e.g. "2" or "3"
   'encrypt-key'?: string;
-  theme?: GlobalPrefs['theme'];
-  'preferred-dark-theme'?: GlobalPrefs['preferredDarkTheme'];
-  'installed-custom-theme'?: GlobalPrefs['installedCustomLightTheme'];
-  'installed-custom-dark-theme'?: GlobalPrefs['installedCustomDarkTheme'];
-  'custom-css-override'?: GlobalPrefs['customCssOverride'];
   plugins?: string; // "true" or "false"
-  'plugin-theme'?: string; // JSON string of complete plugin theme (current selected plugin theme)
   notifyWhenUpdateIsAvailable?: GlobalPrefs['notifyWhenUpdateIsAvailable'];
   lastSeenNewsDate?: GlobalPrefs['lastSeenNewsDate'];
   showNewsFeed?: GlobalPrefs['showNewsFeed'];

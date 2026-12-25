@@ -31,7 +31,6 @@ import { HelpSettings } from './Help';
 import { RepairTransactions } from './RepairTransactions';
 import { ResetSync } from './Reset';
 import { ServerSettings } from './Server';
-import { ThemeSettings } from './Themes';
 import { AdvancedToggle, Setting } from './UI';
 
 function About() {
@@ -215,7 +214,6 @@ export function Settings() {
         <ServerSettings />
         <BackupSettings />
         <HelpSettings />
-        <ThemeSettings />
         <FormatSettings />
         {isCurrencyExperimentalEnabled && <CurrencySettings />}
         <EncryptionSettings />

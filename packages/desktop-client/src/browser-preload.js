@@ -208,8 +208,4 @@ global.Actual = {
     }
     return channel;
   },
-
-  setTheme: theme => {
-    window.__actionsForMenu.saveGlobalPrefs({ prefs: { theme } });
-  },
 };

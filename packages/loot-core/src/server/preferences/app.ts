@@ -85,30 +85,6 @@ async function saveGlobalPrefs(prefs: GlobalPrefs) {
   if (prefs.floatingSidebar !== undefined) {
     await asyncStorage.setItem('floating-sidebar', '' + prefs.floatingSidebar);
   }
-  if (prefs.theme !== undefined) {
-    await asyncStorage.setItem('theme', prefs.theme);
-  }
-  if (prefs.preferredDarkTheme !== undefined) {
-    await asyncStorage.setItem(
-      'preferred-dark-theme',
-      prefs.preferredDarkTheme,
-    );
-  }
-  if (prefs.installedCustomLightTheme !== undefined) {
-    await asyncStorage.setItem(
-      'installed-custom-theme',
-      prefs.installedCustomLightTheme,
-    );
-  }
-  if (prefs.installedCustomDarkTheme !== undefined) {
-    await asyncStorage.setItem(
-      'installed-custom-dark-theme',
-      prefs.installedCustomDarkTheme,
-    );
-  }
-  if (prefs.customCssOverride !== undefined) {
-    await asyncStorage.setItem('custom-css-override', prefs.customCssOverride);
-  }
   if (prefs.notifyWhenUpdateIsAvailable !== undefined) {
     await asyncStorage.setItem(
       'notifyWhenUpdateIsAvailable',
@@ -129,11 +105,6 @@ async function loadGlobalPrefs(): Promise<GlobalPrefs> {
     'floating-sidebar': floatingSidebar,
     'max-months': maxMonths,
     'encrypt-key': encryptKey,
-    theme,
-    'preferred-dark-theme': preferredDarkTheme,
-    'installed-custom-theme': installedCustomLightTheme,
-    'installed-custom-dark-theme': installedCustomDarkTheme,
-    'custom-css-override': customCssOverride,
     notifyWhenUpdateIsAvailable,
     lastSeenNewsDate,
     showNewsFeed,
@@ -141,11 +112,6 @@ async function loadGlobalPrefs(): Promise<GlobalPrefs> {
     'floating-sidebar',
     'max-months',
     'encrypt-key',
-    'theme',
-    'preferred-dark-theme',
-    'installed-custom-theme',
-    'installed-custom-dark-theme',
-    'custom-css-override',
     'notifyWhenUpdateIsAvailable',
     'lastSeenNewsDate',
     'showNewsFeed',
@@ -154,20 +120,6 @@ async function loadGlobalPrefs(): Promise<GlobalPrefs> {
     floatingSidebar: floatingSidebar === 'true',
     maxMonths: stringToInteger(maxMonths || '') || 1,
     keyId: encryptKey && JSON.parse(encryptKey).id,
-    theme:
-      theme === 'light' ||
-      theme === 'dark' ||
-      theme === 'auto' ||
-      theme === 'midnight'
-        ? theme
-        : 'auto',
-    preferredDarkTheme:
-      preferredDarkTheme === 'dark' || preferredDarkTheme === 'midnight'
-        ? preferredDarkTheme
-        : 'dark',
-    installedCustomLightTheme: installedCustomLightTheme || undefined,
-    installedCustomDarkTheme: installedCustomDarkTheme || undefined,
-    customCssOverride: customCssOverride || undefined,
     notifyWhenUpdateIsAvailable:
       notifyWhenUpdateIsAvailable === undefined
         ? true

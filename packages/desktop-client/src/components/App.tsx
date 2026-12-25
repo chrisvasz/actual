@@ -20,12 +20,7 @@ import { useOnVisible } from '#hooks/useOnVisible';
 import { addNotification } from '#notifications/notificationsSlice';
 import { loadGlobalPrefs } from '#prefs/prefsSlice';
 import { useDispatch, useSelector, useStore } from '#redux';
-import {
-  CustomThemeStyle,
-  hasHiddenScrollbars,
-  ThemeStyle,
-  useTheme,
-} from '#style';
+import { hasHiddenScrollbars, ThemeStyle } from '#style';
 import { signOut } from '#users/usersSlice';
 import { ExposeNavigate } from '#util/router-tools';
 
@@ -180,8 +175,6 @@ export function App() {
     return () => window.removeEventListener('focus', checkScrollbars);
   }, [hiddenScrollbars]);
 
-  const [theme] = useTheme();
-
   return (
     <AppRouter>
       <ExposeNavigate />
@@ -190,7 +183,6 @@ export function App() {
           <SidebarProvider>
             <BudgetMonthCountProvider>
               <View
-                data-theme={theme}
                 style={{
                   height: '100%',
                   display: 'flex',
@@ -212,7 +204,6 @@ export function App() {
                     <AppInner />
                   </ErrorBoundary>
                   <ThemeStyle />
-                  <CustomThemeStyle />
                   <ErrorBoundary FallbackComponent={FatalError}>
                     <Modals />
                   </ErrorBoundary>

@@ -1,16 +1,12 @@
 import { useCallback } from 'react';
 
 import { theme as themeStyle } from '@actual-app/components/theme';
-import type { Theme } from '@actual-app/core/types/prefs';
 import { css } from '@emotion/css';
-
-import { useTheme } from '#style';
 
 import { useTags } from './useTags';
 
 export function useTagCSS(opts?: { ellipsis?: boolean }) {
   const tags = useTags();
-  const [theme] = useTheme();
 
   return useCallback(
     (
@@ -19,7 +15,6 @@ export function useTagCSS(opts?: { ellipsis?: boolean }) {
     ) => {
       const tagObj = tags.find(t => t.tag === tag);
       const [color, backgroundColor, backgroundColorHovered] = getTagCSSColors(
-        theme,
         // fallback strategy: options color > tag color > default color > theme color (undefined)
         options.color ?? tagObj?.color,
       );
@@ -50,11 +45,11 @@ export function useTagCSS(opts?: { ellipsis?: boolean }) {
         },
       });
     },
-    [theme, tags, opts],
+    [tags, opts],
   );
 }
 
-function getTagCSSColors(theme: Theme, color?: string | null) {
+function getTagCSSColors(color?: string | null) {
   if (!color) {
     return [
       themeStyle.noteTagText,
