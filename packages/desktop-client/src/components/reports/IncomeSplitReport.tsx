@@ -199,7 +199,7 @@ export function IncomeSplitReport({ earliestMonth }: IncomeSplitReportProps) {
             <ChecklistPicker
               id="split-giving"
               summary={summary(expenseGroups, givingGroups, 'groups')}
-              description="Groups you give through, like charities or church. Giving isn't spending on any report."
+              description="Groups you give through, like charities or church. This report shows giving apart from spending."
               items={expenseGroups}
               checked={givingGroups}
               onToggle={id => setGiving(toggle(givingGroups, id))}

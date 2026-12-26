@@ -21,7 +21,7 @@ export type SpendingLink = {
  * - Spending never counts a transfer, nor money paid to `taxPayees`.
  * - Uncategorized spending is money going out only.
  * - A payee's spending leaves out `notCounted`, the categories that aren't
- *   spending here: income, giving, and those left out of the report.
+ *   spending here: income, and those left out of the report.
  */
 export function spendingLink({
   category,

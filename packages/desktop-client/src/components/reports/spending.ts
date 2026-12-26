@@ -21,7 +21,7 @@ export type SpendingGroup = SpendingItem & {
 };
 
 export type SpendingBreakdown = {
-  /** All spending, net of refunds: Income split's spending */
+  /** All spending, net of refunds */
   total: number;
   /** Largest first, so any that refunds outweighed come last */
   groups: SpendingGroup[];
@@ -34,8 +34,8 @@ export type SpendingData = {
 
 /**
  * Spending over `months` by category with each category's payees, and by
- * payee with each payee's categories. `lines` are the shared flows'
- * spending, so the total is the same on every report.
+ * payee with each payee's categories. `lines` are the shared flows' lines
+ * that count as spending here.
  */
 export function computeSpending({
   months,

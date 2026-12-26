@@ -21,9 +21,10 @@ import type {
 type PickerItem = { id: string; name: string };
 
 /**
- * What the spending reports leave out of spending, set on Income split: the
- * payees taxes are paid to, the groups giving goes through, and the
- * off-budget accounts that record whole paychecks.
+ * What Income split tells apart from spending, set there: the payees taxes
+ * are paid to, the groups giving goes through, and the off-budget accounts
+ * that record whole paychecks. The other reports read them too, but count
+ * giving as spending.
  */
 export function useSpendingSettings() {
   const accounts = useSidebarOrderedAccounts();
