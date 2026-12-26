@@ -62,13 +62,13 @@ type SpendingReportProps = {
  * What the spending was made of over a range of months, by category with
  * each category's payees, or by payee with each payee's categories: a ring
  * of the largest beside a table of all of them. Spending is counted as on
- * every report, but on budget only: without paycheck deductions, and
- * without the categories and groups left out here.
+ * Income split, but with giving, and on budget only: without paycheck
+ * deductions, and without the categories and groups left out here.
  */
 export function SpendingReport({ earliestMonth }: SpendingReportProps) {
   const payees = usePayees();
   const { grouped: categoryGroups } = useCategories();
-  const { givingGroups, taxPayees } = useSpendingSettings();
+  const { taxPayees } = useSpendingSettings();
   const [storedExcluded, setExcluded] = useLocalPref(
     'reports.spending.excluded',
   );
@@ -79,9 +79,7 @@ export function SpendingReport({ earliestMonth }: SpendingReportProps) {
   );
   const excludedIds = excludedCategories(categoryGroups, excluded);
   // Groups that count as spending, each followed by its categories
-  const spendingGroups = categoryGroups.filter(
-    group => !group.is_income && !givingGroups.has(group.id),
-  );
+  const spendingGroups = categoryGroups.filter(group => !group.is_income);
   const excludeItems = spendingGroups.flatMap(group => [
     { id: group.id, name: group.name, indent: false },
     ...(group.categories ?? []).map(category => ({
@@ -110,15 +108,16 @@ export function SpendingReport({ earliestMonth }: SpendingReportProps) {
   const lastMonth = months[months.length - 1] ?? lastComplete;
 
   const flows = useSpendingFlows(firstMonth, lastMonth);
-  // On-budget spending only: paycheck deductions happen off budget
-  const lines = flows.spending.filter(
+  // On-budget spending only, giving included: paycheck deductions happen off
+  // budget
+  const lines = [...flows.spending, ...flows.giving].filter(
     line => line.category !== PAYCHECK_ID && !excludedIds.has(line.category),
   );
 
   // What a payee's spending leaves out: the categories that aren't spending
   const notCounted = [
     ...categoryGroups
-      .filter(group => group.is_income || givingGroups.has(group.id))
+      .filter(group => group.is_income)
       .flatMap(group => (group.categories ?? []).map(category => category.id)),
     ...excludedIds,
   ];

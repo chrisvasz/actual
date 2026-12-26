@@ -99,6 +99,23 @@ test.describe('Reports', () => {
     ).toHaveCount(0);
   });
 
+  test('counts giving as budget spending', async () => {
+    const split = page.getByTestId('income-split-report');
+    const splitSpending = split.getByTestId('split-spending-amount');
+    const spentBefore = await splitSpending.innerText();
+    const total = page
+      .getByTestId('spending-report')
+      .getByTestId('spending-total');
+    await expect(total).toContainText(spentBefore);
+
+    await page.locator('#split-giving').click();
+    await page.getByRole('dialog').getByRole('checkbox').first().click();
+    await page.keyboard.press('Escape');
+
+    await expect(splitSpending).not.toHaveText(spentBefore);
+    await expect(total).toContainText(spentBefore);
+  });
+
   test('shows picked tax payees with a way to remove each', async () => {
     await page.locator('#split-taxes').click();
     const dialog = page.getByRole('dialog');

@@ -109,7 +109,7 @@ export type LocalPrefs = Partial<{
   'reports.spending.excluded': string[];
   /** The months the income split report covers, like `reports.range` */
   'reports.split.range': { preset: string } | { start: string; end: string };
-  /** Expense groups every spending report counts as giving, not spending */
+  /** Expense groups the income split report counts as giving, not spending */
   'reports.split.givingGroups': string[];
   /** Payees every spending report counts as taxes, in any account */
   'reports.split.taxPayees': string[];
