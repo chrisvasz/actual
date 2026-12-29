@@ -1,7 +1,12 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
+
+export const reportFieldLabelStyle = {
+  fontSize: 12,
+  color: theme.pageTextLight,
+} satisfies CSSProperties;
 
 type ReportFieldProps = {
   label: string;
@@ -14,10 +19,7 @@ type ReportFieldProps = {
 export function ReportField({ label, htmlFor, children }: ReportFieldProps) {
   return (
     <View style={{ gap: 4 }}>
-      <label
-        htmlFor={htmlFor}
-        style={{ fontSize: 12, color: theme.pageTextLight }}
-      >
+      <label htmlFor={htmlFor} style={reportFieldLabelStyle}>
         {label}
       </label>
       {children}
