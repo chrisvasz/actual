@@ -51,6 +51,21 @@ describe('projectPayoff', () => {
     expect(projection.totalInterest).toBe(0);
   });
 
+  it('adds a lump sum to the first payment only', () => {
+    const projection = projectPayoff({
+      owed: 10000,
+      currentMonth: '2026-11',
+      annualRate: 12,
+      payment: 1100,
+      extra: 6000,
+      extraKind: 'lump-sum',
+    });
+    // 100 interest on 10,000 leaves 7,000 for principal, then the regular
+    // payment covers 30, 19 and 8 interest on the rest
+    expect(projection.owed).toEqual([3000, 1930, 849, 0]);
+    expect(projection.totalInterest).toBe(100 + 30 + 19 + 8);
+  });
+
   it('never pays off when the payment only covers interest', () => {
     const projection = projectPayoff({
       owed: 10000,
@@ -134,6 +149,19 @@ describe('computeLoanPayoff', () => {
     expect(data.withExtra?.payoffMonth).toBe('2026-12');
   });
 
+  it('projects a second payoff with a lump sum', () => {
+    const data = computeLoanPayoff({
+      sums,
+      ...range,
+      annualRate: 0,
+      minimumPayment: 500,
+      extra: 800,
+      extraKind: 'lump-sum',
+    });
+    expect(data.base?.owed).toEqual([1500, 1000, 500, 0]);
+    expect(data.withExtra?.owed).toEqual([700, 200, 0]);
+  });
+
   it('schedules from the start at the regular payment alone', () => {
     const data = computeLoanPayoff({
       sums,
@@ -206,6 +234,19 @@ describe('extraForTarget', () => {
     const extra = extraForTarget({ ...loan, targetMonth: '2027-12' });
     const payoffAt = (amount: number) =>
       projectPayoff({ ...loan, payment: loan.payment + amount }).payoffMonth;
+    expect(payoffAt(extra)! <= '2027-12').toBe(true);
+    expect(payoffAt(extra - 1)! > '2027-12').toBe(true);
+  });
+
+  it('finds the smallest lump sum that reaches the target', () => {
+    const extra = extraForTarget({
+      ...loan,
+      targetMonth: '2027-12',
+      extraKind: 'lump-sum',
+    });
+    const payoffAt = (amount: number) =>
+      projectPayoff({ ...loan, extra: amount, extraKind: 'lump-sum' })
+        .payoffMonth;
     expect(payoffAt(extra)! <= '2027-12').toBe(true);
     expect(payoffAt(extra - 1)! > '2027-12').toBe(true);
   });

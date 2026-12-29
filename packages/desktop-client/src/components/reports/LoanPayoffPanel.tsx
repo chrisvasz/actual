@@ -20,15 +20,21 @@ import {
   interestSavedOf,
   payoffProblemOf,
 } from './loanPayoff';
-import type { LoanProjection, MonthlySum } from './loanPayoff';
+import type { ExtraKind, LoanProjection, MonthlySum } from './loanPayoff';
 import { LoanPayoffChart } from './LoanPayoffChart';
 import { ReportField } from './ReportField';
+import { ReportSelectField } from './ReportSelectField';
 import { ReportStat } from './ReportStat';
 
 /** Wide enough for 999,999.99; the payment input grows past that */
 const PAYMENT_MIN_CHARS = 10;
 /** Fits the widest payoff month and "11 years 11 months sooner" */
 const EXTRA_COLUMN_WIDTH = 170;
+
+const EXTRA_LABELS = {
+  monthly: 'Extra each month',
+  'lump-sum': 'Lump sum',
+} satisfies Record<ExtraKind, string>;
 
 type LoanPayoffPanelProps = {
   account: AccountEntity;
@@ -44,8 +50,8 @@ type LoanPayoffPanelProps = {
  * When a loan will be paid off at its regular principal and interest payment,
  * with its terms, key figures and a chart of the balance projected to zero,
  * beside the schedule it started on. The interest rate and payment are
- * saved on the account. The extra payment is a what-if added on top and
- * isn't saved; clicking a month on the chart fills in the smallest extra
+ * saved on the account. The extra payment is a what-if added on top, each
+ * month or as a lump sum with the next payment, and isn't saved; clicking a month on the chart fills in the smallest extra
  * that pays the loan off by then.
  */
 export function LoanPayoffPanel({
@@ -61,6 +67,7 @@ export function LoanPayoffPanel({
   // the future to try out a plan count as paid
   const currentMonth = asOfMonth(sums, monthUtils.currentMonth());
   const [extra, setExtra] = useState(0);
+  const [extraKind, setExtraKind] = useState<ExtraKind>('monthly');
 
   // 0 is a rate too, for an interest-free loan
   const annualRate = account.interest_rate;
@@ -73,6 +80,7 @@ export function LoanPayoffPanel({
     annualRate,
     minimumPayment: minimum,
     extra,
+    extraKind,
   });
   const hasTerms = annualRate != null && minimum != null;
   const basePayoff = data.base?.payoffMonth ?? null;
@@ -89,6 +97,7 @@ export function LoanPayoffPanel({
         annualRate,
         payment: minimum,
         targetMonth: month,
+        extraKind,
       }),
     );
   }
@@ -185,16 +194,24 @@ export function LoanPayoffPanel({
       {/* A fixed width, so the chart beside it stays put as the figures
           change with the extra */}
       <View style={{ gap: 12, width: EXTRA_COLUMN_WIDTH }}>
-        <ReportField label="Extra each month" htmlFor="loan-extra">
+        <ReportSelectField
+          options={[
+            ['monthly', EXTRA_LABELS.monthly],
+            ['lump-sum', EXTRA_LABELS['lump-sum']],
+          ]}
+          value={extraKind}
+          onChange={setExtraKind}
+        >
           <AmountInput
             id="loan-extra"
+            aria-label={EXTRA_LABELS[extraKind]}
             value={extra}
             sign="+"
             hideSign
             onUpdate={amount => setExtra(Math.abs(amount))}
             style={{ width: 110 }}
           />
-        </ReportField>
+        </ReportSelectField>
         <ReportStat
           label={
             data.withExtra && monthsSooner != null

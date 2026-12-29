@@ -6,6 +6,9 @@ export type MonthlySum = {
   amount: number;
 };
 
+/** How extra is paid on top of the regular payment: every month, or once */
+export type ExtraKind = 'monthly' | 'lump-sum';
+
 export type LoanProjection = {
   /** Months after the current one, up to the payoff month */
   months: string[];
@@ -51,7 +54,7 @@ export type LoanPayoffData = {
    * interest rate and a minimum payment, or once nothing is owed.
    */
   base: LoanProjection | null;
-  /** The projection with `extra` added to the minimum, when there's extra */
+  /** The projection with `extra` on top of the minimum, when there's extra */
   withExtra: LoanProjection | null;
   /**
    * When and how much was first owed: the end of the first month anything
@@ -78,7 +81,8 @@ const MAX_PROJECTED_MONTHS = 50 * 12;
 
 /**
  * Month-end amounts owed on a loan, and when it's paid off at its minimum
- * payment, plus any extra. Amounts are owed, so positive is debt. `sums` must
+ * payment, plus any extra, paid each month or as a lump sum with the next
+ * payment. Amounts are owed, so positive is debt. `sums` must
  * hold only cleared transactions, which keeps valuations entered as uncleared
  * out of the loan. `annualRate` is a percentage like 6.25, and
  * `minimumPayment` is principal and interest due each month; projecting needs
@@ -93,6 +97,7 @@ export function computeLoanPayoff({
   annualRate,
   minimumPayment,
   extra = 0,
+  extraKind = 'monthly',
 }: {
   sums: readonly MonthlySum[];
   start: string;
@@ -101,6 +106,7 @@ export function computeLoanPayoff({
   annualRate: number | null;
   minimumPayment: number | null;
   extra?: number;
+  extraKind?: ExtraKind;
 }): LoanPayoffData {
   const months = monthUtils.rangeInclusive(start, end);
   const history = owedAtMonthEnds(sums, months);
@@ -109,9 +115,16 @@ export function computeLoanPayoff({
   ])[0];
   const owed = owedAtMonthEnds(sums, [currentMonth])[0];
 
-  const project = (payment: number) =>
+  const project = (payment: number, extraPaid: number) =>
     annualRate != null && owed > 0
-      ? projectPayoff({ owed, currentMonth, annualRate, payment })
+      ? projectPayoff({
+          owed,
+          currentMonth,
+          annualRate,
+          payment,
+          extra: extraPaid,
+          extraKind,
+        })
       : null;
   const loanStart = firstMonthOwed(sums);
   const interestThrough =
@@ -153,8 +166,8 @@ export function computeLoanPayoff({
     borrowedAgain: sinceStart.some(
       (value, i) => i > 0 && value > sinceStart[i - 1],
     ),
-    base: minimum != null ? project(minimum) : null,
-    withExtra: minimum != null && extra > 0 ? project(minimum + extra) : null,
+    base: minimum != null ? project(minimum, 0) : null,
+    withExtra: minimum != null && extra > 0 ? project(minimum, extra) : null,
     start: loanStart,
     original:
       loanStart && annualRate != null && minimum != null
@@ -234,18 +247,23 @@ export function owedAtMonthEnds(
 
 /**
  * Month by month from the month after `currentMonth` until nothing is owed,
- * each payment covering that month's interest before principal.
+ * each payment covering that month's interest before principal. Extra goes on
+ * top of every payment, or only the first when it's a lump sum.
  */
 export function projectPayoff({
   owed,
   currentMonth,
   annualRate,
   payment,
+  extra = 0,
+  extraKind = 'monthly',
 }: {
   owed: number;
   currentMonth: string;
   annualRate: number;
   payment: number;
+  extra?: number;
+  extraKind?: ExtraKind;
 }): LoanProjection {
   const months: string[] = [];
   const projected: number[] = [];
@@ -256,7 +274,9 @@ export function projectPayoff({
   let coversInterest = true;
   while (remaining > 0 && months.length < MAX_PROJECTED_MONTHS) {
     const interest = monthlyInterest(remaining, annualRate);
-    const principal = Math.min(remaining, payment - interest);
+    const paysExtra = extraKind === 'monthly' || months.length === 0;
+    const paid = payment + (paysExtra ? extra : 0);
+    const principal = Math.min(remaining, paid - interest);
     if (principal <= 0) {
       coversInterest = false;
       break;
@@ -284,8 +304,7 @@ function monthlyInterest(owed: number, annualRate: number) {
 }
 
 /**
- * The smallest extra each month, in whole cents, that pays the loan off by
- * the end of `targetMonth`. It's 0 when `payment` already does, and a target
+ * The smallest extra, in whole cents, that pays the loan off by the end of `targetMonth`. It's 0 when `payment` already does, and a target
  * before the first projected month is treated as that month.
  */
 export function extraForTarget({
@@ -294,12 +313,14 @@ export function extraForTarget({
   annualRate,
   payment,
   targetMonth,
+  extraKind = 'monthly',
 }: {
   owed: number;
   currentMonth: string;
   annualRate: number;
   payment: number;
   targetMonth: string;
+  extraKind?: ExtraKind;
 }): number {
   const target =
     targetMonth > currentMonth
@@ -310,7 +331,9 @@ export function extraForTarget({
       owed,
       currentMonth,
       annualRate,
-      payment: payment + extra,
+      payment,
+      extra,
+      extraKind,
     });
     return payoffMonth != null && payoffMonth <= target;
   };
