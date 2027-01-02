@@ -39,8 +39,7 @@ export type DbAccount = {
   kind?: string | null;
   interest_rate?: number | null;
   minimum_payment?: number | null;
-  loan_principal?: number | null;
-  loan_principal_month?: string | null;
+  loan_principal?: string | null;
   contribution_limit?: number | null;
   contribution_payee?: DbPayee['id'] | null;
   expected_return?: number | null;

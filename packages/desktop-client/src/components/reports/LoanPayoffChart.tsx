@@ -341,7 +341,7 @@ function buildSeries(data: LoanPayoffData, currentMonth: string): Series[] {
         [start.month, 0],
         ...original.months.map(
           (month, i) =>
-            [month, start.principal - original.principal[i]] as const,
+            [month, Math.max(0, start.principal - original.owed[i])] as const,
         ),
       ]),
       interest: new Map([
@@ -375,6 +375,7 @@ function buildSeries(data: LoanPayoffData, currentMonth: string): Series[] {
       }),
     ),
   });
+  const principalNow = data.owed - data.unpaidInterest;
   const projections = [
     {
       id: 'projected',
@@ -409,7 +410,7 @@ function buildSeries(data: LoanPayoffData, currentMonth: string): Series[] {
               [
                 month,
                 data.netPrincipalPaid +
-                  (data.owed - data.unpaidInterest - projection.principal[i]),
+                  Math.max(0, principalNow - projection.owed[i]),
               ] as const,
           ),
         ]),

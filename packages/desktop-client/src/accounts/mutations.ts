@@ -27,8 +27,6 @@ type CreateAccountPayload = {
       | 'kind'
       | 'interest_rate'
       | 'minimum_payment'
-      | 'loan_principal'
-      | 'loan_principal_month'
       | 'contribution_payee'
       | 'match_payee'
     >

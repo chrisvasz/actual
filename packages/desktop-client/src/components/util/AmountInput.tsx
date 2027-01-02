@@ -108,9 +108,18 @@ export function AmountInput({
   }, [sign]);
 
   const getAmount = useCallback(() => {
+    // Text left as it was shown is still the exact amount, even when hiding
+    // decimals rounded it
+    if (
+      initialValue &&
+      (value === getDisplayValue(initialValue, true) ||
+        value === getDisplayValue(initialValue, false))
+    ) {
+      return Math.abs(initialValue) * (symbol === '-' ? -1 : 1);
+    }
     const signedValued = symbol === '-' ? symbol + value : value;
     return format.fromEdit(signedValued, 0);
-  }, [symbol, value, format]);
+  }, [symbol, value, format, initialValue, getDisplayValue]);
 
   useEffect(() => {
     if (innerRef.current) {

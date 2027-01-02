@@ -25,7 +25,6 @@ function makeAccount(id: string): AccountEntity {
     interest_rate: null,
     minimum_payment: null,
     loan_principal: null,
-    loan_principal_month: null,
     contribution_limit: null,
     contribution_payee: null,
     expected_return: null,

@@ -1,12 +1,14 @@
 import {
   asOfMonth,
   computeLoanPayoff,
+  enterPrincipal,
   extraForTarget,
   interestSavedOf,
   loanPrincipalOf,
   owedAtMonthEnds,
   payoffProblemOf,
   projectPayoff,
+  unpaidInterestAt,
 } from './loanPayoff';
 
 describe('owedAtMonthEnds', () => {
@@ -34,7 +36,6 @@ describe('projectPayoff', () => {
     expect(projection).toEqual({
       months: ['2026-12', '2027-01'],
       owed: [5000, 0],
-      principal: [5000, 0],
       payoffMonth: '2027-01',
       coversInterest: true,
       totalInterest: 100 + 50,
@@ -79,7 +80,6 @@ describe('projectPayoff', () => {
     // 100 interest on 10,000 each month leaves 500 for unpaid interest, then
     // principal starts to fall
     expect(projection.owed.slice(0, 3)).toEqual([10500, 10000, 9500]);
-    expect(projection.principal.slice(0, 3)).toEqual([10000, 10000, 9500]);
     expect(projection.interest.slice(0, 3)).toEqual([600, 1200, 1300]);
   });
 
@@ -114,22 +114,8 @@ describe('computeLoanPayoff', () => {
     });
     expect(data.history).toEqual([4000, 3000, 2000]);
     expect(data.owed).toBe(2000);
-    expect(data.paidInRange).toBe(3000);
     expect(data.base).toBeNull();
     expect(data.withExtra).toBeNull();
-  });
-
-  it('leaves new borrowing out of principal paid', () => {
-    const data = computeLoanPayoff({
-      sums,
-      start: '2025-12',
-      end: '2026-03',
-      currentMonth: '2026-11',
-      annualRate: null,
-      minimumPayment: null,
-    });
-    expect(data.history).toEqual([0, 12000, 11000, 10000]);
-    expect(data.paidInRange).toBe(2000);
   });
 
   it('projects from the minimum payment, whatever was paid recently', () => {
@@ -409,7 +395,7 @@ describe('unpaid interest', () => {
       start: '2026-01',
       end: '2026-04',
       currentMonth: '2026-04',
-      principal: { amount: 1_000_000, month: '2026-01' },
+      principal: [{ amount: 1_000_000, month: '2026-01' }],
       ...terms,
     });
     expect(data.owed).toBe(990_000);
@@ -427,11 +413,12 @@ describe('unpaid interest', () => {
       start: '2026-01',
       end: '2026-01',
       currentMonth: '2026-01',
-      principal: { amount: 1_000_000, month: '2026-01' },
+      principal: [{ amount: 1_000_000, month: '2026-01' }],
       ...terms,
     });
     expect(data.unpaidInterest).toBe(15_000);
-    expect(data.base?.principal[0]).toBe(1_000_000 - 25_000);
+    // 10,000 of the 50,000 is interest on principal alone
+    expect(data.base?.owed[0]).toBe(1_015_000 - 40_000);
   });
 
   it("doesn't count as principal paid when it's split out later", () => {
@@ -444,11 +431,12 @@ describe('unpaid interest', () => {
       start: '2026-01',
       end: '2026-04',
       currentMonth: '2026-04',
-      principal: { amount: 870_000, month: '2026-03' },
+      principal: [{ amount: 870_000, month: '2026-03' }],
       ...terms,
     });
-    // 30,000 of April's 50,000 went to unpaid interest
-    expect(data.paidToDate).toBe(120_000);
+    // 30,000 of April's 50,000 went to unpaid interest, and all of
+    // February's, since interest was still unpaid after it
+    expect(data.paidToDate).toBe(20_000);
     expect(data.unpaidInterest).toBe(0);
   });
 
@@ -461,19 +449,141 @@ describe('unpaid interest', () => {
       start: '2026-01',
       end: '2026-02',
       currentMonth: '2026-02',
-      principal: { amount: 1_050_000, month: '2026-02' },
+      principal: [{ amount: 1_050_000, month: '2026-02' }],
       ...terms,
     });
     expect(data.unpaidInterest).toBe(0);
   });
 
-  it('is only split out for loans, not mortgages', () => {
-    const split = { loan_principal: 5, loan_principal_month: '2026-01' };
-    expect(loanPrincipalOf({ kind: 'loan', ...split })).toEqual({
-      amount: 5,
-      month: '2026-01',
+  it('keeps what was paid before when it is corrected', () => {
+    const sums = [
+      { month: '2026-01', amount: -1_020_000 },
+      { month: '2026-02', amount: 50_000 },
+      { month: '2026-03', amount: -10_000 },
+    ];
+    const entered = [{ month: '2026-01', amount: 1_000_000 }];
+    const range = { start: '2026-01', end: '2026-03', currentMonth: '2026-03' };
+    const before = computeLoanPayoff({
+      sums,
+      ...range,
+      principal: entered,
+      ...terms,
     });
-    expect(loanPrincipalOf({ kind: 'mortgage', ...split })).toBeNull();
+    expect(before.paidToDate).toBe(30_000);
+    expect(before.unpaidInterest).toBe(10_000);
+
+    // 100 more is unpaid than thought, then all of it is added to principal
+    for (const [unpaid, netPaid] of [
+      [10_100, 30_100],
+      [0, 20_000],
+    ]) {
+      const after = computeLoanPayoff({
+        sums,
+        ...range,
+        principal: enterPrincipal(entered, {
+          month: '2026-03',
+          amount: 980_000 - unpaid,
+        }),
+        ...terms,
+      });
+      expect(after.unpaidInterest).toBe(unpaid);
+      expect(after.netPrincipalPaid).toBe(netPaid);
+      expect(after.historyPrincipalPaid.slice(0, 2)).toEqual(
+        before.historyPrincipalPaid.slice(0, 2),
+      );
+      // February's interest and 20,000 unpaid; none was paid in March
+      expect(after.historyInterest[1]).toBe(before.historyInterest[1]);
+      expect(after.interestToDate).toBeLessThanOrEqual(before.interestToDate!);
+    }
+  });
+
+  it('replaces an entry made earlier in the same month', () => {
+    expect(
+      enterPrincipal(
+        [
+          { month: '2026-01', amount: 1 },
+          { month: '2026-02', amount: 2 },
+        ],
+        { month: '2026-02', amount: 3 },
+      ),
+    ).toEqual([
+      { month: '2026-01', amount: 1 },
+      { month: '2026-02', amount: 3 },
+    ]);
+  });
+
+  it("doesn't count interest as paid when it's entered late", () => {
+    const data = computeLoanPayoff({
+      sums: [
+        { month: '2026-01', amount: -1_000_000 },
+        // A year's interest at once, with nothing paid
+        { month: '2027-01', amount: -120_000 },
+      ],
+      start: '2026-01',
+      end: '2027-01',
+      currentMonth: '2027-01',
+      principal: [{ month: '2026-01', amount: 1_000_000 }],
+      ...terms,
+    });
+    expect(data.interestToDate).toBe(0);
+  });
+
+  it('is never more than what is owed after overpaying', () => {
+    expect(
+      unpaidInterestAt(
+        [
+          { month: '2026-01', amount: -100_000 },
+          { month: '2026-02', amount: 105_000 },
+          { month: '2026-03', amount: -15_000 },
+        ],
+        '2026-03',
+        [{ month: '2026-01', amount: 100_000 }],
+      ),
+    ).toEqual({ owed: 10_000, unpaidInterest: 10_000 });
+  });
+
+  it('matches a loan paid interest first, entered any time before it caught up', () => {
+    // Interest is posted each month; payments miss some months
+    const payments = [0, 0, 30_000, 0, 45_000, 60_000, 0, 50_000, 70_000];
+    let principal = 1_000_000;
+    let unpaid = 40_000;
+    let interestPaid = 0;
+    const sums = [{ month: '2026-01', amount: -1_040_000 }];
+    const ledger = [{ month: '2026-01', principal, unpaid, interestPaid }];
+    payments.forEach((payment, i) => {
+      const interest = Math.round(principal / 100);
+      const toInterest = Math.min(payment, unpaid + interest);
+      unpaid += interest - toInterest;
+      principal -= payment - toInterest;
+      interestPaid += toInterest;
+      const month = `2026-${String(i + 2).padStart(2, '0')}`;
+      sums.push({ month, amount: payment - interest });
+      ledger.push({ month, principal, unpaid, interestPaid });
+    });
+    const last = ledger.at(-1)!;
+    for (const entry of ledger.filter(row => row.principal === 1_000_000)) {
+      const data = computeLoanPayoff({
+        sums,
+        start: '2026-01',
+        end: last.month,
+        currentMonth: last.month,
+        principal: [{ month: entry.month, amount: entry.principal }],
+        ...terms,
+      });
+      expect(data.unpaidInterest).toBe(last.unpaid);
+      expect(data.historyPrincipalPaid).toEqual(
+        ledger.map(row => 1_000_000 - row.principal),
+      );
+      expect(data.historyInterest).toEqual(ledger.map(row => row.interestPaid));
+    }
+  });
+
+  it('is only split out for loans, not mortgages', () => {
+    const loan_principal = [{ month: '2026-01', amount: 5 }];
+    expect(loanPrincipalOf({ kind: 'loan', loan_principal })).toBe(
+      loan_principal,
+    );
+    expect(loanPrincipalOf({ kind: 'mortgage', loan_principal })).toBeNull();
   });
 });
 

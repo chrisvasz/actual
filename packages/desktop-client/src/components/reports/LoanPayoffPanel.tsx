@@ -16,10 +16,12 @@ import { useFormat } from '#hooks/useFormat';
 import {
   asOfMonth,
   computeLoanPayoff,
+  enterPrincipal,
   extraForTarget,
   interestSavedOf,
   loanPrincipalOf,
   payoffProblemOf,
+  unpaidInterestAt,
 } from './loanPayoff';
 import type { ExtraKind, LoanProjection, MonthlySum } from './loanPayoff';
 import { LoanPayoffChart } from './LoanPayoffChart';
@@ -74,6 +76,10 @@ export function LoanPayoffPanel({
   // 0 is a rate too, for an interest-free loan
   const annualRate = account.interest_rate;
   const minimum = account.minimum_payment;
+  const principal = loanPrincipalOf(account);
+  // As of today, like the servicer's figure, even with future transactions
+  // entered to try out a plan
+  const today = unpaidInterestAt(sums, monthUtils.currentMonth(), principal);
   const data = computeLoanPayoff({
     sums,
     start,
@@ -81,7 +87,7 @@ export function LoanPayoffPanel({
     currentMonth,
     annualRate,
     minimumPayment: minimum,
-    principal: loanPrincipalOf(account),
+    principal,
     extra,
     extraKind,
   });
@@ -179,17 +185,19 @@ export function LoanPayoffPanel({
               <AmountInput
                 key={account.id}
                 id="loan-unpaid-interest"
-                value={data.unpaidInterest}
+                value={today.unpaidInterest}
                 sign="+"
                 hideSign
                 onUpdate={amount => {
-                  const unpaid = Math.min(Math.abs(amount), data.owed);
-                  if (unpaid !== data.unpaidInterest) {
+                  const unpaid = Math.min(Math.abs(amount), today.owed);
+                  if (unpaid !== today.unpaidInterest) {
                     void updateAccount({
                       account: {
                         id: account.id,
-                        loan_principal: data.owed - unpaid,
-                        loan_principal_month: currentMonth,
+                        loan_principal: enterPrincipal(principal, {
+                          month: monthUtils.currentMonth(),
+                          amount: today.owed - unpaid,
+                        }),
                       },
                     });
                   }
