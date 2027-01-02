@@ -33,6 +33,8 @@ type Series = {
   color: string;
   isProjection: boolean;
   values: ReadonlyMap<string, number>;
+  /** Net principal paid since the loan was taken out, by month */
+  principalPaid: ReadonlyMap<string, number>;
   /** Interest paid since the loan was taken out, by month, when known */
   interest: ReadonlyMap<string, number>;
 };
@@ -283,6 +285,7 @@ export function LoanPayoffChart({
               {hoverRows.map(s => {
                 const owed = s.values.get(months[hoverIndex]) ?? 0;
                 const interest = s.interest.get(months[hoverIndex]);
+                const principalPaid = s.principalPaid.get(months[hoverIndex]);
                 return (
                   <View key={s.id} style={{ display: 'contents' }}>
                     <LineSwatch color={s.color} isDashed={s.isProjection} />
@@ -291,11 +294,8 @@ export function LoanPayoffChart({
                       {format(owed, 'financial')}
                     </FinancialText>
                     <FinancialText style={TOOLTIP_AMOUNT}>
-                      {data.start
-                        ? format(
-                            Math.max(0, data.start.owed - owed),
-                            'financial',
-                          )
+                      {data.start && principalPaid != null
+                        ? format(Math.max(0, principalPaid), 'financial')
                         : '—'}
                     </FinancialText>
                     <FinancialText style={TOOLTIP_AMOUNT}>
@@ -337,6 +337,13 @@ function buildSeries(data: LoanPayoffData, currentMonth: string): Series[] {
           (month, i) => [month, original.owed[i]] as const,
         ),
       ]),
+      principalPaid: new Map([
+        [start.month, 0],
+        ...original.months.map(
+          (month, i) =>
+            [month, start.principal - original.principal[i]] as const,
+        ),
+      ]),
       interest: new Map([
         [start.month, 0],
         ...original.months.map(
@@ -355,6 +362,11 @@ function buildSeries(data: LoanPayoffData, currentMonth: string): Series[] {
       data.months
         .map((month, i) => [month, data.history[i]] as const)
         .filter((_, i) => data.history.slice(0, i + 1).some(owed => owed > 0)),
+    ),
+    principalPaid: new Map(
+      data.months.map(
+        (month, i) => [month, data.historyPrincipalPaid[i]] as const,
+      ),
     ),
     interest: new Map(
       data.months.flatMap((month, i) => {
@@ -388,6 +400,17 @@ function buildSeries(data: LoanPayoffData, currentMonth: string): Series[] {
           [currentMonth, data.owed],
           ...projection.months.map(
             (month, i) => [month, projection.owed[i]] as const,
+          ),
+        ]),
+        principalPaid: new Map([
+          [currentMonth, data.netPrincipalPaid],
+          ...projection.months.map(
+            (month, i) =>
+              [
+                month,
+                data.netPrincipalPaid +
+                  (data.owed - data.unpaidInterest - projection.principal[i]),
+              ] as const,
           ),
         ]),
         // Interest paid so far, then what the projection adds

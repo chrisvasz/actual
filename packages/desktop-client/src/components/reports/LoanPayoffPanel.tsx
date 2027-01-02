@@ -18,6 +18,7 @@ import {
   computeLoanPayoff,
   extraForTarget,
   interestSavedOf,
+  loanPrincipalOf,
   payoffProblemOf,
 } from './loanPayoff';
 import type { ExtraKind, LoanProjection, MonthlySum } from './loanPayoff';
@@ -50,7 +51,8 @@ type LoanPayoffPanelProps = {
  * When a loan will be paid off at its regular principal and interest payment,
  * with its terms, key figures and a chart of the balance projected to zero,
  * beside the schedule it started on. The interest rate and payment are
- * saved on the account. The extra payment is a what-if added on top, each
+ * saved on the account, as is how much of a loan's balance is unpaid interest,
+ * which then follows the account's transactions. The extra payment is a what-if added on top, each
  * month or as a lump sum with the next payment, and isn't saved; clicking a month on the chart fills in the smallest extra
  * that pays the loan off by then.
  */
@@ -79,6 +81,7 @@ export function LoanPayoffPanel({
     currentMonth,
     annualRate,
     minimumPayment: minimum,
+    principal: loanPrincipalOf(account),
     extra,
     extraKind,
   });
@@ -93,6 +96,7 @@ export function LoanPayoffPanel({
     setExtra(
       extraForTarget({
         owed: data.owed,
+        unpaidInterest: data.unpaidInterest,
         currentMonth,
         annualRate,
         payment: minimum,
@@ -170,6 +174,33 @@ export function LoanPayoffPanel({
               }}
             />
           </ReportField>
+          {account.kind === 'loan' && (
+            <ReportField label="Unpaid interest" htmlFor="loan-unpaid-interest">
+              <AmountInput
+                key={account.id}
+                id="loan-unpaid-interest"
+                value={data.unpaidInterest}
+                sign="+"
+                hideSign
+                onUpdate={amount => {
+                  const unpaid = Math.min(Math.abs(amount), data.owed);
+                  if (unpaid !== data.unpaidInterest) {
+                    void updateAccount({
+                      account: {
+                        id: account.id,
+                        loan_principal: data.owed - unpaid,
+                        loan_principal_month: currentMonth,
+                      },
+                    });
+                  }
+                }}
+                style={{
+                  width: `calc(${PAYMENT_MIN_CHARS}ch + 12px)`,
+                  ...styles.tnum,
+                }}
+              />
+            </ReportField>
+          )}
         </View>
         <ReportStat label="Principal paid">
           <FinancialText>

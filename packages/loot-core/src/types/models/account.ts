@@ -22,6 +22,14 @@ export type AccountEntity = {
   interest_rate: number | null;
   /** Required monthly payment in integer cents; null when not set */
   minimum_payment: number | null;
+  /**
+   * How much of what's owed on a loan was principal at the end of
+   * `loan_principal_month`, in integer cents, the rest being unpaid interest;
+   * null when it's all principal
+   */
+  loan_principal: number | null;
+  /** The month `loan_principal` is as of, like 2027-01; null along with it */
+  loan_principal_month: string | null;
   /** Yearly limit on contributions to a 401(k) or HSA, in integer cents; null when not set */
   contribution_limit: number | null;
   /**

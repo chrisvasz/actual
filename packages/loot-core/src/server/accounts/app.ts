@@ -49,6 +49,8 @@ async function updateAccount({
   kind,
   interest_rate,
   minimum_payment,
+  loan_principal,
+  loan_principal_month,
   contribution_limit,
   contribution_payee,
   expected_return,
@@ -71,6 +73,8 @@ async function updateAccount({
       | 'kind'
       | 'interest_rate'
       | 'minimum_payment'
+      | 'loan_principal'
+      | 'loan_principal_month'
       | 'contribution_limit'
       | 'contribution_payee'
       | 'expected_return'
@@ -93,6 +97,8 @@ async function updateAccount({
     ...(kind !== undefined && { kind }),
     ...(interest_rate !== undefined && { interest_rate }),
     ...(minimum_payment !== undefined && { minimum_payment }),
+    ...(loan_principal !== undefined && { loan_principal }),
+    ...(loan_principal_month !== undefined && { loan_principal_month }),
     ...(contribution_limit !== undefined && { contribution_limit }),
     ...(contribution_payee !== undefined && { contribution_payee }),
     ...(expected_return !== undefined && { expected_return }),
@@ -133,6 +139,8 @@ function readAccounts(): AccountEntity[] {
         kind: toAccountKind(dbAccount.kind),
         interest_rate: dbAccount.interest_rate ?? null,
         minimum_payment: dbAccount.minimum_payment ?? null,
+        loan_principal: dbAccount.loan_principal ?? null,
+        loan_principal_month: dbAccount.loan_principal_month ?? null,
         contribution_limit: dbAccount.contribution_limit ?? null,
         contribution_payee: dbAccount.contribution_payee ?? null,
         expected_return: dbAccount.expected_return ?? null,
