@@ -296,6 +296,42 @@ describe('payees app', () => {
     });
   });
 
+  describe('payee urls', () => {
+    const urlOf = (id: string) =>
+      payeeLiveReads['payees-get'].read(undefined).find(p => p.id === id)?.url;
+
+    it('saves and clears a url', async () => {
+      const id = db.insertPayee({ name: 'Amazon' });
+      const url = 'https://amazon.com/your-orders';
+
+      await app.handlers['payees-batch-change']({ updated: [{ id, url }] });
+      expect(urlOf(id)).toBe(url);
+
+      await app.handlers['payees-batch-change']({
+        updated: [{ id, url: null }],
+      });
+      expect(urlOf(id)).toBeNull();
+    });
+
+    it("gives a merged payee's url to a target without one", async () => {
+      const mergedId = db.insertPayee({ name: 'AMZN', url: 'https://a.com' });
+      const targetId = db.insertPayee({ name: 'Amazon' });
+
+      await app.handlers['payees-merge']({ targetId, mergeIds: [mergedId] });
+
+      expect(urlOf(targetId)).toBe('https://a.com');
+    });
+
+    it("keeps the merge target's own url", async () => {
+      const mergedId = db.insertPayee({ name: 'AMZN', url: 'https://a.com' });
+      const targetId = db.insertPayee({ name: 'Amazon', url: 'https://b.com' });
+
+      await app.handlers['payees-merge']({ targetId, mergeIds: [mergedId] });
+
+      expect(urlOf(targetId)).toBe('https://b.com');
+    });
+  });
+
   describe('payees-get-rules', () => {
     it("reads copies that share nothing with the app's rules", () => {
       const payeeId = db.insertPayee({ name: 'Shop' });

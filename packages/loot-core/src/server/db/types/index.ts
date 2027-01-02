@@ -133,6 +133,7 @@ export type DbPayee = {
   transfer_acct?: DbAccount['id'] | null;
   favorite: 1 | 0;
   learn_categories: 1 | 0;
+  url?: string | null;
   tombstone: 1 | 0;
   // Unused in the codebase
   category?: string | null;

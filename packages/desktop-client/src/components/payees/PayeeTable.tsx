@@ -29,6 +29,7 @@ type PayeeTableProps = {
   ComponentProps<typeof PayeeTableRow>,
   | 'onUpdate'
   | 'onDelete'
+  | 'onEditLink'
   | 'onViewRules'
   | 'onCreateRule'
   | 'onViewTransactions'
@@ -45,6 +46,7 @@ export const PayeeTable = forwardRef<
       lastUsed,
       onUpdate,
       onDelete,
+      onEditLink,
       onViewRules,
       onCreateRule,
       onViewTransactions,
@@ -96,6 +98,7 @@ export const PayeeTable = forwardRef<
                 onEdit={onEdit}
                 onUpdate={onUpdate}
                 onDelete={onDelete}
+                onEditLink={onEditLink}
                 onViewRules={onViewRules}
                 onCreateRule={onCreateRule}
                 onViewTransactions={onViewTransactions}

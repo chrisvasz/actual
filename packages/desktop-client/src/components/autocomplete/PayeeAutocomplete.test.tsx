@@ -107,6 +107,50 @@ describe('PayeeAutocomplete.getPayeeSuggestions', () => {
     return screen.getByTestId('autocomplete-test');
   }
 
+  test('offers the picked payee its link', async () => {
+    const openURLInBrowser = vi.fn();
+    vi.stubGlobal('Actual', { ...window.Actual, openURLInBrowser });
+    const url = 'https://www.amazon.com/your-orders';
+    render(
+      <TestProviders>
+        <PayeeAutocomplete
+          {...defaultProps}
+          payees={[{ ...makePayee('Amazon'), url }, makePayee('Target')]}
+          type="single"
+          value="amazon-id"
+          onSelect={vi.fn()}
+        />
+      </TestProviders>,
+    );
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Open amazon.com' }),
+    );
+
+    expect(openURLInBrowser).toHaveBeenCalledWith(url);
+    vi.unstubAllGlobals();
+  });
+
+  test.each([
+    ['has no link', null],
+    // oxlint-disable-next-line no-script-url
+    ['has an unsafe link', 'javascript:alert(1)'],
+  ])('offers nothing to open when the payee %s', (_, url) => {
+    render(
+      <TestProviders>
+        <PayeeAutocomplete
+          {...defaultProps}
+          payees={[{ ...makePayee('Amazon'), url }]}
+          type="single"
+          value="amazon-id"
+          onSelect={vi.fn()}
+        />
+      </TestProviders>,
+    );
+
+    expect(screen.queryByRole('button', { name: /^Open/ })).toBeNull();
+  });
+
   test('favorites get sorted alphabetically', async () => {
     const autocomplete = renderPayeeAutocomplete();
     await clickAutocomplete(autocomplete);

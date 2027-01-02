@@ -4,6 +4,7 @@ import { SORT_INCREMENT } from '#server/db/sort';
 import { liveRead, registerLiveReads } from '#server/live-reads';
 import { mutator } from '#server/mutators';
 import { undoable } from '#server/undo';
+import { toWebUrl } from '#shared/web-url';
 import type {
   PolicyEntity,
   PolicyFields,
@@ -90,7 +91,7 @@ export function normalizePolicy(
     kind: KINDS.find(kind => kind === fields.kind) ?? 'other',
     insurer: text(fields.insurer),
     policy_number: text(fields.policy_number),
-    url: webUrl(fields.url),
+    url: toWebUrl(fields.url),
     insured: text(fields.insured),
     beneficiary: text(fields.beneficiary),
     coverage: amount(fields.coverage),
@@ -126,26 +127,6 @@ function text(value: unknown): string | null {
   }
   const trimmed = value.trim();
   return trimmed === '' ? null : trimmed;
-}
-
-/** A web address, with https:// added when it has no scheme; null if not one */
-function webUrl(value: unknown): string | null {
-  const trimmed = text(value);
-  if (!trimmed || /\s/.test(trimmed)) {
-    return null;
-  }
-  // Only http(s) counts as a scheme: "insurer.com:8443" is a host and port
-  const withScheme = /^https?:\/\//i.test(trimmed)
-    ? trimmed
-    : `https://${trimmed}`;
-  try {
-    const url = new URL(withScheme);
-    return url.hostname.includes('.') && !url.username && !url.password
-      ? withScheme
-      : null;
-  } catch {
-    return null;
-  }
 }
 
 function amount(value: unknown): number | null {

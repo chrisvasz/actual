@@ -173,7 +173,7 @@ export const ManagePayees = ({
   }
 
   const onUpdate = useCallback(
-    <T extends 'name' | 'favorite'>(
+    <T extends 'name' | 'favorite' | 'url'>(
       id: PayeeEntity['id'],
       name: T,
       value: PayeeEntity[T],
@@ -223,6 +223,21 @@ export const ManagePayees = ({
       });
     }
     selected.dispatch({ type: 'select-none' });
+  }
+
+  function onEditLink(id: PayeeEntity['id']) {
+    const payee = payeesById[id];
+    if (!payee) {
+      return;
+    }
+    dispatch(
+      pushModal({
+        modal: {
+          name: 'edit-payee-link',
+          options: { payee, onSave: url => onUpdate(id, 'url', url) },
+        },
+      }),
+    );
   }
 
   async function onMerge() {
@@ -291,6 +306,7 @@ export const ManagePayees = ({
               onDelete={onDelete}
               onMerge={onMerge}
               onFavorite={onFavorite}
+              onEditLink={onEditLink}
               onViewTransactions={() => onViewTransactions([...selected.items])}
             />
           </Popover>
@@ -338,6 +354,7 @@ export const ManagePayees = ({
               onViewRules={onViewRules}
               onCreateRule={onCreateRule}
               onViewTransactions={onViewTransactions}
+              onEditLink={onEditLink}
               onDelete={ids => onDelete(ids.map(id => ({ id })))}
             />
           )}

@@ -9,6 +9,7 @@ import { ConfirmTransactionEditModal } from '#components/modals/ConfirmTransacti
 import { ConvertToScheduleModal } from '#components/modals/ConvertToScheduleModal';
 import { CreateEncryptionKeyModal } from '#components/modals/CreateEncryptionKeyModal';
 import { EditFieldModal } from '#components/modals/EditFieldModal';
+import { EditPayeeLinkModal } from '#components/modals/EditPayeeLinkModal';
 import { EditPolicyModal } from '#components/modals/EditPolicyModal';
 import { EditRuleModal } from '#components/modals/EditRuleModal';
 import { FixEncryptionKeyModal } from '#components/modals/FixEncryptionKeyModal';
@@ -52,6 +53,7 @@ export const modalComponents = {
   'duplicate-budget': DuplicateFileModal,
   'edit-field': EditFieldModal,
   'edit-policy': EditPolicyModal,
+  'edit-payee-link': EditPayeeLinkModal,
   'edit-rule': EditRuleModal,
   'fix-encryption-key': FixEncryptionKeyModal,
   'identify-payee': IdentifyPayeeModal,
