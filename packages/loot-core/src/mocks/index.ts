@@ -26,6 +26,7 @@ export function generateAccount(
     kind: null,
     interest_rate: null,
     minimum_payment: null,
+    loan_principal: null,
     contribution_limit: null,
     contribution_payee: null,
     expected_return: null,

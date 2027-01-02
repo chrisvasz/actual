@@ -42,3 +42,14 @@ describe('account-create', () => {
     });
   });
 });
+
+describe('account-update', () => {
+  it("saves how much of a loan's balance is principal", async () => {
+    db.insertAccount({ id: 'loan', name: 'Student loan', kind: 'loan' });
+    const split = { loan_principal: [{ month: '2027-01', amount: 2000000 }] };
+    await app.handlers['account-update']({ id: 'loan', ...split });
+
+    const [account] = await app.handlers['accounts-get']();
+    expect(account).toMatchObject(split);
+  });
+});

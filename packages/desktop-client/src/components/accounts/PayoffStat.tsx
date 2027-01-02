@@ -4,6 +4,7 @@ import type { AccountEntity } from '@actual-app/core/types/models';
 import {
   asOfMonth,
   computeLoanPayoff,
+  loanPrincipalOf,
   owedAtMonthEnds,
 } from '#components/reports/loanPayoff';
 import { useClearedMonthlySums } from '#components/reports/useClearedMonthlySums';
@@ -38,6 +39,7 @@ export function PayoffStat({ account }: PayoffStatProps) {
     currentMonth,
     annualRate: account.interest_rate,
     minimumPayment: account.minimum_payment,
+    principal: loanPrincipalOf(account),
   });
   const hasTerms =
     account.interest_rate != null && account.minimum_payment != null;

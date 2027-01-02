@@ -77,6 +77,7 @@ export const schema = {
     kind: f('string'),
     interest_rate: f('float'),
     minimum_payment: f('integer'),
+    loan_principal: f('json'),
     contribution_limit: f('integer'),
     contribution_payee: f('id', { ref: 'payees' }),
     expected_return: f('float'),

@@ -7,6 +7,17 @@ import type { PayeeEntity } from './payee';
  */
 export type AccountKind = 'loan' | 'mortgage' | '401k' | 'hsa' | 'investment';
 
+/**
+ * How much of what's owed on a loan was principal at the end of a month, the
+ * rest being unpaid interest
+ */
+export type LoanPrincipal = {
+  /** `yyyy-MM` */
+  month: string;
+  /** In integer cents */
+  amount: number;
+};
+
 export type AccountEntity = {
   id: string;
   name: string;
@@ -22,6 +33,12 @@ export type AccountEntity = {
   interest_rate: number | null;
   /** Required monthly payment in integer cents; null when not set */
   minimum_payment: number | null;
+  /**
+   * How much of what's owed on a loan was principal each time its unpaid
+   * interest was entered, oldest first; null when it never was, and it's all
+   * principal
+   */
+  loan_principal: LoanPrincipal[] | null;
   /** Yearly limit on contributions to a 401(k) or HSA, in integer cents; null when not set */
   contribution_limit: number | null;
   /**

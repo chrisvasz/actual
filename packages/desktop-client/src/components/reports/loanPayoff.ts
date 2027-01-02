@@ -1,4 +1,8 @@
 import * as monthUtils from '@actual-app/core/shared/months';
+import type {
+  AccountEntity,
+  LoanPrincipal,
+} from '@actual-app/core/types/models';
 
 /** A loan account's cleared transactions in one `yyyy-MM` month, summed. */
 export type MonthlySum = {
@@ -21,7 +25,10 @@ export type LoanProjection = {
    * can still leave the loan unpaid when the projection stops, 50 years out.
    */
   coversInterest: boolean;
-  /** Interest still to pay, or null when it's never paid off */
+  /**
+   * Interest still to pay, unpaid interest included, or null when it's never
+   * paid off
+   */
   totalInterest: number | null;
   /** Interest paid from the projection's start through each month */
   interest: number[];
@@ -34,11 +41,15 @@ export type LoanPayoffData = {
   history: number[];
   /** Amount owed now */
   owed: number;
+  /** How much of `owed` is interest that built up without being paid */
+  unpaidInterest: number;
   /**
-   * Principal paid down over `months`. New borrowing, like the loan being
-   * opened, doesn't count against it.
+   * Net principal paid down from `start` through the end of each month in
+   * `months`, negative where more was borrowed than paid
    */
-  paidInRange: number;
+  historyPrincipalPaid: number[];
+  /** The same through `currentMonth`, where projections begin */
+  netPrincipalPaid: number;
   /**
    * Principal paid down from `start` through the current month, leaving out
    * new borrowing like a second draw on the loan
@@ -58,9 +69,9 @@ export type LoanPayoffData = {
   withExtra: LoanProjection | null;
   /**
    * When and how much was first owed: the end of the first month anything
-   * was. Null when nothing ever was.
+   * was, and how much of that was principal. Null when nothing ever was.
    */
-  start: { month: string; owed: number } | null;
+  start: { month: string; owed: number; principal: number } | null;
   /**
    * The schedule from `start` at the regular payment alone, as if no extra
    * principal had ever been paid. Null without loan terms.
@@ -68,8 +79,7 @@ export type LoanPayoffData = {
   original: LoanProjection | null;
   /**
    * Interest paid from `start` through the end of each month in `months`,
-   * estimated from the rate since the cleared balance tracks principal
-   * alone. Null for months before `start`, or without a rate.
+   * estimated from the rate, less any that was left unpaid. Null for months before `start`, or without a rate.
    */
   historyInterest: Array<number | null>;
   /** The same estimate through `currentMonth`, where projections begin */
@@ -80,6 +90,41 @@ export type LoanPayoffData = {
 const MAX_PROJECTED_MONTHS = 50 * 12;
 
 /**
+ * The principal entered for a loan, or null when it's all principal.
+ * Mortgages don't split it.
+ */
+export function loanPrincipalOf(
+  account: Pick<AccountEntity, 'kind' | 'loan_principal'>,
+): LoanPrincipal[] | null {
+  return account.kind === 'loan' ? account.loan_principal : null;
+}
+
+/** What's owed at the end of `month`, and how much is unpaid interest */
+export function unpaidInterestAt(
+  sums: readonly MonthlySum[],
+  month: string,
+  entries: readonly LoanPrincipal[] | null,
+): { owed: number; unpaidInterest: number } {
+  const [owed] = owedAtMonthEnds(sums, [month]);
+  const [principal] = principalAtMonthEnds(sums, [month], entries);
+  return {
+    owed: Math.max(0, owed),
+    unpaidInterest: Math.max(0, owed - principal),
+  };
+}
+
+/**
+ * `entries` with the principal as of `month` added. Earlier ones are kept, so
+ * a correction leaves what was paid before it alone.
+ */
+export function enterPrincipal(
+  entries: readonly LoanPrincipal[] | null,
+  entry: LoanPrincipal,
+): LoanPrincipal[] {
+  return [...(entries ?? []).filter(({ month }) => month < entry.month), entry];
+}
+
+/**
  * Month-end amounts owed on a loan, and when it's paid off at its minimum
  * payment, plus any extra, paid each month or as a lump sum with the next
  * payment. Amounts are owed, so positive is debt. `sums` must
@@ -87,7 +132,9 @@ const MAX_PROJECTED_MONTHS = 50 * 12;
  * out of the loan. `annualRate` is a percentage like 6.25, and
  * `minimumPayment` is principal and interest due each month; projecting needs
  * both, since without the rate there's no telling how much of a payment is
- * principal.
+ * principal. `principal` splits unpaid interest out of what's owed each time it
+ * was entered: payments go to unpaid interest first, and interest is only
+ * charged on principal.
  */
 export function computeLoanPayoff({
   sums,
@@ -96,6 +143,7 @@ export function computeLoanPayoff({
   currentMonth,
   annualRate,
   minimumPayment,
+  principal = null,
   extra = 0,
   extraKind = 'monthly',
 }: {
@@ -105,20 +153,24 @@ export function computeLoanPayoff({
   currentMonth: string;
   annualRate: number | null;
   minimumPayment: number | null;
+  principal?: readonly LoanPrincipal[] | null;
   extra?: number;
   extraKind?: ExtraKind;
 }): LoanPayoffData {
   const months = monthUtils.rangeInclusive(start, end);
   const history = owedAtMonthEnds(sums, months);
-  const owedBeforeRange = owedAtMonthEnds(sums, [
-    monthUtils.prevMonth(start),
-  ])[0];
   const owed = owedAtMonthEnds(sums, [currentMonth])[0];
+  const loanStart = firstMonthOwed(sums);
+  const principalAt = (at: readonly string[]) =>
+    principalAtMonthEnds(sums, at, principal);
+  const principalNow = principalAt([currentMonth])[0];
+  const unpaidInterest = Math.max(0, owed - principalNow);
 
   const project = (payment: number, extraPaid: number) =>
     annualRate != null && owed > 0
       ? projectPayoff({
           owed,
+          unpaidInterest,
           currentMonth,
           annualRate,
           payment,
@@ -126,11 +178,11 @@ export function computeLoanPayoff({
           extraKind,
         })
       : null;
-  const loanStart = firstMonthOwed(sums);
   const interestThrough =
     loanStart && annualRate != null
       ? estimateInterest(
           sums,
+          principal,
           loanStart.month,
           end > currentMonth ? end : currentMonth,
           annualRate,
@@ -139,25 +191,24 @@ export function computeLoanPayoff({
   const minimum =
     minimumPayment != null && minimumPayment > 0 ? minimumPayment : null;
   const sinceStart = loanStart
-    ? owedAtMonthEnds(
-        sums,
+    ? principalAt(
         monthUtils.rangeInclusive(
           loanStart.month,
           currentMonth > loanStart.month ? currentMonth : loanStart.month,
         ),
       )
     : [];
+  const startPrincipal = sinceStart[0] ?? 0;
 
   return {
     months,
     history,
     owed,
-    paidInRange: history.reduce(
-      (total, value, i) =>
-        total +
-        Math.max(0, (i === 0 ? owedBeforeRange : history[i - 1]) - value),
-      0,
+    unpaidInterest,
+    historyPrincipalPaid: principalAt(months).map(
+      value => startPrincipal - value,
     ),
+    netPrincipalPaid: startPrincipal - principalNow,
     paidToDate: sinceStart.reduce(
       (total, value, i) =>
         i === 0 ? total : total + Math.max(0, sinceStart[i - 1] - value),
@@ -168,11 +219,12 @@ export function computeLoanPayoff({
     ),
     base: minimum != null ? project(minimum, 0) : null,
     withExtra: minimum != null && extra > 0 ? project(minimum, extra) : null,
-    start: loanStart,
+    start: loanStart && { ...loanStart, principal: startPrincipal },
     original:
       loanStart && annualRate != null && minimum != null
         ? projectPayoff({
             owed: loanStart.owed,
+            unpaidInterest: loanStart.owed - startPrincipal,
             currentMonth: loanStart.month,
             annualRate,
             payment: minimum,
@@ -199,22 +251,87 @@ export function asOfMonth(
 }
 
 /**
+ * How much of what's owed at the end of each of `months` is principal, the
+ * rest being unpaid interest. Payments go to unpaid interest first, so after
+ * each of `entries` principal only falls once less than it is owed, and
+ * anything that adds to the balance is taken as interest. The same goes for
+ * the months leading up to the first one, back to when no more than its
+ * principal was owed. Before that, or without entries, it's all principal.
+ */
+function principalAtMonthEnds(
+  sums: readonly MonthlySum[],
+  months: readonly string[],
+  entries: readonly LoanPrincipal[] | null,
+): number[] {
+  const loanStart = firstMonthOwed(sums);
+  const owedAtEnds = owedAtMonthEnds(sums, months);
+  if (!entries || entries.length === 0 || !loanStart) {
+    return owedAtEnds;
+  }
+  const changeMonths = [...new Set(sums.map(({ month }) => month))].sort();
+  const owedAtChanges = owedAtMonthEnds(sums, changeMonths);
+  const spans = entries.map(({ month, amount }) => ({
+    // The loan can start after an entry if its transactions were moved
+    since: month > loanStart.month ? month : loanStart.month,
+    amount,
+  }));
+  const [first] = spans;
+  for (let i = changeMonths.length - 1; i >= 0; i--) {
+    if (changeMonths[i] <= first.since) {
+      if (owedAtChanges[i] <= first.amount) {
+        break;
+      }
+      first.since = changeMonths[i];
+    }
+  }
+  return months.map((month, i) => {
+    const span = spans.filter(({ since }) => since <= month).at(-1);
+    return span
+      ? Math.max(
+          0,
+          Math.min(
+            span.amount,
+            ...owedAtMonthEnds(sums, [span.since]),
+            ...owedAtChanges.filter(
+              (_, j) =>
+                changeMonths[j] > span.since && changeMonths[j] <= month,
+            ),
+          ),
+        )
+      : owedAtEnds[i];
+  });
+}
+
+/**
  * Interest paid from `startMonth` through each month up to `endMonth`: each
- * month's interest on what was owed going into it
+ * month's interest on the principal owed going into it, less what was added
+ * to unpaid interest, or plus what was paid off it
  */
 function estimateInterest(
   sums: readonly MonthlySum[],
+  entries: readonly LoanPrincipal[] | null,
   startMonth: string,
   endMonth: string,
   annualRate: number,
 ): Map<string, number> {
   const months = monthUtils.rangeInclusive(startMonth, endMonth);
-  const owed = owedAtMonthEnds(sums, months);
+  const principal = principalAtMonthEnds(sums, months, entries);
+  const unpaid = owedAtMonthEnds(sums, months).map((owed, i) =>
+    Math.max(0, owed - principal[i]),
+  );
   const interest = new Map<string, number>([[startMonth, 0]]);
   let total = 0;
   for (let i = 1; i < months.length; i++) {
-    total += monthlyInterest(Math.max(0, owed[i - 1]), annualRate);
-    interest.set(months[i], total);
+    const charged = monthlyInterest(Math.max(0, principal[i - 1]), annualRate);
+    // After the first entry, principal only rises when unpaid interest is
+    // added to it, which doesn't pay it
+    const addedToPrincipal =
+      entries && entries.length > 0 && months[i] > entries[0].month
+        ? Math.max(0, principal[i] - principal[i - 1])
+        : 0;
+    // Interest entered late takes back what was counted as paid until then
+    total += charged + unpaid[i - 1] - unpaid[i] - addedToPrincipal;
+    interest.set(months[i], Math.max(0, total));
   }
   return interest;
 }
@@ -247,11 +364,12 @@ export function owedAtMonthEnds(
 
 /**
  * Month by month from the month after `currentMonth` until nothing is owed,
- * each payment covering that month's interest before principal. Extra goes on
- * top of every payment, or only the first when it's a lump sum.
+ * each payment covering that month's interest, then unpaid interest, before
+ * principal. Extra goes on top of every payment, or only the first when it's a lump sum.
  */
 export function projectPayoff({
   owed,
+  unpaidInterest = 0,
   currentMonth,
   annualRate,
   payment,
@@ -259,6 +377,8 @@ export function projectPayoff({
   extraKind = 'monthly',
 }: {
   owed: number;
+  /** How much of `owed` is unpaid interest, which isn't charged interest */
+  unpaidInterest?: number;
   currentMonth: string;
   annualRate: number;
   payment: number;
@@ -268,21 +388,26 @@ export function projectPayoff({
   const months: string[] = [];
   const projected: number[] = [];
   const interestPaid: number[] = [];
+  const startingPrincipal = owed - unpaidInterest;
   let remaining = owed;
   let totalInterest = 0;
   let month = currentMonth;
   let coversInterest = true;
   while (remaining > 0 && months.length < MAX_PROJECTED_MONTHS) {
-    const interest = monthlyInterest(remaining, annualRate);
+    // Principal stays put until the unpaid interest on top of it is paid
+    const principal = Math.min(startingPrincipal, remaining);
+    const interest = monthlyInterest(principal, annualRate);
     const paysExtra = extraKind === 'monthly' || months.length === 0;
     const paid = payment + (paysExtra ? extra : 0);
-    const principal = Math.min(remaining, paid - interest);
-    if (principal <= 0) {
+    const afterInterest = paid - interest;
+    if (afterInterest <= 0) {
       coversInterest = false;
       break;
     }
-    totalInterest += interest;
-    remaining -= principal;
+    const owedBefore = remaining;
+    remaining -= Math.min(remaining, afterInterest);
+    const principalPaid = principal - Math.min(principal, remaining);
+    totalInterest += interest + (owedBefore - remaining) - principalPaid;
     month = monthUtils.nextMonth(month);
     months.push(month);
     projected.push(remaining);
@@ -309,6 +434,7 @@ function monthlyInterest(owed: number, annualRate: number) {
  */
 export function extraForTarget({
   owed,
+  unpaidInterest = 0,
   currentMonth,
   annualRate,
   payment,
@@ -316,6 +442,7 @@ export function extraForTarget({
   extraKind = 'monthly',
 }: {
   owed: number;
+  unpaidInterest?: number;
   currentMonth: string;
   annualRate: number;
   payment: number;
@@ -329,6 +456,7 @@ export function extraForTarget({
   const paysOffByTarget = (extra: number) => {
     const { payoffMonth } = projectPayoff({
       owed,
+      unpaidInterest,
       currentMonth,
       annualRate,
       payment,
