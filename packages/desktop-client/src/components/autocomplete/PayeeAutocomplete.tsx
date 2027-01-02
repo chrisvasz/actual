@@ -12,11 +12,13 @@ import type {
 
 import { Button } from '@actual-app/components/button';
 import { SvgAdd, SvgBookmark } from '@actual-app/components/icons/v1';
+import { SvgExternalLink } from '@actual-app/components/icons/v2';
 import { Text } from '@actual-app/components/text';
 import { TextOneLine } from '@actual-app/components/text-one-line';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import { getNormalisedString } from '@actual-app/core/shared/normalisation';
+import { toWebUrl, webUrlHost } from '@actual-app/core/shared/web-url';
 import type { AccountEntity, PayeeEntity } from '@actual-app/core/types/models';
 import { css, cx } from '@emotion/css';
 
@@ -309,6 +311,12 @@ export function PayeeAutocomplete({
   }
   const createPayee = useCreatePayee();
 
+  // The picked payee's web page, offered in the footer
+  const payeeUrl =
+    typeof value === 'string'
+      ? toWebUrl(payees.find(payee => payee.id === value)?.url)
+      : null;
+
   const cachedAccounts = useAccounts();
   if (!accounts) {
     accounts = cachedAccounts;
@@ -462,8 +470,35 @@ export function PayeeAutocomplete({
           footer={
             <AutocompleteFooter
               embedded={embedded}
-              show={showMakeTransfer || showManagePayees || !!importedPayee}
+              show={
+                showMakeTransfer ||
+                showManagePayees ||
+                !!importedPayee ||
+                !!payeeUrl
+              }
             >
+              {payeeUrl && (
+                <Button
+                  variant="menu"
+                  style={
+                    (showMakeTransfer || showManagePayees) && {
+                      marginBottom: 5,
+                    }
+                  }
+                  onPress={() => window.Actual.openURLInBrowser(payeeUrl)}
+                >
+                  <TextOneLine>Open {webUrlHost(payeeUrl)}</TextOneLine>
+                  <SvgExternalLink
+                    aria-hidden
+                    style={{
+                      width: 10,
+                      height: 10,
+                      flexShrink: 0,
+                      marginLeft: 5,
+                    }}
+                  />
+                </Button>
+              )}
               {showMakeTransfer && (
                 <Button
                   variant={focusTransferPayees ? 'menuSelected' : 'menu'}
@@ -484,7 +519,9 @@ export function PayeeAutocomplete({
               {importedPayee && (
                 <ImportedPayeeFooterItem
                   importedPayee={importedPayee}
-                  hasButtonsAbove={showMakeTransfer || showManagePayees}
+                  hasButtonsAbove={
+                    showMakeTransfer || showManagePayees || !!payeeUrl
+                  }
                   onIdentify={
                     onSelectIdentifiedPayee &&
                     (() =>

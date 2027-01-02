@@ -6,10 +6,13 @@ import {
   SvgArrowThinRight,
   SvgBookmark,
 } from '@actual-app/components/icons/v1';
+import { SvgExternalLink } from '@actual-app/components/icons/v2';
 import { theme } from '@actual-app/components/theme';
 import * as monthUtils from '@actual-app/core/shared/months';
+import { toWebUrl, webUrlHost } from '@actual-app/core/shared/web-url';
 import type { PayeeEntity } from '@actual-app/core/types/models';
 
+import { Link } from '#components/common/Link';
 import { TransactionsCellButton } from '#components/common/TransactionsCellButton';
 import {
   Cell,
@@ -100,7 +103,7 @@ export const RULES_WIDTH = 140;
 export const TRANSACTIONS_WIDTH = 115;
 export const LAST_USED_WIDTH = 110;
 
-type EditablePayeeFields = keyof Pick<PayeeEntity, 'name' | 'favorite'>;
+type EditablePayeeFields = keyof Pick<PayeeEntity, 'name' | 'favorite' | 'url'>;
 
 type PayeeTableRowProps = {
   payee: PayeeEntity;
@@ -119,6 +122,7 @@ type PayeeTableRowProps = {
     value: PayeeEntity[T],
   ) => void;
   onDelete: (ids: PayeeEntity['id'][]) => void;
+  onEditLink: (id: PayeeEntity['id']) => void;
   onViewRules: (id: PayeeEntity['id']) => void;
   onCreateRule: (id: PayeeEntity['id']) => void;
   onViewTransactions: (ids: PayeeEntity['id'][]) => void;
@@ -139,11 +143,13 @@ export const PayeeTableRow = memo(
     onViewTransactions,
     onHover,
     onDelete,
+    onEditLink,
     onEdit,
     onUpdate,
     style,
   }: PayeeTableRowProps) => {
     const { id } = payee;
+    const url = toWebUrl(payee.url);
     const dispatchSelected = useSelectedDispatch();
     const selectedItems = useSelectedItems();
     const dateFormat = useDateFormat() || 'MM/dd/yyyy';
@@ -177,6 +183,12 @@ export const PayeeTableRow = memo(
               onUpdate(id, 'favorite', !payee.favorite),
             ),
           hidden: payee.transfer_acct != null,
+        },
+        {
+          name: 'edit-link',
+          text: payee.url ? 'Edit link' : 'Add link',
+          onClick: () => onEditLink(id),
+          hidden: payee.transfer_acct != null || selectedIds.length !== 1,
         },
         {
           name: 'view-transactions',
@@ -260,6 +272,21 @@ export const PayeeTableRow = memo(
                   aria-label="Favorite"
                   style={{ width: 10, flexShrink: 0, marginLeft: 6 }}
                 />
+              )}
+              {url && (
+                // The cell opens its name for editing when clicked
+                // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+                <span
+                  style={{ display: 'flex', flexShrink: 0, marginLeft: 6 }}
+                  onClick={e => e.stopPropagation()}
+                >
+                  <Link variant="external" to={url} linkColor="muted">
+                    <SvgExternalLink
+                      aria-label={`Open ${webUrlHost(url)}`}
+                      style={{ width: 11, height: 11, display: 'block' }}
+                    />
+                  </Link>
+                </span>
               )}
             </>
           )}

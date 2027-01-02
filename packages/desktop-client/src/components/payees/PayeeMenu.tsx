@@ -1,5 +1,6 @@
 import { SvgDelete, SvgMerge } from '@actual-app/components/icons/v0';
 import { SvgBookmark, SvgViewShow } from '@actual-app/components/icons/v1';
+import { SvgExternalLink } from '@actual-app/components/icons/v2';
 import { Menu } from '@actual-app/components/menu';
 import type { MenuItem } from '@actual-app/components/menu';
 import { theme } from '@actual-app/components/theme';
@@ -12,6 +13,7 @@ type PayeeMenuProps = {
   onDelete: () => void;
   onMerge: () => Promise<void>;
   onFavorite: () => void;
+  onEditLink: (id: PayeeEntity['id']) => void;
   onViewTransactions: () => void;
   onClose: () => void;
 };
@@ -22,6 +24,7 @@ export function PayeeMenu({
   onDelete,
   onMerge,
   onFavorite,
+  onEditLink,
   onViewTransactions,
   onClose,
 }: PayeeMenuProps) {
@@ -29,6 +32,8 @@ export function PayeeMenu({
   const isDisabled = [...selectedPayees].some(
     id => payeesById[id] == null || payeesById[id].transfer_acct,
   );
+
+  const [firstSelectedId] = selectedPayees;
 
   const selectedPayeeNames = [...selectedPayees]
     .slice(0, 4)
@@ -57,6 +62,13 @@ export function PayeeMenu({
       disabled: isDisabled || selectedPayees.size < 2,
     },
     {
+      icon: SvgExternalLink,
+      iconSize: 9,
+      name: 'edit-link',
+      text: payeesById[firstSelectedId]?.url ? 'Edit link' : 'Add link',
+      disabled: isDisabled || selectedPayees.size !== 1,
+    },
+    {
       icon: SvgViewShow,
       iconSize: 9,
       name: 'view-transactions',
@@ -78,6 +90,9 @@ export function PayeeMenu({
             break;
           case 'favorite':
             onFavorite();
+            break;
+          case 'edit-link':
+            onEditLink(firstSelectedId);
             break;
           case 'view-transactions':
             onViewTransactions();

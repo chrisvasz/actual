@@ -63,6 +63,7 @@ export const schema = {
     tombstone: f('boolean'),
     favorite: f('boolean'),
     learn_categories: f('boolean'),
+    url: f('string'),
   },
   accounts: {
     id: f('id'),

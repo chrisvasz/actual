@@ -661,6 +661,14 @@ export function mergePayees(target: DbPayee['id'], ids: Array<DbPayee['id']>) {
       delete_('payees', id);
     }
 
+    // The target keeps its own web page, or takes the first one merged into it
+    if (!payees[target].url) {
+      const url = ids.map(id => payees[id].url).find(Boolean);
+      if (url) {
+        update('payees', { id: target, url });
+      }
+    }
+
     // An account's contribution, match and fee payees follow the merge, or
     // they'd point at a deleted payee and stop matching anything
     if (ids.length > 0) {

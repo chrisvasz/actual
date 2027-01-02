@@ -19,6 +19,8 @@ type SingleInputModalProps = {
   buttonText: string;
   onSubmit: (value: string) => void;
   onValidate?: (value: string) => string | null;
+  initialValue?: string;
+  inputLabel?: string;
   inputPlaceholder?: string;
 };
 
@@ -28,9 +30,11 @@ export function SingleInputModal({
   buttonText,
   onSubmit,
   onValidate,
+  initialValue = '',
+  inputLabel,
   inputPlaceholder,
 }: SingleInputModalProps) {
-  const [value, setValue] = useState('');
+  const [value, setValue] = useState(initialValue);
   const [errorMessage, setErrorMessage] = useState(null);
 
   // Returns whether the value was accepted, so the modal can close
@@ -64,6 +68,7 @@ export function SingleInputModal({
             <View>
               <InitialFocus>
                 <InputField
+                  aria-label={inputLabel}
                   placeholder={inputPlaceholder}
                   defaultValue={value}
                   onChangeValue={setValue}
